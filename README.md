@@ -33,7 +33,7 @@ It's meant for people who can analyze and understand the code — please use it 
 | Minecraft | 1.21.8 |
 | Loader | Fabric only (the Forge and NeoForge modules are excluded from the build) |
 | Java | 21 |
-| Mod version | `0.1.6.15` — the fourth number after upstream 0.1.6 is this fork's own release number (see 11) |
+| Mod version | `0.1.6.16` — the fourth number after upstream 0.1.6 is this fork's own release number (see 11) |
 | Based on | A 1.21.8 port of Figura 0.1.5, plus the Figura 0.1.6 (MC 1.21.4) features ported over |
 | Companion server plugin | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **not wire-compatible with the official FSB** |
 | Companion state & signal plugin | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — server-owned states and signals (see 15) |
@@ -183,8 +183,8 @@ Code: `gui/widgets/StatusWidget.java`
 
 ### 11. Version number
 
-To avoid confusion with the official 0.1.6, the version adds a **fourth number** after the upstream version — `0.1.6.15`
-(jar: `figura-0.1.6.15+1.21.8-fabric-mc.jar`). The fourth number is this fork's own release number. Up to the third release it was a
+To avoid confusion with the official 0.1.6, the version adds a **fourth number** after the upstream version — `0.1.6.16`
+(jar: `figura-0.1.6.16+1.21.8-fabric-mc.jar`). The fourth number is this fork's own release number. Up to the third release it was a
 SemVer pre-release tag (`0.1.6-but-ai-edited.3`).
 
 - The wardrobe, F3 and `client:getFiguraVersion()` show all four numbers.
@@ -207,14 +207,19 @@ Figura puts `assets/figura/cem/<ns>/<type>.nbt` from a resource pack on **every 
 - **`/figura cem build <folder>`** — compiles local avatar folders into CEM avatars. Meant for making several avatars, one per mob type, in one go.
   - `<folder>` is relative to the local avatar folder, like `/figura load`. If it has a `cem.json`, that folder is built;
     otherwise every direct subfolder that has one.
-  - `cem.json` is `{"entity": "minecraft:husk"}` — one mob type or a list. If two folders name the same type, nothing is built.
+  - `cem.json` is `{"entity": "minecraft:husk"}` — one mob type or a list. If two folders name the same type with the same name condition, nothing is built.
   - **Name condition** (0.1.6.15) — with `"name": "kraken"` in `cem.json`, the avatar is applied **only to mobs with that custom name**.
     Mobs of the same type with no name or another name render as vanilla, without the avatar. This keeps it apart when someone else
     uses the same type (interaction, display, …) for something else. The name is stored as `cemName` at the top of the compiled NBT
     and compared character for character with the custom name (`getCustomName` — the type name and translated name are not used).
     A name added later takes effect on the next render. ⚠ Once applied, the avatar stays even if the name is removed or changed
     (it is dropped when the mob is removed or leaves tracking range).
-  - Output goes to `figura/cem_out/<ns>/<type>.nbt` — copy it as-is under a resource pack's `assets/figura/cem/` (it never writes to a resource pack itself).
+  - **One avatar per name** (0.1.6.16) — the same mob type can have several avatars, one per name condition (for example two item displays named `kraken` and `octo_corpse`).
+    A mob gets the avatar whose name condition equals its custom name, otherwise the type's avatar without a name condition (one per type).
+    An avatar with a name condition is written as `<type>.<name part>.nbt` — the name as is if it only uses resource path characters (`a-z 0-9 _ -`), otherwise replaced and a hash appended.
+    For the same type and name, `<type>.<name part>.nbt` wins over `<type>.nbt` (an old file built with 0.1.6.15 can stay for old jars).
+    ⚠ Old jars (0.1.6.15 and earlier) cannot match `<type>.<name part>.nbt` to any type and do not apply that avatar.
+  - Output goes to `figura/cem_out/<ns>/<type>.nbt` (`<type>.<name part>.nbt` with a name condition) — copy it as-is under a resource pack's `assets/figura/cem/` (it never writes to a resource pack itself).
   - The written file is read back and **applied right away** — mob avatars of that type are recreated on the next render. A resource reload (F3+T) goes back to the resource pack version.
 - **`/figura cem status`** — how many mob avatars are running right now, per type. Mob avatars load when first rendered and do not show up in F3, so this is how to see how many mobs actually have one.
 - **Full vanilla hiding** — when a mob avatar calls `vanilla_model.ALL:setVisible(false)`, the vanilla body and **every layer** (armor, held items,
@@ -449,7 +454,7 @@ There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/M
   the fourth version number · the two upload choices in the Wardrobe · data pins · the folder compile cache · receiving Flashback packets · the new commands (8, 9, 12) · the `FirstPerson` parent type (18).
 - **Not included yet** (only on `main` — to be ported in a later release) — rendering follows NoFigura.
   Per-part glow (6 — the `setGlow` family of Lua calls only stores the values and does not draw) · the first-person rendering fixes (7) ·
-  the render tweaks and the name condition for mob (CEM) avatars (12 — the commands are there · `"name"` in `cem.json` is ignored) · the Wardrobe screen for other players (17) ·
+  the render tweaks, the name condition and per-name avatars for mob (CEM) avatars (12 — the commands are there · `"name"` in `cem.json` is ignored) · the Wardrobe screen for other players (17) ·
   what `main` added in 0.1.6.9 – 0.1.6.14 (19 – 25 — HUD part levels · drawn size of a text task · the lighter debug library · title of the open screen · leaving parts out of entity glow · screen position of a part in the first-person hand pass · small rigid body groups `physics`).
 - **Fixed on 26.3** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
@@ -477,9 +482,9 @@ JDK 21 is required (newer JDKs do not work with this Gradle version).
 ./gradlew :fabric:build
 ```
 
-Output: `fabric/build/libs/figura-0.1.6.15+1.21.8-fabric-mc.jar`
+Output: `fabric/build/libs/figura-0.1.6.16+1.21.8-fabric-mc.jar`
 
-Build setup changes: `settings.gradle` (Fabric and `server-common` only) · `gradle.properties` (version 0.1.6.15) · `build.gradle` ·
+Build setup changes: `settings.gradle` (Fabric and `server-common` only) · `gradle.properties` (version 0.1.6.16) · `build.gradle` ·
 `common/build.gradle` · `fabric/build.gradle` · `fabric.mod.json`
 
 ## Related projects
@@ -532,7 +537,7 @@ ex)
 | 게임 버전 | Minecraft 1.21.8 |
 | 로더 | Fabric 전용 (Forge · NeoForge 모듈은 빌드에서 빠져 있다) |
 | Java | 21 |
-| 모드 버전 | `0.1.6.15` — 업스트림 0.1.6 뒤 넷째 자리가 이 포크의 판 번호 (아래 11) |
+| 모드 버전 | `0.1.6.16` — 업스트림 0.1.6 뒤 넷째 자리가 이 포크의 판 번호 (아래 11) |
 | 바탕 | Figura 0.1.5 의 1.21.8 이식본 + Figura 0.1.6 (MC 1.21.4) 기능 이식 |
 | 짝 서버 플러그인 | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **공식 FSB 와 통신 호환되지 않는다** |
 | 짝 상태 · 신호 플러그인 | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — 서버가 주인인 상태 · 신호 (아래 15) |
@@ -673,8 +678,8 @@ ex)
 
 ### 11. 버전 표기
 
-공식 0.1.6 과 헷갈리지 않도록 업스트림 버전 뒤에 **넷째 자리**를 붙인다 — `0.1.6.15`
-(jar 는 `figura-0.1.6.15+1.21.8-fabric-mc.jar`). 넷째 자리가 이 포크의 판 번호다. 셋째 판까지는 SemVer 프리릴리스 꼬리(`0.1.6-but-ai-edited.3`)였다.
+공식 0.1.6 과 헷갈리지 않도록 업스트림 버전 뒤에 **넷째 자리**를 붙인다 — `0.1.6.16`
+(jar 는 `figura-0.1.6.16+1.21.8-fabric-mc.jar`). 넷째 자리가 이 포크의 판 번호다. 셋째 판까지는 SemVer 프리릴리스 꼬리(`0.1.6-but-ai-edited.3`)였다.
 
 - 옷장 · F3 · `client:getFiguraVersion()` 에는 넷째 자리까지 보인다.
 - 업스트림 · 백엔드 · 아바타 버전과 **비교**할 때는 넷째 자리를 뗀 0.1.6 으로 비교한다 — 그대로 두면 `0.1.6.8` 가 `0.1.6` 보다 높아
@@ -696,12 +701,17 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 - **`/figura cem build <폴더>`** — 로컬 아바타 폴더를 CEM 아바타로 컴파일한다. 몹 종류마다 다른 아바타를 여러 벌 한 번에 만들 때 쓴다.
   - `<폴더>` 는 `/figura load` 처럼 로컬 아바타 폴더 기준이다. 거기에 `cem.json` 이 있으면 그 폴더 하나를,
     없으면 바로 아래 하위 폴더 중 `cem.json` 이 있는 것을 전부 빌드한다.
-  - `cem.json` 은 `{"entity": "minecraft:husk"}` — 몹 종류 하나 또는 목록이다. 두 폴더가 같은 종류를 가리키면 빌드하지 않는다.
+  - `cem.json` 은 `{"entity": "minecraft:husk"}` — 몹 종류 하나 또는 목록이다. 두 폴더가 같은 종류 · 같은 이름 조건을 가리키면 빌드하지 않는다.
   - **이름 조건**(0.1.6.15) — `cem.json` 에 `"name": "kraken"` 을 주면 **그 커스텀 이름을 단 몹에만** 입힌다. 이름이 없거나 다른 같은 종류 몹은
     아바타 없이 바닐라대로 그려진다. 다른 사람이 같은 종류(인터랙션 · 디스플레이 등)를 다른 용도로 쓸 때 섞이지 않게 한다.
     이름은 컴파일된 NBT 맨 위 `cemName` 에 담기고, 커스텀 이름(`getCustomName`)과 글자 그대로 비교한다(종류 이름 · 번역 이름은 안 본다).
     이름을 나중에 달면 다음 렌더에 붙는다. ⚠ 한 번 붙은 아바타는 이름을 지우거나 바꿔도 남는다(몹이 사라지거나 추적 범위 밖으로 나갈 때 내린다).
-  - 결과는 `figura/cem_out/<ns>/<type>.nbt` 에 쓴다 — 리소스팩의 `assets/figura/cem/` 아래로 그대로 옮기면 된다(리소스팩에 직접 쓰지는 않는다).
+  - **이름마다 아바타**(0.1.6.16) — 같은 몹 종류라도 이름 조건이 다르면 아바타를 따로 둔다(예: 이름 `kraken` 과 `octo_corpse` 인 아이템 디스플레이 둘).
+    커스텀 이름과 같은 이름 조건의 아바타를 입히고, 없으면 이름 조건 없는 아바타(종류마다 하나)를 입힌다.
+    이름 조건이 있는 아바타는 `<type>.<이름 조각>.nbt` 로 쓴다 — 리소스 경로 글자(`a-z 0-9 _ -`)뿐이면 이름 그대로, 아니면 바꾸고 해시를 붙인다.
+    같은 종류 · 같은 이름이면 `<type>.<이름 조각>.nbt` 가 `<type>.nbt` 를 이긴다(0.1.6.15 로 빌드한 옛 파일을 옛 jar 용으로 남겨 둘 수 있다).
+    ⚠ 옛 jar(0.1.6.15 이하)는 `<type>.<이름 조각>.nbt` 를 어느 종류와도 못 맞춰 그 아바타를 안 입힌다.
+  - 결과는 `figura/cem_out/<ns>/<type>.nbt`(이름 조건이 있으면 `<type>.<이름 조각>.nbt`) 에 쓴다 — 리소스팩의 `assets/figura/cem/` 아래로 그대로 옮기면 된다(리소스팩에 직접 쓰지는 않는다).
   - 쓴 파일을 다시 읽어 **바로 적용**한다 — 그 종류의 몹 아바타가 다음 렌더에 새로 만들어진다. 리소스 리로드(F3+T)를 하면 리소스팩 판으로 돌아간다.
 - **`/figura cem status`** — 종류별로 지금 돌고 있는 몹 아바타 수. 몹 아바타는 처음 화면에 그려질 때 로드되고 F3 에는 나오지 않아서, 몇 마리에 실제로 붙었는지는 이것으로 본다.
 - **바닐라 통째 숨기기** — 몹 아바타가 `vanilla_model.ALL:setVisible(false)` 를 하면 바닐라 몸과 **모든 레이어**(갑옷 · 손에 든 것 · 겉옷 ·
@@ -926,7 +936,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지에 같은 글로 둔�
 - **들어간 것** — FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
   버전 넷째 자리 · 옷장 업로드 두 갈래 · 데이터 고정 · 폴더 컴파일 캐시 · Flashback 패킷 받기 · 새 명령(8 · 9 · 12) · `FirstPerson` 부모 타입(18).
 - **빠진 것** (main 에만 있다 · 다음 판에서 옮긴다) — 렌더는 NoFigura 판을 따른다.
-  파츠별 발광(6 — `setGlow` 계열 Lua 는 값만 저장하고 그리지 않는다) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 이름 조건(12 — 명령은 있다 · `cem.json` 의 `"name"` 은 안 본다) ·
+  파츠별 발광(6 — `setGlow` 계열 Lua 는 값만 저장하고 그리지 않는다) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 이름 조건 · 이름마다 아바타(12 — 명령은 있다 · `cem.json` 의 `"name"` 은 안 본다) ·
   남 세팅용 옷장 화면(17) ·
   main 0.1.6.9 ~ 0.1.6.14 에서 더한 것(19 ~ 25 — HUD 파츠 층 · 글 태스크 그린 폭 · 높이 · 가벼운 디버그 라이브러리 · 열린 화면 제목 · 엔티티 발광에서 파츠 빼기 · 1인칭 손 패스의 파츠 화면 위치 · 작은 강체 묶음 `physics`).
 - **26.3 에서 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
@@ -955,9 +965,9 @@ JDK 21 이 필요하다 (그보다 높은 JDK 는 이 Gradle 버전과 맞지 �
 ./gradlew :fabric:build
 ```
 
-산출물: `fabric/build/libs/figura-0.1.6.15+1.21.8-fabric-mc.jar`
+산출물: `fabric/build/libs/figura-0.1.6.16+1.21.8-fabric-mc.jar`
 
-빌드 설정 변경: `settings.gradle` (Fabric · `server-common` 만 포함) · `gradle.properties` (버전 0.1.6.15) · `build.gradle` ·
+빌드 설정 변경: `settings.gradle` (Fabric · `server-common` 만 포함) · `gradle.properties` (버전 0.1.6.16) · `build.gradle` ·
 `common/build.gradle` · `fabric/build.gradle` · `fabric.mod.json`
 
 ## 관련 프로젝트
