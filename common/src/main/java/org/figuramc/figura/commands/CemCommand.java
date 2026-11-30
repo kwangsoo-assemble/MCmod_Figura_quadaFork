@@ -40,9 +40,11 @@ import java.util.*;
  * <p>{@code <폴더>} 에 {@code cem.json} 이 있으면 그 폴더 하나를, 없으면 바로 아래 하위 폴더 중 {@code cem.json} 이 있는 것을
  * 하나씩 빌드한다. {@code cem.json} 은 {@code {"entity": "minecraft:husk"}} — 몹 종류 하나 또는 목록이다.
  * {@code "name": "kraken"} 을 더하면 그 커스텀 이름이 붙은 엔티티에만 입힌다(빌드한 NBT 의 {@link LocalAvatarLoader#CEM_NAME_KEY}).
+ * 같은 몹 종류라도 이름 조건이 다르면 아바타를 따로 둔다(이름 조건 없는 것은 종류마다 하나).
  *
- * <p>하나마다: 컴파일({@link LocalAvatarLoader#compileAvatarFolder}) → {@code figura/cem_out/<ns>/<type>.nbt} 에 gzip NBT 로 쓴다
- * (리소스팩의 {@code assets/figura/cem/<ns>/<type>.nbt} 와 같은 꼴) → 쓴 파일을 <b>다시 읽어</b> {@code CEM_AVATARS} 에 올리고
+ * <p>하나마다: 컴파일({@link LocalAvatarLoader#compileAvatarFolder}) → {@code figura/cem_out/<ns>/<type>.nbt}
+ * (이름 조건이 있으면 {@code <type>.<이름 조각>.nbt} — {@link LocalAvatarLoader#cemFileSuffix}) 에 gzip NBT 로 쓴다
+ * (리소스팩의 {@code assets/figura/cem/<ns>/} 와 같은 꼴) → 쓴 파일을 <b>다시 읽어</b> {@code CEM_AVATARS} 에 올리고
  * 그 종류의 로드된 몹 아바타를 내린다(다음 렌더에 새로 만든다). 리소스 리로드(F3+T)를 하면 리소스팩 판으로 돌아간다.
  *
  * <p>리소스팩에는 쓰지 않는다 — 팩으로 옮기는 것은 배포 쪽 일이다(하네스 배포 도구가 외부 변경 가드 · 백업을 갖는다).
@@ -117,13 +119,14 @@ class CemCommand {
             return 0;
         }
 
-        // 몹 종류 하나에 아바타 하나 — 두 폴더가 같은 종류를 가리키면 뒤엣것이 조용히 덮으므로 막는다
-        Map<ResourceLocation, String> claimed = new HashMap<>();
+        // 몹 종류 · 이름 조건 하나에 아바타 하나 — 두 폴더가 같은 종류 · 같은 이름 조건이면 뒤엣것이 조용히 덮으므로 막는다
+        Map<String, String> claimed = new HashMap<>();
         for (Job job : jobs) {
             for (ResourceLocation type : job.types()) {
-                String other = claimed.putIfAbsent(type, job.name());
+                String slot = job.entityName() == null ? type.toString() : type + " \"" + job.entityName() + "\"";
+                String other = claimed.putIfAbsent(slot, job.name());
                 if (other != null) {
-                    source.figura$sendError(FiguraText.of("command.cem.duplicate", type.toString(), other, job.name()));
+                    source.figura$sendError(FiguraText.of("command.cem.duplicate", slot, other, job.name()));
                     return 0;
                 }
             }
@@ -133,7 +136,7 @@ class CemCommand {
 
         Minecraft client = source.figura$getClient();
         LocalAvatarLoader.async(() -> {
-            Map<ResourceLocation, CompoundTag> built = new LinkedHashMap<>();
+            List<Map.Entry<ResourceLocation, CompoundTag>> built = new ArrayList<>();
             List<Line> lines = new ArrayList<>();
             int ok = 0;
 
@@ -144,19 +147,19 @@ class CemCommand {
                         compiled.putString(LocalAvatarLoader.CEM_NAME_KEY, job.entityName());
 
                     // 리소스팩이 읽을 것과 같게 — 쓴 파일을 다시 읽어 그걸 올린다(읽히지 않는 파일이면 여기서 실패한다)
-                    Map<ResourceLocation, CompoundTag> mine = new LinkedHashMap<>();
+                    List<Map.Entry<ResourceLocation, CompoundTag>> mine = new ArrayList<>();
                     CompoundTag written = null;
                     long bytes = 0;
                     for (ResourceLocation type : job.types()) {
-                        Path file = write(type, compiled);
+                        Path file = write(type, job.entityName(), compiled);
                         if (written == null) {
                             bytes = Files.size(file);
                             written = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
                         }
-                        mine.put(type, written);
+                        mine.add(Map.entry(type, written));
                     }
 
-                    built.putAll(mine);
+                    built.addAll(mine);
                     ok++;
                     lines.add(new Line(FiguraText.of("command.cem.built", job.name(), joinTypes(job.types()), (bytes + 1023) / 1024), false));
                 } catch (Throwable e) {
@@ -168,8 +171,13 @@ class CemCommand {
             int builtJobs = ok;
             int failedJobs = jobs.size() - ok;
             client.execute(() -> {
-                LocalAvatarLoader.CEM_AVATARS.putAll(built);
-                AvatarManager.clearCEMAvatars(built.keySet());
+                Set<ResourceLocation> types = new HashSet<>();
+                for (Map.Entry<ResourceLocation, CompoundTag> entry : built) {
+                    LocalAvatarLoader.CEM_AVATARS.computeIfAbsent(entry.getKey(), k -> new LinkedHashMap<>())
+                            .put(LocalAvatarLoader.cemName(entry.getValue()), entry.getValue());
+                    types.add(entry.getKey());
+                }
+                AvatarManager.clearCEMAvatars(types);
 
                 for (Line line : lines) {
                     if (line.error())
@@ -243,13 +251,16 @@ class CemCommand {
         return new Job(folder, name, types, entityName);
     }
 
-    private static Path write(ResourceLocation type, CompoundTag nbt) throws IOException {
+    private static Path write(ResourceLocation type, String entityName, CompoundTag nbt) throws IOException {
         Path dir = FiguraMod.getFiguraDirectory().resolve("cem_out").resolve(type.getNamespace());
         Files.createDirectories(dir);
 
+        // 이름 조건이 있으면 «<종류>.<이름 조각>.nbt» — 같은 종류의 다른 이름 아바타와 한 리소스팩에 같이 둔다
+        String stem = entityName == null ? type.getPath() : type.getPath() + "." + LocalAvatarLoader.cemFileSuffix(entityName);
+
         // 임시 파일에 다 쓴 뒤 옮긴다 — 반쯤 쓴 파일이 배포 도구에 집히지 않게
-        Path file = dir.resolve(type.getPath() + ".nbt");
-        Path tmp = dir.resolve(type.getPath() + ".nbt.tmp");
+        Path file = dir.resolve(stem + ".nbt");
+        Path tmp = dir.resolve(stem + ".nbt.tmp");
         NbtIo.writeCompressed(nbt, tmp);
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         return file;

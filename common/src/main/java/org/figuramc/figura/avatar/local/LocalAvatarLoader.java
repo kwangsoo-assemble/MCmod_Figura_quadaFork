@@ -41,12 +41,14 @@ public class LocalAvatarLoader {
 
     private static WatchService watcher;
 
-    public static final HashMap<ResourceLocation, CompoundTag> CEM_AVATARS = new HashMap<>();
-    // 이름 조건 — cem.json 의 "name" 을 /figura cem build 가 컴파일한 NBT 맨 위에 이 키로 담는다(AvatarManager.getAvatarForEntity 가 본다)
+    // 몹 종류 → 이름 조건 → NBT — 같은 종류라도 이름 조건마다 아바타 하나 · 이름 조건 없는 아바타는 열쇠 ""(AvatarManager.getAvatarForEntity 가 고른다)
+    public static final HashMap<ResourceLocation, LinkedHashMap<String, CompoundTag>> CEM_AVATARS = new HashMap<>();
+    // 이름 조건 — cem.json 의 "name" 을 /figura cem build 가 컴파일한 NBT 맨 위에 이 키로 담는다
     public static final String CEM_NAME_KEY = "cemName";
     public static final FiguraResourceListener AVATAR_LISTENER = FiguraResourceListener.createResourceListener("cem", manager -> {
         CEM_AVATARS.clear();
         AvatarManager.clearCEMAvatars();
+        Set<String> exact = new HashSet<>();
 
         for (Map.Entry<ResourceLocation, Resource> cem : manager.listResources("cem", location -> location.getNamespace().equals(FiguraMod.MOD_ID) && location.getPath().endsWith(".nbt")).entrySet()) {
             // id
@@ -58,7 +60,11 @@ public class LocalAvatarLoader {
             String namespace = split[split.length - 2];
             String path = split[split.length - 1];
             // This is a 4 because .nbt has 4 characters
-            ResourceLocation id = new ResourceLocation(namespace, path.substring(0, path.length() - 4));
+            // «<종류>.nbt» 또는 «<종류>.<이름 조각>.nbt» — 첫 점 앞이 몹 종류다(종류 이름에는 점이 없다)
+            String base = path.substring(0, path.length() - 4);
+            int dot = base.indexOf('.');
+            boolean suffixed = dot >= 0;
+            ResourceLocation id = new ResourceLocation(namespace, suffixed ? base.substring(0, dot) : base);
 
             // nbt
             CompoundTag nbt;
@@ -69,11 +75,30 @@ public class LocalAvatarLoader {
                 continue;
             }
 
-            // insert
-            FiguraMod.LOGGER.info("Loaded CEM model for " + id);
-            CEM_AVATARS.put(id, nbt);
+            // insert — 같은 종류 · 같은 이름이면 «<종류>.<이름 조각>.nbt» 가 이긴다(옛 jar 용으로 남겨 둔 «<종류>.nbt» 보다 새 빌드가 먼저)
+            String name = cemName(nbt);
+            String slot = id + "|" + name;
+            if (!suffixed && exact.contains(slot)) {
+                FiguraMod.LOGGER.info("Skipped CEM model " + key + " — a named file for " + id + " \"" + name + "\" wins");
+                continue;
+            }
+            if (suffixed)
+                exact.add(slot);
+            FiguraMod.LOGGER.info("Loaded CEM model for " + id + (name.isEmpty() ? "" : " (name \"" + name + "\")"));
+            CEM_AVATARS.computeIfAbsent(id, k -> new LinkedHashMap<>()).put(name, nbt);
         }
     });
+
+    /** NBT 의 이름 조건 — 없으면 "" */
+    public static String cemName(CompoundTag nbt) {
+        return nbt.getStringOr(CEM_NAME_KEY, "");
+    }
+
+    /** 이름 조건을 파일 이름 조각으로 — 리소스 경로 글자(a-z 0-9 _ -)뿐이면 그대로 · 아니면 바꾸고 해시를 붙인다(점은 종류와의 경계라 못 쓴다) */
+    public static String cemFileSuffix(String name) {
+        String safe = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
+        return safe.equals(name) ? name : safe + "-" + Integer.toHexString(name.hashCode());
+    }
 
     static {
         try {
