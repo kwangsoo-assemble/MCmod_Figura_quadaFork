@@ -33,7 +33,7 @@ It's meant for people who can analyze and understand the code — please use it 
 | Minecraft | 1.21.8 |
 | Loader | Fabric only (the Forge and NeoForge modules are excluded from the build) |
 | Java | 21 |
-| Mod version | `0.1.6.16` — the fourth number after upstream 0.1.6 is this fork's own release number (see 11) |
+| Mod version | `0.1.6.17` — the fourth number after upstream 0.1.6 is this fork's own release number (see 11) |
 | Based on | A 1.21.8 port of Figura 0.1.5, plus the Figura 0.1.6 (MC 1.21.4) features ported over |
 | Companion server plugin | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **not wire-compatible with the official FSB** |
 | Companion state & signal plugin | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — server-owned states and signals (see 15) |
@@ -183,8 +183,8 @@ Code: `gui/widgets/StatusWidget.java`
 
 ### 11. Version number
 
-To avoid confusion with the official 0.1.6, the version adds a **fourth number** after the upstream version — `0.1.6.16`
-(jar: `figura-0.1.6.16+1.21.8-fabric-mc.jar`). The fourth number is this fork's own release number. Up to the third release it was a
+To avoid confusion with the official 0.1.6, the version adds a **fourth number** after the upstream version — `0.1.6.17`
+(jar: `figura-0.1.6.17+1.21.8-fabric-mc.jar`). The fourth number is this fork's own release number. Up to the third release it was a
 SemVer pre-release tag (`0.1.6-but-ai-edited.3`).
 
 - The wardrobe, F3 and `client:getFiguraVersion()` show all four numbers.
@@ -433,6 +433,20 @@ Code: `model/FiguraModelPart.java` (`savedFirstPersonMat` · `getFirstPersonScre
 
 Code: `lua/api/physics/` (`PhysicsAPI` · `PhysicsWorldAPI` · `LevelBoxSource`) · `lua/api/physics/solver/` (a solver with no Minecraft dependency — offline tests live in the harness, `projects/template_promotions/tests/ragdoll_physics/`)
 
+### 26. End portal with shaders on · hidden hand item pivots (0.1.6.17)
+
+- **End portal with shaders on** — with an Iris shader pack on, parts with the `END_PORTAL` or `END_GATEWAY` render type came out as a black silhouette (Iris does not know Figura's render types and draws them with a default pipeline).
+  They are now drawn with a copy of the vanilla end portal pipeline (`figura_iris_portal`), and the block entity ID is set to the end portal block's ID only while that part's vertices are written —
+  so the shader pack draws them in the same branch as a real end portal block (`blockID == 252` in BSL-style `gbuffers_block`). Shaders off and no Iris look as before.
+  - ⚠ `IrisApi.assignPipeline(…, BLOCK)` falls back to `MOVING_BLOCK` because the vertex format differs — `IrisPipelines.copyPipeline(END_PORTAL, …)` gives both the main and the shadow pass (as of Iris 1.9.6).
+  - If a shader pack makes the star pattern jump on tilted faces, draw it from the UV in the pack (the harness shader pack fork's `DrawEndPortalSurface`) — this mod only supplies the block ID.
+- **Hidden hand item pivots** — `renderer:setHiddenItemPivotsHideVanilla(bool)` (default `false` = original Figura). When on, a hidden hand item pivot (itself or a parent `setVisible(false)`)
+  also counts as "drawn by a pivot", so the vanilla held item is not drawn. When off it is as before — if no pivot draws, the vanilla held item shows.
+  Use it so an item does not float in the hand of a staff member whose avatar is hidden.
+
+Code: `compat/IrisCompat.java` · `compat/IrisPortal.java` (class boundary for when Iris is absent) · `model/rendering/texture/RenderTypes.java` · `model/rendering/ImmediateAvatarRenderer.java` ·
+`model/rendering/AvatarRenderer.java` · `avatar/Avatar.java` (`pivotPartRender`) · `lua/api/RendererAPI.java`
+
 Registration of the new mixins, commands and Lua APIs, and their doc strings, live in `figura-common.mixins.json`,
 `commands/FiguraCommands.java`, `lua/FiguraAPIManager.java`, `lua/docs/` and `assets/figura/lang/en_us.json`.
 
@@ -455,7 +469,7 @@ There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/M
 - **Not included yet** (only on `main` — to be ported in a later release) — rendering follows NoFigura.
   Per-part glow (6 — the `setGlow` family of Lua calls only stores the values and does not draw) · the first-person rendering fixes (7) ·
   the render tweaks, the name condition and per-name avatars for mob (CEM) avatars (12 — the commands are there · `"name"` in `cem.json` is ignored) · the Wardrobe screen for other players (17) ·
-  what `main` added in 0.1.6.9 – 0.1.6.14 (19 – 25 — HUD part levels · drawn size of a text task · the lighter debug library · title of the open screen · leaving parts out of entity glow · screen position of a part in the first-person hand pass · small rigid body groups `physics`).
+  what `main` added in 0.1.6.9 – 0.1.6.14 (19 – 25 — HUD part levels · drawn size of a text task · the lighter debug library · title of the open screen · leaving parts out of entity glow · screen position of a part in the first-person hand pass · small rigid body groups `physics`) · end portal with shaders on · hidden hand item pivots (26 · 0.1.6.17).
 - **Fixed on 26.3** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -482,9 +496,9 @@ JDK 21 is required (newer JDKs do not work with this Gradle version).
 ./gradlew :fabric:build
 ```
 
-Output: `fabric/build/libs/figura-0.1.6.16+1.21.8-fabric-mc.jar`
+Output: `fabric/build/libs/figura-0.1.6.17+1.21.8-fabric-mc.jar`
 
-Build setup changes: `settings.gradle` (Fabric and `server-common` only) · `gradle.properties` (version 0.1.6.16) · `build.gradle` ·
+Build setup changes: `settings.gradle` (Fabric and `server-common` only) · `gradle.properties` (version 0.1.6.17) · `build.gradle` ·
 `common/build.gradle` · `fabric/build.gradle` · `fabric.mod.json`
 
 ## Related projects
@@ -537,7 +551,7 @@ ex)
 | 게임 버전 | Minecraft 1.21.8 |
 | 로더 | Fabric 전용 (Forge · NeoForge 모듈은 빌드에서 빠져 있다) |
 | Java | 21 |
-| 모드 버전 | `0.1.6.16` — 업스트림 0.1.6 뒤 넷째 자리가 이 포크의 판 번호 (아래 11) |
+| 모드 버전 | `0.1.6.17` — 업스트림 0.1.6 뒤 넷째 자리가 이 포크의 판 번호 (아래 11) |
 | 바탕 | Figura 0.1.5 의 1.21.8 이식본 + Figura 0.1.6 (MC 1.21.4) 기능 이식 |
 | 짝 서버 플러그인 | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **공식 FSB 와 통신 호환되지 않는다** |
 | 짝 상태 · 신호 플러그인 | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — 서버가 주인인 상태 · 신호 (아래 15) |
@@ -678,8 +692,8 @@ ex)
 
 ### 11. 버전 표기
 
-공식 0.1.6 과 헷갈리지 않도록 업스트림 버전 뒤에 **넷째 자리**를 붙인다 — `0.1.6.16`
-(jar 는 `figura-0.1.6.16+1.21.8-fabric-mc.jar`). 넷째 자리가 이 포크의 판 번호다. 셋째 판까지는 SemVer 프리릴리스 꼬리(`0.1.6-but-ai-edited.3`)였다.
+공식 0.1.6 과 헷갈리지 않도록 업스트림 버전 뒤에 **넷째 자리**를 붙인다 — `0.1.6.17`
+(jar 는 `figura-0.1.6.17+1.21.8-fabric-mc.jar`). 넷째 자리가 이 포크의 판 번호다. 셋째 판까지는 SemVer 프리릴리스 꼬리(`0.1.6-but-ai-edited.3`)였다.
 
 - 옷장 · F3 · `client:getFiguraVersion()` 에는 넷째 자리까지 보인다.
 - 업스트림 · 백엔드 · 아바타 버전과 **비교**할 때는 넷째 자리를 뗀 0.1.6 으로 비교한다 — 그대로 두면 `0.1.6.8` 가 `0.1.6` 보다 높아
@@ -916,6 +930,20 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 
 코드: `lua/api/physics/`(`PhysicsAPI` · `PhysicsWorldAPI` · `LevelBoxSource`) · `lua/api/physics/solver/`(마인크래프트와 무관한 솔버 — 오프라인 시험은 하네스 `projects/template_promotions/tests/ragdoll_physics/`)
 
+### 26. 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗 (0.1.6.17)
+
+- **셰이더 켬 엔드 포탈** — Iris 셰이더팩을 켜면 렌더 타입 `END_PORTAL` · `END_GATEWAY` 파츠가 검은 실루엣으로 나왔다(Iris 가 Figura 렌더 타입을 몰라 기본 파이프라인으로 그린다).
+  이제 바닐라 엔드 포탈 파이프라인의 복사본(`figura_iris_portal`)으로 그리고, 그 파츠의 정점을 쓰는 동안만 블록 엔티티 ID 를 엔드 포탈 블록 ID 로 켠다 —
+  셰이더팩이 진짜 엔드 포탈 블록과 같은 분기로 그린다(BSL 계열 `gbuffers_block` 의 `blockID == 252`). 셰이더 끔 · Iris 없음은 원래 모습 그대로다.
+  - ⚠ `IrisApi.assignPipeline(…, BLOCK)` 은 정점 꼴이 달라 `MOVING_BLOCK` 으로 떨어진다 — `IrisPipelines.copyPipeline(END_PORTAL, …)` 으로 본 패스 · 그림자를 받는다(Iris 1.9.6 기준).
+  - 셰이더팩이 기운 면에서 별 무늬를 튀게 그리면 팩 쪽에서 UV 기준으로 그린다(하네스 셰이더팩 포크 `DrawEndPortalSurface`) — 이 모드는 블록 ID 만 준다.
+- **숨은 손 아이템 피벗** — `renderer:setHiddenItemPivotsHideVanilla(bool)`(기본 `false` = 원래 Figura). 켜면 숨은(자신이나 부모가 `setVisible(false)`) 손 아이템 피벗도
+  «피벗이 그렸다» 로 쳐서 바닐라 손 아이템을 그리지 않는다. 끄면 원래대로 — 피벗이 하나도 안 그려지면 바닐라 손 아이템이 보인다.
+  아바타를 숨긴 스태프 손에 아이템만 떠 보이는 것을 막을 때 쓴다.
+
+코드: `compat/IrisCompat.java` · `compat/IrisPortal.java`(Iris 없는 클래스 경계) · `model/rendering/texture/RenderTypes.java` · `model/rendering/ImmediateAvatarRenderer.java` ·
+`model/rendering/AvatarRenderer.java` · `avatar/Avatar.java`(`pivotPartRender`) · `lua/api/RendererAPI.java`
+
 새 믹스인 · 명령 · Lua API 의 등록과 문서 문자열은 `figura-common.mixins.json` · `commands/FiguraCommands.java` ·
 `lua/FiguraAPIManager.java` · `lua/docs/` · `assets/figura/lang/en_us.json` 에 모여 있다.
 
@@ -938,7 +966,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지에 같은 글로 둔�
 - **빠진 것** (main 에만 있다 · 다음 판에서 옮긴다) — 렌더는 NoFigura 판을 따른다.
   파츠별 발광(6 — `setGlow` 계열 Lua 는 값만 저장하고 그리지 않는다) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 이름 조건 · 이름마다 아바타(12 — 명령은 있다 · `cem.json` 의 `"name"` 은 안 본다) ·
   남 세팅용 옷장 화면(17) ·
-  main 0.1.6.9 ~ 0.1.6.14 에서 더한 것(19 ~ 25 — HUD 파츠 층 · 글 태스크 그린 폭 · 높이 · 가벼운 디버그 라이브러리 · 열린 화면 제목 · 엔티티 발광에서 파츠 빼기 · 1인칭 손 패스의 파츠 화면 위치 · 작은 강체 묶음 `physics`).
+  main 0.1.6.9 ~ 0.1.6.14 에서 더한 것(19 ~ 25 — HUD 파츠 층 · 글 태스크 그린 폭 · 높이 · 가벼운 디버그 라이브러리 · 열린 화면 제목 · 엔티티 발광에서 파츠 빼기 · 1인칭 손 패스의 파츠 화면 위치 · 작은 강체 묶음 `physics`) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26 · 0.1.6.17).
 - **26.3 에서 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
@@ -965,9 +993,9 @@ JDK 21 이 필요하다 (그보다 높은 JDK 는 이 Gradle 버전과 맞지 �
 ./gradlew :fabric:build
 ```
 
-산출물: `fabric/build/libs/figura-0.1.6.16+1.21.8-fabric-mc.jar`
+산출물: `fabric/build/libs/figura-0.1.6.17+1.21.8-fabric-mc.jar`
 
-빌드 설정 변경: `settings.gradle` (Fabric · `server-common` 만 포함) · `gradle.properties` (버전 0.1.6.16) · `build.gradle` ·
+빌드 설정 변경: `settings.gradle` (Fabric · `server-common` 만 포함) · `gradle.properties` (버전 0.1.6.17) · `build.gradle` ·
 `common/build.gradle` · `fabric/build.gradle` · `fabric.mod.json`
 
 ## 관련 프로젝트

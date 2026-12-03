@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
+import org.figuramc.figura.compat.IrisPortal;
 import org.figuramc.figura.config.Configs;
 import org.figuramc.figura.lua.api.ClientAPI;
 import org.figuramc.figura.math.matrix.FiguraMat3;
@@ -117,6 +118,13 @@ public class ImmediateAvatarRenderer extends AvatarRenderer {
         int prev = avatar.complexity.remaining;
         int[] remainingComplexity = new int[] {prev};
 
+        // 뿌리가 숨으면 renderPart 에 안 들어간다 — 숨은 손 아이템 피벗 표시를 여기서 남긴다
+        if (!root.customization.visible && !currentFilterScheme.parentType.isSeparate) {
+            Long pivots = hiddenPivotMasks.get(root);
+            if (pivots != null)
+                hiddenPivots |= pivots;
+        }
+
         // render all model parts
         if (root.customization.visible) {
             if (currentFilterScheme.parentType.isSeparate) {
@@ -213,6 +221,12 @@ public class ImmediateAvatarRenderer extends AvatarRenderer {
         if (thisPassedPredicate == null || (!custom.visible)) {
             if (part.parentType.isRenderLayer)
                 part.savedCustomization = customizationStack.peek();
+            // 숨어서 건너뛰는 손 아이템 피벗을 남긴다 — 큐가 비어도 바닐라 손 아이템을 안 그리게(Avatar.pivotPartRender)
+            if (thisPassedPredicate != null && !currentFilterScheme.parentType.isSeparate) {
+                Long pivots = hiddenPivotMasks.get(part);
+                if (pivots != null)
+                    hiddenPivots |= pivots;
+            }
             FiguraMod.popProfiler(2);
             return true;
         }
@@ -725,8 +739,16 @@ public class ImmediateAvatarRenderer extends AvatarRenderer {
             for (Map.Entry<RenderType, List<Consumer<VertexConsumer>>> entry : map.entrySet()) {
                 VertexConsumer vertexConsumer = bufferSource.getBuffer(entry.getKey());
                 List<Consumer<VertexConsumer>> consumers = entry.getValue();
-                for (Consumer<VertexConsumer> consumer : consumers)
-                    consumer.accept(vertexConsumer);
+                // ⚠ 셰이더 켬 엔드 포탈 — 블록 ID 는 정점을 쓰는 동안만 켠다(켜 둔 채 두면 뒤 파츠 · 엔티티도 포탈로 칠해진다)
+                int portalId = RenderTypes.isIrisPortal(entry.getKey()) ? IrisPortal.portalId() : -1;
+                int prevBlockEntity = portalId >= 0 ? IrisPortal.swapBlockEntityId(portalId) : 0;
+                try {
+                    for (Consumer<VertexConsumer> consumer : consumers)
+                        consumer.accept(vertexConsumer);
+                } finally {
+                    if (portalId >= 0)
+                        IrisPortal.swapBlockEntityId(prevBlockEntity);
+                }
             }
             map.clear();
         }

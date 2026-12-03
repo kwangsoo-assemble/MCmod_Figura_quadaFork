@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.TriState;
+import org.figuramc.figura.compat.IrisPortal;
 import org.figuramc.figura.utils.FiguraIdentifier;
 
 import java.util.Optional;
@@ -36,8 +37,9 @@ public enum RenderTypes {
     EMISSIVE_SOLID(resourceLocation -> RenderType.beaconBeam(resourceLocation, false)),
     EYES(RenderType::eyes),
 
-    END_PORTAL(t -> RenderType.endPortal(), false),
-    END_GATEWAY(t -> RenderType.endGateway(), false),
+    // ★ 셰이더 켬이면 진짜 엔드 포탈 블록처럼 그린다(Iris 흉내 — compat/IrisCompat 설명) · 못 쓰면 바닐라 그대로
+    END_PORTAL(t -> IrisPortal.portalId() >= 0 ? FiguraRenderType.IRIS_PORTAL : RenderType.endPortal(), false),
+    END_GATEWAY(t -> IrisPortal.portalId() >= 0 ? FiguraRenderType.IRIS_PORTAL : RenderType.endGateway(), false),
     TEXTURED_PORTAL(FiguraRenderType.TEXTURED_PORTAL),
 
     GLINT(t -> RenderType.entityGlint(), false, false),
@@ -78,6 +80,11 @@ public enum RenderTypes {
         return id == null || func == null ? null : func.apply(id);
     }
 
+    /** 셰이더 켬 엔드 포탈 렌더 타입인가 — 그 정점을 쓰는 동안 엔드 포탈 블록 ID 를 켠다(ImmediateAvatarRenderer) */
+    public static boolean isIrisPortal(RenderType renderType) {
+        return renderType == FiguraRenderType.IRIS_PORTAL;
+    }
+
     private abstract static class FiguraRenderType extends RenderType {
 
         public FiguraRenderType(String name, int bufferSize, boolean hasCrumbling, boolean translucent, Runnable startAction, Runnable endAction) {
@@ -93,6 +100,20 @@ public enum RenderTypes {
                         .setLayeringState(VIEW_OFFSET_Z_LAYERING)
                         .setOutputState(ITEM_ENTITY_TARGET)
                         .createCompositeState(false)
+        );
+
+        // 셰이더 켬 엔드 포탈 — 바닐라 entitySolid 와 같은 꼴 · 파이프라인만 FIGURA_PORTAL(Iris 에서 엔드 포탈 짝)
+        public static final RenderType IRIS_PORTAL = create(
+                "figura_iris_portal",
+                1536,
+                true,
+                false,
+                FiguraRenderPipelines.FIGURA_PORTAL,
+                CompositeState.builder()
+                        .setTextureState(new TextureStateShard(ResourceLocation.withDefaultNamespace("textures/entity/end_portal.png"), false))
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .createCompositeState(true)
         );
 
         private static final BiFunction<ResourceLocation, Boolean, RenderType> CUTOUT_EMISSIVE_SOLID = Util.memoize(
@@ -156,6 +177,9 @@ public enum RenderTypes {
         protected static RenderPipeline.Snippet FIGURA_SOLID_SNIPPET = RenderPipeline.builder(MATRICES_FOG_SNIPPET, GLOBALS_SNIPPET).withVertexShader("core/rendertype_lines").withFragmentShader("core/rendertype_lines").withColorWrite(true).withDepthWrite(true).withBlend(BlendFunction.TRANSLUCENT).withCull(false).withVertexFormat(DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.QUADS).buildSnippet();
 
         public static RenderPipeline FIGURA_SOLID = register(RenderPipeline.builder(FIGURA_SOLID_SNIPPET).withLocation(new FiguraIdentifier("pipeline/solid")).build());
+
+        // 바닐라 ENTITY_SOLID 사본(정점 꼴 NEW_ENTITY) — 이름이 달라야 Iris 가 엔드 포탈 짝으로 따로 잇는다(IrisCompat)
+        public static RenderPipeline FIGURA_PORTAL = register(RenderPipeline.builder(ENTITY_SNIPPET).withLocation(new FiguraIdentifier("pipeline/portal")).withSampler("Sampler1").build());
 
     }
 

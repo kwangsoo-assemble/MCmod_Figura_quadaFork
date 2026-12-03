@@ -367,6 +367,15 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     - 공개 API 가 늘었다 → 애드온 `.libs` 는 안 바꾼다 · 26.3 가지는 안 옮김(README «빠진 것» 25 · 하네스 RG7)
     - 진입 자세 다듬기(같은 날 · 판 그대로): `clampToLimits`(관절 범위 안으로 접기 · 하네스 3화 BM385) · `ignoreStartOverlaps`(0.01블록 넘게 파고든 쌍만 떨어질 때까지 충돌 끔 · 3화 BM388) — 시험 ⑧ ⑨
 
+33. **셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗 스위치** (2026-12-03, 하네스 `projects/별의별난연구소_3화` F136 · 설계 `design/포크_피구라_패치/plan.md` ✅ · 0.1.6.17 · 🎬 전):
+    - 셰이더 켬이면 `RenderTypes` 가 `END_PORTAL` · `END_GATEWAY` 를 `figura_iris_portal` 로 바꾼다 — `IrisCompat` 이 `IrisPipelines.copyPipeline(END_PORTAL, 이것)` 으로 본 패스 · 그림자를 받는다
+    - ⚠ `IrisApi.assignPipeline(p, BLOCK)` 은 정점 꼴이 달라 `MOVING_BLOCK`(TERRAIN 꼴)으로 떨어진다(Iris 1.9.6 javap) — 그래서 copyPipeline · Iris 내부 클래스라 판이 바뀌면 여기부터 본다
+    - `ImmediateAvatarRenderer` 가 그 파츠의 정점을 쓰는 동안만 blockEntity ID 를 엔드 포탈 블록 ID 로 켜고 되돌린다(캐시는 `IrisCompat`) → 팩 `blockID == 252` 분기 · Iris 없는 환경은 `compat/IrisPortal.java` 경계 뒤라 클래스를 안 싣는다
+    - 손 아이템: `renderer:setHiddenItemPivotsHideVanilla(bool)` 기본 꺼짐 — 켜면 `AvatarRenderer` 가 모은 «숨은 피벗» 비트를 `Avatar.pivotPartRender` 의 `queue.isEmpty() → false` 자리에서 «그렸다» 로 친다(H1 기본 켬은 탤런트 아바타의 숨은 오른손 피벗 7 ~ 9개 때문에 버림 — 하네스 BM653)
+    - 기운 면의 별 무늬 튐은 팩 쪽(`DrawEndPortalSurface` · UV 기준)에서 고쳤다 — 이 모드는 ID 만 준다
+    - 공개 API 가 늘었다 → 애드온 `.libs` 는 안 바꾼다 · 26.3 가지는 안 옮김(README «빠진 것» 26)
+    - 확인: `:fabric:build` 성공 · 부계 셰이더 켬 · 끔 · 스위치 켬/끔 · 문어 입 포탈 · `END_GATEWAY`(하네스 🤖☑️ C454 ~ C456)
+
 ## 1.21.8 API 어댑트 포인트 (이식/수정 시 주의)
 
 - NBT: 1.21.5+에서 getter가 Optional 반환 → `getXxxOr(key, default)` / `.get()` 패턴

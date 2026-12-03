@@ -28,6 +28,7 @@ import org.joml.Matrix4d;
 import org.joml.Quaternionf;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -108,6 +109,21 @@ public abstract class AvatarRenderer {
     public record PivotTransform(FiguraMat4 position, FiguraMat3 normal, FiguraVec3 glowColor) {}
 
     public final HashMap<ParentType, ConcurrentLinkedQueue<PivotTransform>> pivotCustomizations = new HashMap<>(ParentType.values().length);
+
+    // -- 숨은 피벗 -- //
+    // 숨으면 바닐라 그리기도 끄는 피벗 — 손 아이템만(갑옷 · 겉날개 · 앵무새는 지금 그대로)
+    private static final EnumSet<ParentType> HIDE_CANCELS_VANILLA = EnumSet.of(ParentType.LeftItemPivot, ParentType.RightItemPivot);
+    public final Map<FiguraModelPart, Long> hiddenPivotMasks = new IdentityHashMap<>(); // 파츠 → 그 파츠 · 자손의 위 피벗(비트) · 없으면 안 넣는다
+    public long hiddenPivots; // 이번 패스에서 숨어 건너뛴 위 피벗(비트) — 패스마다 setupRenderer 가 지운다
+
+    public static long pivotBit(ParentType type) {
+        return 1L << type.ordinal();
+    }
+
+    /** 이번 패스에서 그 피벗이 숨어 있었나 — 큐가 비었을 때 «없다» 와 «숨었다» 를 가른다 */
+    public boolean isPivotHidden(ParentType type) {
+        return (hiddenPivots & pivotBit(type)) != 0;
+    }
 
     /**
      * 이번 프레임에 <b>부위 파츠</b>(머리·몸통·팔·다리)가 요청한 발광 색.
@@ -219,17 +235,24 @@ public abstract class AvatarRenderer {
 
     public void sortParts() {
         separatedParts.clear();
-        _sortParts(root);
+        hiddenPivotMasks.clear();
+        if (root != null)
+            _sortParts(root);
     }
 
-    private void _sortParts(FiguraModelPart part) {
+    // 나누기 + 숨은 피벗 표 — 모델 구조가 바뀔 때만 돈다(FiguraModelPart 의 부모 · 자식 바꾸기가 부른다)
+    private long _sortParts(FiguraModelPart part) {
         if (part.parentType.isSeparate) {
             List<FiguraModelPart> list = separatedParts.computeIfAbsent(part.parentType, parentType -> new ArrayList<>());
             list.add(part);
         }
 
+        long mask = HIDE_CANCELS_VANILLA.contains(part.parentType) ? pivotBit(part.parentType) : 0L;
         for (FiguraModelPart child : part.children)
-            _sortParts(child);
+            mask |= _sortParts(child);
+        if (mask != 0L)
+            hiddenPivotMasks.put(part, mask);
+        return mask;
     }
 
     /**
@@ -303,6 +326,9 @@ public abstract class AvatarRenderer {
         this.overlay = overlay;
         this.translucent = translucent;
         this.glowing = glowing;
+        // ⚠ 뿌리부터 걷는 패스(MODEL)에서만 지운다 — 망토 · 겉날개 · 머리 같은 나뉜 패스가 아이템 레이어보다 먼저 돌아 표시를 지운다(2026-12-03 실측)
+        if (!currentFilterScheme.parentType.isSeparate)
+            this.hiddenPivots = 0L;
     }
 
     public void setMatrices(PoseStack matrices) {
