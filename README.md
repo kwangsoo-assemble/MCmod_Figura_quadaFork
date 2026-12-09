@@ -33,7 +33,7 @@ It's meant for people who can analyze and understand the code — please use it 
 | Minecraft | 1.21.8 |
 | Loader | Fabric only (the Forge and NeoForge modules are excluded from the build) |
 | Java | 21 |
-| Mod version | `0.1.6.17` — the fourth number after upstream 0.1.6 is this fork's own release number (see 11) |
+| Mod version | `0.1.6.18` — the fourth number after upstream 0.1.6 is this fork's own release number (see 11) |
 | Based on | A 1.21.8 port of Figura 0.1.5, plus the Figura 0.1.6 (MC 1.21.4) features ported over |
 | Companion server plugin | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **not wire-compatible with the official FSB** |
 | Companion state & signal plugin | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — server-owned states and signals (see 15) |
@@ -183,8 +183,8 @@ Code: `gui/widgets/StatusWidget.java`
 
 ### 11. Version number
 
-To avoid confusion with the official 0.1.6, the version adds a **fourth number** after the upstream version — `0.1.6.17`
-(jar: `figura-0.1.6.17+1.21.8-fabric-mc.jar`). The fourth number is this fork's own release number. Up to the third release it was a
+To avoid confusion with the official 0.1.6, the version adds a **fourth number** after the upstream version — `0.1.6.18`
+(jar: `figura-0.1.6.18+1.21.8-fabric-mc.jar`). The fourth number is this fork's own release number. Up to the third release it was a
 SemVer pre-release tag (`0.1.6-but-ai-edited.3`).
 
 - The wardrobe, F3 and `client:getFiguraVersion()` show all four numbers.
@@ -447,6 +447,20 @@ Code: `lua/api/physics/` (`PhysicsAPI` · `PhysicsWorldAPI` · `LevelBoxSource`)
 Code: `compat/IrisCompat.java` · `compat/IrisPortal.java` (class boundary for when Iris is absent) · `model/rendering/texture/RenderTypes.java` · `model/rendering/ImmediateAvatarRenderer.java` ·
 `model/rendering/AvatarRenderer.java` · `avatar/Avatar.java` (`pivotPartRender`) · `lua/api/RendererAPI.java`
 
+### 27. Server state changed while the entity was unloaded — held, then delivered once (0.1.6.18)
+
+- On a viewer's client, `server_data` state changes that arrived while the avatar owner's entity was unloaded (a far teleport, out of tracking range) fired no `STATE_CHANGED` and were dropped —
+  and `ENTITY_INIT` does not run again when the entity comes back, so an avatar that changes its look from events stayed in the old look on that client only.
+- Those changes are now held per avatar and delivered **once** after the entity is back, as "first value → current value". Nothing is delivered if the value ends up the same.
+  - A name whose global value changed is delivered on the tick the entity returns; a name whose own value (or a `watch`ed subject's) was touched is delivered 3 ticks later —
+    so the value is not seen as briefly missing while the server sends "drop, then the full set" when tracking starts again.
+  - As a result the `nil → value` event that used to fire every time a player came back into view is gone (no change, no event).
+  - `SIGNAL` is still dropped — a one-shot effect that happened while the entity was away is over.
+    Changes before `ENTITY_INIT` (while the avatar is first loading) are also still dropped; the initial values are given at `ENTITY_INIT`.
+- Stored values (`server_data:get`, `getAll`) were always current — only the events changed.
+
+Code: `serverdata/HeldChanges.java` (new) · `serverdata/ServerDataStore.java` (`flushEvents`)
+
 Registration of the new mixins, commands and Lua APIs, and their doc strings, live in `figura-common.mixins.json`,
 `commands/FiguraCommands.java`, `lua/FiguraAPIManager.java`, `lua/docs/` and `assets/figura/lang/en_us.json`.
 
@@ -469,7 +483,7 @@ There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/M
 - **Not included yet** (only on `main` — to be ported in a later release) — rendering follows NoFigura.
   Per-part glow (6 — the `setGlow` family of Lua calls only stores the values and does not draw) · the first-person rendering fixes (7) ·
   the render tweaks, the name condition and per-name avatars for mob (CEM) avatars (12 — the commands are there · `"name"` in `cem.json` is ignored) · the Wardrobe screen for other players (17) ·
-  what `main` added in 0.1.6.9 – 0.1.6.14 (19 – 25 — HUD part levels · drawn size of a text task · the lighter debug library · title of the open screen · leaving parts out of entity glow · screen position of a part in the first-person hand pass · small rigid body groups `physics`) · end portal with shaders on · hidden hand item pivots (26 · 0.1.6.17).
+  what `main` added in 0.1.6.9 – 0.1.6.14 (19 – 25 — HUD part levels · drawn size of a text task · the lighter debug library · title of the open screen · leaving parts out of entity glow · screen position of a part in the first-person hand pass · small rigid body groups `physics`) · end portal with shaders on · hidden hand item pivots (26 · 0.1.6.17) · holding server state changes while the entity is unloaded (27 · 0.1.6.18).
 - **Fixed on 26.3** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -496,9 +510,9 @@ JDK 21 is required (newer JDKs do not work with this Gradle version).
 ./gradlew :fabric:build
 ```
 
-Output: `fabric/build/libs/figura-0.1.6.17+1.21.8-fabric-mc.jar`
+Output: `fabric/build/libs/figura-0.1.6.18+1.21.8-fabric-mc.jar`
 
-Build setup changes: `settings.gradle` (Fabric and `server-common` only) · `gradle.properties` (version 0.1.6.17) · `build.gradle` ·
+Build setup changes: `settings.gradle` (Fabric and `server-common` only) · `gradle.properties` (version 0.1.6.18) · `build.gradle` ·
 `common/build.gradle` · `fabric/build.gradle` · `fabric.mod.json`
 
 ## Related projects
@@ -551,7 +565,7 @@ ex)
 | 게임 버전 | Minecraft 1.21.8 |
 | 로더 | Fabric 전용 (Forge · NeoForge 모듈은 빌드에서 빠져 있다) |
 | Java | 21 |
-| 모드 버전 | `0.1.6.17` — 업스트림 0.1.6 뒤 넷째 자리가 이 포크의 판 번호 (아래 11) |
+| 모드 버전 | `0.1.6.18` — 업스트림 0.1.6 뒤 넷째 자리가 이 포크의 판 번호 (아래 11) |
 | 바탕 | Figura 0.1.5 의 1.21.8 이식본 + Figura 0.1.6 (MC 1.21.4) 기능 이식 |
 | 짝 서버 플러그인 | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **공식 FSB 와 통신 호환되지 않는다** |
 | 짝 상태 · 신호 플러그인 | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — 서버가 주인인 상태 · 신호 (아래 15) |
@@ -692,8 +706,8 @@ ex)
 
 ### 11. 버전 표기
 
-공식 0.1.6 과 헷갈리지 않도록 업스트림 버전 뒤에 **넷째 자리**를 붙인다 — `0.1.6.17`
-(jar 는 `figura-0.1.6.17+1.21.8-fabric-mc.jar`). 넷째 자리가 이 포크의 판 번호다. 셋째 판까지는 SemVer 프리릴리스 꼬리(`0.1.6-but-ai-edited.3`)였다.
+공식 0.1.6 과 헷갈리지 않도록 업스트림 버전 뒤에 **넷째 자리**를 붙인다 — `0.1.6.18`
+(jar 는 `figura-0.1.6.18+1.21.8-fabric-mc.jar`). 넷째 자리가 이 포크의 판 번호다. 셋째 판까지는 SemVer 프리릴리스 꼬리(`0.1.6-but-ai-edited.3`)였다.
 
 - 옷장 · F3 · `client:getFiguraVersion()` 에는 넷째 자리까지 보인다.
 - 업스트림 · 백엔드 · 아바타 버전과 **비교**할 때는 넷째 자리를 뗀 0.1.6 으로 비교한다 — 그대로 두면 `0.1.6.8` 가 `0.1.6` 보다 높아
@@ -944,6 +958,20 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 코드: `compat/IrisCompat.java` · `compat/IrisPortal.java`(Iris 없는 클래스 경계) · `model/rendering/texture/RenderTypes.java` · `model/rendering/ImmediateAvatarRenderer.java` ·
 `model/rendering/AvatarRenderer.java` · `avatar/Avatar.java`(`pivotPartRender`) · `lua/api/RendererAPI.java`
 
+### 27. 몸이 내려가 있던 동안 바뀐 서버 상태 — 쥐었다가 돌아오면 한 번 (0.1.6.18)
+
+- 보는 쪽 클라에서 아바타 주인의 엔티티가 내려가 있는 동안(먼 텔레포트 · 시야 밖) 온 `server_data` 상태 변화는 `STATE_CHANGED` 가 나지 않고 버려졌다 —
+  엔티티가 돌아와도 `ENTITY_INIT` 은 다시 돌지 않아, 이벤트로 모습을 바꾸는 아바타가 그 화면에서만 옛 모습으로 남았다.
+- 이제 그 변화를 아바타마다 쥐고 있다가 엔티티가 돌아온 뒤 «처음 값 → 지금 값» 으로 **한 번** 준다. 값이 결국 같으면 주지 않는다.
+  - 전역 값만 바뀐 이름은 돌아온 틱에 · 자기(또는 `watch` 한 대상) 값이 건드려진 이름은 3틱 뒤에 준다 —
+    다시 보기 시작할 때 서버가 «지움 → 다시 보냄» 차례로 주는 사이에 값이 잠깐 없는 것으로 보이지 않게.
+  - 그래서 다시 볼 때마다 나던 `nil → 값` 이벤트도 없어졌다(바뀐 것이 없으면 이벤트가 없다).
+  - `SIGNAL` 은 예전처럼 버린다 — 엔티티가 없던 동안의 순간 연출은 지나간 것이다.
+    `ENTITY_INIT` 전(아바타가 처음 실리는 중)의 변화도 예전처럼 버리고, 처음 값은 `ENTITY_INIT` 때 준다.
+- 저장소 값(`server_data:get` · `getAll`)은 원래부터 늘 최신이다 — 달라진 것은 이벤트뿐이다.
+
+코드: `serverdata/HeldChanges.java`(새 파일) · `serverdata/ServerDataStore.java`(`flushEvents`)
+
 새 믹스인 · 명령 · Lua API 의 등록과 문서 문자열은 `figura-common.mixins.json` · `commands/FiguraCommands.java` ·
 `lua/FiguraAPIManager.java` · `lua/docs/` · `assets/figura/lang/en_us.json` 에 모여 있다.
 
@@ -966,7 +994,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지에 같은 글로 둔�
 - **빠진 것** (main 에만 있다 · 다음 판에서 옮긴다) — 렌더는 NoFigura 판을 따른다.
   파츠별 발광(6 — `setGlow` 계열 Lua 는 값만 저장하고 그리지 않는다) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 이름 조건 · 이름마다 아바타(12 — 명령은 있다 · `cem.json` 의 `"name"` 은 안 본다) ·
   남 세팅용 옷장 화면(17) ·
-  main 0.1.6.9 ~ 0.1.6.14 에서 더한 것(19 ~ 25 — HUD 파츠 층 · 글 태스크 그린 폭 · 높이 · 가벼운 디버그 라이브러리 · 열린 화면 제목 · 엔티티 발광에서 파츠 빼기 · 1인칭 손 패스의 파츠 화면 위치 · 작은 강체 묶음 `physics`) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26 · 0.1.6.17).
+  main 0.1.6.9 ~ 0.1.6.14 에서 더한 것(19 ~ 25 — HUD 파츠 층 · 글 태스크 그린 폭 · 높이 · 가벼운 디버그 라이브러리 · 열린 화면 제목 · 엔티티 발광에서 파츠 빼기 · 1인칭 손 패스의 파츠 화면 위치 · 작은 강체 묶음 `physics`) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26 · 0.1.6.17) · 몸이 내려가 있던 동안 바뀐 서버 상태를 쥐었다가 주기(27 · 0.1.6.18).
 - **26.3 에서 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
@@ -993,9 +1021,9 @@ JDK 21 이 필요하다 (그보다 높은 JDK 는 이 Gradle 버전과 맞지 �
 ./gradlew :fabric:build
 ```
 
-산출물: `fabric/build/libs/figura-0.1.6.17+1.21.8-fabric-mc.jar`
+산출물: `fabric/build/libs/figura-0.1.6.18+1.21.8-fabric-mc.jar`
 
-빌드 설정 변경: `settings.gradle` (Fabric · `server-common` 만 포함) · `gradle.properties` (버전 0.1.6.17) · `build.gradle` ·
+빌드 설정 변경: `settings.gradle` (Fabric · `server-common` 만 포함) · `gradle.properties` (버전 0.1.6.18) · `build.gradle` ·
 `common/build.gradle` · `fabric/build.gradle` · `fabric.mod.json`
 
 ## 관련 프로젝트

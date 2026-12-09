@@ -374,6 +374,15 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     - 손 아이템: `renderer:setHiddenItemPivotsHideVanilla(bool)` 기본 꺼짐 — 켜면 `AvatarRenderer` 가 모은 «숨은 피벗» 비트를 `Avatar.pivotPartRender` 의 `queue.isEmpty() → false` 자리에서 «그렸다» 로 친다(H1 기본 켬은 탤런트 아바타의 숨은 오른손 피벗 7 ~ 9개 때문에 버림 — 하네스 BM653)
     - 기운 면의 별 무늬 튐은 팩 쪽(`DrawEndPortalSurface` · UV 기준)에서 고쳤다 — 이 모드는 ID 만 준다
     - 공개 API 가 늘었다 → 애드온 `.libs` 는 안 바꾼다 · 26.3 가지는 안 옮김(README «빠진 것» 26)
+34. **몸이 내려가 있던 동안 바뀐 서버 상태 — 쥐었다가 돌아오면 한 번** (2026-12-09, 하네스 `projects/별의별난연구소_3화` · 공용 기록 `projects/_shared/progress.md` · 0.1.6.18 · 🎬 전):
+    - 증상(3화 촬영 12-08): 먼 텔레포트 직후 바뀐 전역 상태 · 시야 밖에서 지워진 대상 상태가 일부 스태프 화면의 탤런트 아바타 사본에만 안 닿았다 — `flushEvents` 가 `getUser() == null`(엔티티가 내려간 틱)인 아바타를 빼는데 바뀐 것은 그 틱에 `MODEL.drain()` 으로 이미 꺼내져 다시 안 온다
+    - 엔티티가 돌아와도 `ENTITY_INIT` · `onAvatarInit` 은 다시 안 돈다(`EntityAPI.checkEntity()` 가 UUID 로 다시 잡아 `getUser()` 만 살아난다 — 인게임 실측) → «처음 값» 으로 낫지 않는다
+    - `HeldChanges`(순수 · 새 파일): `entityAPI != null` 인데 엔티티가 없는 아바타는 바뀜을 «이름 → 처음 값» 으로 쥔다 · 돌아온 뒤 `effective()` 와 맞대어 다르면 한 번 · 전역만 바뀐 이름은 돌아온 틱 · 자기 값이 건드려진 이름은 `OWN_GRACE_TICKS`(3) 뒤
+    - ⚠ 바로 넣지 않는 까닭: 그만 볼 때 오는 DROP 의 «값 → 없음» 을 엔티티 없는 틱에 돌리면 처리기가 옛 자리 엔티티로 연출 · 소리를 낸다 · 다시 볼 때 FULL 이 한두 틱 늦으면 «없음 → 값» 이 깜빡인다 → 쥐었다가 끝 값으로 한 번
+    - 달라진 동작: 다시 볼 때마다 나던 자기 상태 `nil → 값` 재발화가 없어졌다(DROP 과 FULL 이 상쇄) · 신호는 예전처럼 버린다 · `entityAPI == null`(ENTITY_INIT 전)도 예전처럼 버린다
+    - ⚠ `MODEL.drain()` 호출은 `flushEvents` 안에 그대로 둔다 — 하네스 링크 모드의 믹스인이 그 호출을 잡아 테이프에 적는다
+    - 시험: 하네스 `projects/figura_controller/tests/verify_core_serverdata.py` ⑤(`HeldChangesCheck.java` 15건 · 돌연변이 넷) · 인게임 `projects/_shared/tests/state_resync`(SR1 · SR2 — 고치기 전 실패 · 고친 뒤 통과)
+    - 공개 API 는 안 늘었다 → 애드온 `.libs` 는 안 바꾼다 · 템플릿 `mainFeatures/serverData.lua` 「되맞춤」 이 옛 코어 클라를 맡는다 · 26.3 가지는 안 옮김(🙋 결정 전 · README «빠진 것» 27)
     - 확인: `:fabric:build` 성공 · 부계 셰이더 켬 · 끔 · 스위치 켬/끔 · 문어 입 포탈 · `END_GATEWAY`(하네스 🤖☑️ C454 ~ C456)
 
 ## 1.21.8 API 어댑트 포인트 (이식/수정 시 주의)
