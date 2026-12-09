@@ -338,6 +338,11 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     - z 창: 파츠 z −10000 ~ +10000(옛 계산 −10000 ~ 0 을 품음 · 26.3 은 ±1000 — 이식 때 맞춘다)
     - ⚠ 26.3 가지는 아직 옛 꼴(HUD 그림 하나를 맨 앞에) — 바닐라 이름이 바뀌어(`Hud.extractRenderState` · `extract…`) 자리를 다시 찾는다
 
+29. **몸이 내려가 있던 동안 바뀐 서버 상태 — 쥐었다가 돌아오면 한 번** (2026-12-09, 하네스 `projects/별의별난연구소_3화` BM841 · `projects/mc_repositories` M78 · 0.1.6.12+26.3 · 🎬 전):
+    - main 0.1.6.18 과 같은 고침 — `serverdata/HeldChanges.java`(새) · `ServerDataStore.java` 는 main 과 **같은 바이트**다(옮기기 전 두 가지의 `ServerDataModel` · `ServerDataStore` 도 같은 바이트였다)
+    - 26.3 의 `Avatar.tick` «fetch this avatar entity» · `FiguraLuaRuntime.getUser` · `EntityAPI.checkEntity` 도 main 과 같은 꼴 — 몸이 돌아와도 `ENTITY_INIT` 은 다시 안 돈다
+    - 자세한 까닭 · 동작 · 시험은 main 의 이력 34 · README 27
+
 ## 1.21.8 API 어댑트 포인트 (이식/수정 시 주의)
 
 - NBT: 1.21.5+에서 getter가 Optional 반환 → `getXxxOr(key, default)` / `.get()` 패턴

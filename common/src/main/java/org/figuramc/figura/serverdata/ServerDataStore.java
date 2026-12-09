@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * 클라 하나에 저장소 하나 — 서버 플러그인 FiguraController 가 보낸 상태(`figuracontroller:v1`)를 아바타 **밖에** 둔다
@@ -30,11 +31,14 @@ import java.util.UUID;
  *       «지웠다 → 다시 넣었다» 를 헛내지 않는다.</li>
  *   <li>나누는 규칙: 대상 자기 값의 변화 → 그 대상의 아바타 + 그 대상을 watch 한 아바타 · 전역 변화 → 자기 값이 없는(= 전역 값을 보던) 아바타 전부(대상 칸 nil) ·
  *       신호 → 대상의 아바타 + watch 한 아바타 · 전역 신호는 전부.</li>
+ *   <li>주인 엔티티가 그 클라에서 내려가 있는 아바타 사본은 상태 변화를 {@link HeldChanges} 가 쥐고 있다가 엔티티가 돌아온 뒤에 낸다(신호는 버린다).</li>
  *   <li>모든 접근은 클라 메인 스레드(패킷 처리 · 아바타 틱 · Flashback 스냅샷 모두 Render thread — T1 실측).</li>
  * </ul>
  */
 public final class ServerDataStore {
     static final ServerDataModel MODEL = new ServerDataModel();
+    /** 엔티티가 내려간 동안 못 준 상태 변화 — 아바타 사본마다(아바타가 사라지면 같이 사라진다) */
+    private static final Map<Avatar, HeldChanges> HELD = new WeakHashMap<>();
     private static boolean warnedBroken;
 
     private ServerDataStore() {}
@@ -63,6 +67,7 @@ public final class ServerDataStore {
     /** 서버를 떠남 · 월드를 나감(리플레이 포함) — 이벤트 없이 비운다(아바타도 같이 내려간다) */
     public static void clear() {
         MODEL.clear();
+        HELD.clear();
         LocalServerData.reset();
     }
 
@@ -92,30 +97,31 @@ public final class ServerDataStore {
     /** {@code AvatarManager.tickLoadedAvatars} 맨 앞 — 지난 틱 동안 바뀐 것을 아바타 대기열에 넣는다(이 틱의 `Avatar.run` 에서 돈다) */
     public static void flushEvents() {
         ServerDataModel.Drained d = MODEL.drain();
-        if (d.isEmpty()) return;
+        if (d.isEmpty() && HELD.isEmpty()) return;
         List<Avatar> avatars = new ArrayList<>(AvatarManager.getLoadedAvatars());
         avatars.addAll(AvatarManager.getLoadedCEMAvatars());
-        // ⚠ ENTITY_INIT 전인 아바타는 뺀다 — 엔티티 없이 STATE_CHANGED 가 먼저 돌면 엔티티 API 를 부르는 스크립트가 오류로 멈춘다
+        // ⚠ ENTITY_INIT 전인 아바타(한 번도 엔티티를 못 잡음 — entityAPI == null)는 뺀다 — 엔티티 없이 STATE_CHANGED 가 먼저 돌면 엔티티 API 를 부르는 스크립트가 오류로 멈춘다
         //   (리플레이 애드온이 플레이어 엔티티보다 아바타를 먼저 입힐 때 실측 · M42). 지금 값은 ENTITY_INIT 때 onAvatarInit 이 «처음» 으로 다시 준다
-        avatars.removeIf(a -> a.luaRuntime == null || a.luaRuntime.getUser() == null);
+        avatars.removeIf(a -> a.luaRuntime == null || a.luaRuntime.entityAPI == null || a.scriptError);
 
-        for (ServerDataModel.Change c : d.own()) {
-            LuaValue subj = LuaValue.valueOf(c.subject().toString());
-            for (Avatar a : avatars) {
-                if (c.subject().equals(a.owner) || watches(a, c.subject())) queueStateChanged(a, c.name(), lua(c.now()), lua(c.before()), subj, false);
-            }
-        }
-        for (ServerDataModel.Change c : d.global()) {
-            for (Avatar a : avatars) {
-                if (MODEL.hasOwn(a.owner, c.name()) || ServerDataModel.touchedOwn(d, a.owner, c.name())) continue;
-                queueStateChanged(a, c.name(), lua(c.now()), lua(c.before()), LuaValue.NIL, false);
-            }
-        }
-        for (ServerDataModel.Signal sig : d.signals()) {
-            LuaValue data = ro(JsonLua.toLua(sig.data()));
-            LuaValue subj = sig.subject() == null ? LuaValue.NIL : LuaValue.valueOf(sig.subject().toString());
-            for (Avatar a : avatars) {
+        LuaValue[] sigData = new LuaValue[d.signals().size()];
+        for (int i = 0; i < sigData.length; i++) sigData[i] = ro(JsonLua.toLua(d.signals().get(i).data()));
+
+        for (Avatar a : avatars) {
+            // ⚠ 엔티티를 잡았다가 그 클라에서 내려간 아바타(getUser() == null)의 상태 변화는 버리지 않고 쥔다 — 버리면 그 사본은 영영 옛 값이다(HeldChanges)
+            boolean present = a.luaRuntime.getUser() != null;
+            HeldChanges h = HeldChanges.route(HELD.get(a), MODEL, d, a.owner, s -> watches(a, s), present,
+                    (name, now, before, subject) -> queueStateChanged(a, name, lua(now), lua(before),
+                            subject == null ? LuaValue.NIL : LuaValue.valueOf(subject.toString()), false));
+            if (h == null) HELD.remove(a);
+            else HELD.put(a, h);
+            // 신호는 그 순간의 연출이라 엔티티가 없으면 예전처럼 버린다
+            if (!present) continue;
+            for (int i = 0; i < sigData.length; i++) {
+                ServerDataModel.Signal sig = d.signals().get(i);
                 if (sig.subject() == null || sig.subject().equals(a.owner) || watches(a, sig.subject())) {
+                    LuaValue subj = sig.subject() == null ? LuaValue.NIL : LuaValue.valueOf(sig.subject().toString());
+                    LuaValue data = sigData[i];
                     a.queueLuaCall(rt -> rt.serverData == null ? null : rt.serverData.SIGNAL, LuaValue.valueOf(sig.name()), data, subj);
                 }
             }
