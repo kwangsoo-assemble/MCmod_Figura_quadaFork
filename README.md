@@ -473,10 +473,10 @@ There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/M
 |---|---|
 | Minecraft | 26.3 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.8+26.3` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.12+26.3` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura), with this fork's changes applied on top |
 | Companion plugins | The `26.3` branches of both plugin repositories (Paper / Purpur 26.3) |
-| Release | `v0.1.6.8+26.3` — not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | `v0.1.6.12+26.3` — not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
   the fourth version number · the two upload choices in the Wardrobe · data pins · the folder compile cache · receiving Flashback packets · the new commands (8, 9, 12) · the `FirstPerson` parent type (18) · holding server state changes while the entity is unloaded (27 · `0.1.6.12+26.3`).
@@ -500,7 +500,7 @@ There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/M
   a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   there is no 26.3 build of SillyPlugin yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.8+26.3-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.12+26.3-fabric-mc.jar`.
 
 ## Building
 
@@ -984,10 +984,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지에 같은 글로 둔�
 |---|---|
 | 게임 버전 | Minecraft 26.3 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.8+26.3` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.12+26.3` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.3` 가지 (Paper · Purpur 26.3) |
-| 릴리스 | `v0.1.6.8+26.3` — 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | `v0.1.6.12+26.3` — 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
   버전 넷째 자리 · 옷장 업로드 두 갈래 · 데이터 고정 · 폴더 컴파일 캐시 · Flashback 패킷 받기 · 새 명령(8 · 9 · 12) · `FirstPerson` 부모 타입(18) · 몸이 내려가 있던 동안 바뀐 서버 상태를 쥐었다가 주기(27 · `0.1.6.12+26.3`).
@@ -1011,7 +1011,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지에 같은 글로 둔�
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin 의 26.3 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.8+26.3-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.12+26.3-fabric-mc.jar`.
 
 ## 빌드
 
