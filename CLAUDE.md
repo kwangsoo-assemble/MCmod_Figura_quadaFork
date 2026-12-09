@@ -382,7 +382,7 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     - 달라진 동작: 다시 볼 때마다 나던 자기 상태 `nil → 값` 재발화가 없어졌다(DROP 과 FULL 이 상쇄) · 신호는 예전처럼 버린다 · `entityAPI == null`(ENTITY_INIT 전)도 예전처럼 버린다
     - ⚠ `MODEL.drain()` 호출은 `flushEvents` 안에 그대로 둔다 — 하네스 링크 모드의 믹스인이 그 호출을 잡아 테이프에 적는다
     - 시험: 하네스 `projects/figura_controller/tests/verify_core_serverdata.py` ⑤(`HeldChangesCheck.java` 15건 · 돌연변이 넷) · 인게임 `projects/_shared/tests/state_resync`(SR1 · SR2 — 고치기 전 실패 · 고친 뒤 통과)
-    - 공개 API 는 안 늘었다 → 애드온 `.libs` 는 안 바꾼다 · 템플릿 `mainFeatures/serverData.lua` 「되맞춤」 이 옛 코어 클라를 맡는다 · 26.3 가지는 안 옮김(🙋 결정 전 · README «빠진 것» 27)
+    - 공개 API 는 안 늘었다 → 애드온 `.libs` 는 안 바꾼다 · 템플릿 `mainFeatures/serverData.lua` 「되맞춤」 이 옛 코어 클라를 맡는다 · 26.3 가지에도 같은 두 파일(`0.1.6.12+26.3` · 🙋 «26.3도 넣을 수 있다면 넣어줘» 12-09)
     - 확인: `:fabric:build` 성공 · 부계 셰이더 켬 · 끔 · 스위치 켬/끔 · 문어 입 포탈 · `END_GATEWAY`(하네스 🤖☑️ C454 ~ C456)
 
 ## 1.21.8 API 어댑트 포인트 (이식/수정 시 주의)
