@@ -759,6 +759,14 @@ public class Avatar {
         renderer.allowMatrixUpdate = false;
         renderer.entity = entity;
 
+        // ★ 이 패스의 시각 · 투영을 남긴다 — 파츠의 손 패스 행렬(savedFirstPersonMat)을 화면 위치로 바꿀 때 쓴다(getFirstPersonScreenPos)
+        //   26.4 — 손 패스 투영은 GameRenderer.hudProjection(render3dHud 가 이 패스 앞에 세운다). getMatrix 는 판 · 더러움 표시를 건드리므로
+        //   같은 값(fov · 너비 · 높이)으로 따로 만든다 · x · y 만 쓰므로 깊이 꼴(역 Z · 0 ~ 1)은 상관없다
+        net.minecraft.client.renderer.Projection hud = ((org.figuramc.figura.ducks.GameRendererAccessor) Minecraft.getInstance().gameRenderer).figura$getHudProjection();
+        if (hud.height() > 0)
+            fpProjection.setPerspective(hud.fov() * (float) (Math.PI / 180.0), hud.width() / hud.height(), Math.max(hud.zNear(), 0.01f), Math.max(hud.zFar(), 1f));
+        fpRenderStamp = System.nanoTime();
+
         stack.pushPose();
         stack.scale(-1, -1, 1);
         renderer.setupRenderer(
@@ -836,6 +844,13 @@ public class Avatar {
     // 1인칭 손 아이템 피벗 — 이번 프레임에 피벗이 그 손 아이템을 그렸나(바닐라 1인칭 손 아이템을 끈다 · ItemInHandRendererMixin)
     // ⚠ 1인칭 월드 패스(LevelRendererMixinFabric)가 매 프레임 먼저 끈다 — 손 패스보다 앞이라 같은 프레임에 맞는다
     public boolean fpPivotItemLeft, fpPivotItemRight;
+
+    /**
+     * 마지막 FirstPerson 패스 시각(System.nanoTime · 0 = 아직 없음)과 그 패스의 투영 — 26.4 바닐라 손 패스(hudProjection)와 같은 원근.
+     * 파츠는 그 패스에서 그려질 때 같은 시각을 savedFirstPersonStamp 에 남긴다 → ModelPart:getFirstPersonScreenPos().
+     */
+    public long fpRenderStamp;
+    public final org.joml.Matrix4f fpProjection = new org.joml.Matrix4f();
 
     /** 손 아이템을 그 손 피벗 자리에 제출한다(3인칭 ItemInHandLayerMixin 과 같은 자세) — 그렸으면 참 */
     public boolean submitPivotHandItem(ParentType pivot, ItemStackRenderState item, SubmitNodeCollector collector, int light, int outlineColor) {

@@ -18,6 +18,7 @@ import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -49,6 +50,7 @@ public abstract class GameRendererMixin implements GameRendererAccessor {
     @Shadow @Final private Minecraft minecraft;
     @Shadow @Final private List<Identifier> requestedPostEffects;
     @Shadow @Final private GuiRenderer guiRenderer;
+    @Shadow @Final private Projection hudProjection;
     @Shadow @Final private SubmitNodeStorage handAndScreenSubmitNodeStorage;
     @Shadow @Final private CrossFrameResourcePool resourcePool;
 
@@ -156,5 +158,10 @@ public abstract class GameRendererMixin implements GameRendererAccessor {
     @Override
     public GuiRenderer figura$getGuiRenderer() {
         return guiRenderer;
+    }
+
+    @Override
+    public Projection figura$getHudProjection() {
+        return hudProjection;
     }
 }
