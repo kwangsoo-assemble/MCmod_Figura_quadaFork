@@ -1,6 +1,6 @@
 package org.figuramc.figura.mixin.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.utils.HudRenderContext;

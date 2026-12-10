@@ -1,5 +1,6 @@
 package org.figuramc.figura.gui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.platform.Lighting;
@@ -19,7 +20,6 @@ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.LightCoordsUtil;
 import org.figuramc.figura.avatar.Avatar;
@@ -155,7 +155,7 @@ public class FiguraHudRenderer extends PictureInPictureRenderer<FiguraHudRenderS
     protected void blitTexture(FiguraHudRenderState state, GuiRenderState guiRenderState) {
         guiRenderState.addBlitToCurrentLayer(
                 new BlitRenderState(
-                        RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+                        GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA,
                         TextureSetup.singleTexture(textureView, sampler),
                         state.pose(),
                         state.x0(), state.y0(), state.x1(), state.y1(),
