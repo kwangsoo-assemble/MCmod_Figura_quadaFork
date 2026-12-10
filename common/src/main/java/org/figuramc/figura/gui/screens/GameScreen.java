@@ -1,5 +1,6 @@
 package org.figuramc.figura.gui.screens;
 
+import org.figuramc.figura.utils.ui.UIHelper;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,7 +41,7 @@ public class GameScreen extends AbstractPanelScreen {
         super.init();
         this.removeWidget(panels);
 
-        addRenderableOnly(grid = new Grid(width, height));
+        UIHelper.addRenderableOnly(this, grid = new Grid(width, height));
 
         // back button
         addRenderableWidget(new Button(this.width - 20, 4, 16, 16, 0, 0, 16, FiguraIdentifier.of("textures/gui/search_clear.png"), 48, 16, FiguraText.of("gui.done"), bx -> onClose()));
@@ -148,7 +149,10 @@ public class GameScreen extends AbstractPanelScreen {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+        public void extractRenderState(GuiGraphicsExtractor gui) {
+            int mouseX = gui.mouseX();
+            int mouseY = gui.mouseY();
+            float delta = gui.partialTicks();
             Matrix3x2fStack pose = gui.pose();
             pose.pushMatrix();
             pose.scale(scale, scale);

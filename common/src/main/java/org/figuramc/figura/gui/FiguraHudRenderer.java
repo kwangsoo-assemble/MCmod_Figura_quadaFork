@@ -77,7 +77,7 @@ public class FiguraHudRenderer extends PictureInPictureRenderer<FiguraHudRenderS
                 FeatureRenderDispatcher.PreparedFrame frame = featureRenderDispatcher.prepareFrame(this.submitNodeStorage);
                 RenderPass pass = RenderSystem.getDevice()
                         .createCommandEncoder()
-                        .createRenderPass(() -> "FiguraHud", textureView, Optional.empty(), depthTextureView, OptionalDouble.empty())
+                        .createRenderPass(() -> "FiguraHud", net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH, textureView, depthTextureView)
         ) {
             RenderSystem.bindDefaultUniforms(pass);
             FeatureRenderDispatcher.renderAllFeatures(pass, frame);
@@ -115,7 +115,7 @@ public class FiguraHudRenderer extends PictureInPictureRenderer<FiguraHudRenderS
                     FeatureRenderDispatcher.PreparedFrame frame = featureRenderDispatcher.prepareFrame(this.submitNodeStorage);
                     RenderPass pass = RenderSystem.getDevice()
                             .createCommandEncoder()
-                            .createRenderPass(() -> "FiguraHudItems", textureView, Optional.empty(), depthTextureView, OptionalDouble.empty())
+                            .createRenderPass(() -> "FiguraHudItems", net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH, textureView, depthTextureView)
             ) {
                 RenderSystem.bindDefaultUniforms(pass);
                 FeatureRenderDispatcher.renderAllFeatures(pass, frame);

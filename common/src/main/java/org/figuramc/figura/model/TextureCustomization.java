@@ -63,7 +63,8 @@ public class TextureCustomization {
 
             CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
             GpuBuffer gpuBuffer = RenderSystem.getDevice().createBuffer(() -> "Atlas Read Buffer", 9, (long) width * height * atlasGpuTexture.getFormat().blockSize());
-            encoder.copyTextureToBuffer(atlasGpuTexture, gpuBuffer, 0, () -> {
+            encoder.copyTextureToBuffer(atlasGpuTexture, gpuBuffer, 0L, 0);
+            RenderSystem.queueFencedTask(() -> {
                 try (GpuBufferSlice.MappedView readView = gpuBuffer.map(true, false)) {
                     for (int k = 0; k < height; k++) {
                         for (int l = 0; l < width; l++) {
@@ -73,7 +74,7 @@ public class TextureCustomization {
                     }
                 }
                 gpuBuffer.close();
-            }, 0);
+            });
             return avatar.registerTexture(name, nativeImage, false);
         } catch (Exception ignored) {}
         try {

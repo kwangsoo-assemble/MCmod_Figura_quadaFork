@@ -164,18 +164,32 @@ public class ClientAPI {
 
     @LuaWhitelist
     @LuaMethodDoc("client.get_chunk_statistics")
-    public static String getChunkStatistics() { return Minecraft.getInstance().levelExtractor.sectionStatistics(); }
+    public static String getChunkStatistics() {
+        // 26.4 — 디버그 글이 «사실(DebugFact)» 묶음으로 바뀌었다 · 이름: 값 을 이어 붙인다
+        StringBuilder builder = new StringBuilder();
+        Minecraft.getInstance().levelExtractor.sectionStatistics((name, provider) -> {
+            net.minecraft.client.gui.components.debug.DebugFact fact = new net.minecraft.client.gui.components.debug.DebugFact();
+            provider.accept(fact);
+            if (!builder.isEmpty())
+                builder.append(", ");
+            builder.append(name).append(": ").append(fact.result().getString());
+        });
+        return builder.toString();
+    }
 
     @LuaWhitelist
     @LuaMethodDoc("client.get_entity_statistics")
     public static String getEntityStatistics() {
-        return Minecraft.getInstance().levelExtractor.entityStatistics();
+        // 26.4 — 바닐라 엔티티 통계 글이 없어졌다 · 엔티티 수만 준다
+        return "E: " + getEntityCount();
     }
 
     @LuaWhitelist
     @LuaMethodDoc("client.get_sound_statistics")
     public static String getSoundStatistics() {
-        return Minecraft.getInstance().getSoundManager().getChannelDebugString();
+        net.minecraft.client.gui.components.debug.DebugFact fact = new net.minecraft.client.gui.components.debug.DebugFact();
+        Minecraft.getInstance().getSoundManager().fillChannelDebug(fact);
+        return fact.result().getString();
     }
 
     @LuaWhitelist
@@ -262,8 +276,11 @@ public class ClientAPI {
     @LuaWhitelist
     @LuaMethodDoc("client.get_mouse_pos")
     public static FiguraVec2 getMousePos() {
+        // 26.4 — 날 좌표 접근자가 없어졌다 · 축척 좌표를 화면 픽셀로 되돌린다
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
-        return FiguraVec2.of(mouse.xpos(), mouse.ypos());
+        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
+        return FiguraVec2.of(mouse.getScaledXPos(window) * window.getScreenWidth() / window.getGuiScaledWidth(),
+                mouse.getScaledYPos(window) * window.getScreenHeight() / window.getGuiScaledHeight());
     }
 
     @LuaWhitelist

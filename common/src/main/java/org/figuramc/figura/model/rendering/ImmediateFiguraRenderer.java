@@ -766,7 +766,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         if (type == null || AvatarPartRenderTypes.isVariant(type))
             return false;
 
-        return RenderPipelineUtils.isEmissive(type.pipeline());
+        return RenderPipelineUtils.isEmissive(type.state.pipelineProvider.apply(null));  // 26.4 — RenderType.pipeline() 이 없어졌다 · OIT 아닌 파이프라인
     }
 
     private static boolean isSingleFace(FiguraModelPart part) {

@@ -47,6 +47,17 @@ import org.luaj.vm2.LuaValue;
 
 public class LuaUtils {
 
+    // 26.4 — 인자 파싱이 CommandBuildContext(레지스트리) 대신 ParseContext 를 받는다.
+    // 권한 없음 · 지연 검증 — 26.3 의 CommandBuildContext.simple 처럼 레지스트리 조회만 쓴다(선택자 · 검증 없음)
+    public static net.minecraft.commands.ParseContext parseContext(net.minecraft.world.level.Level level) {
+        return new net.minecraft.commands.ParseContext.Simple(
+                net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS,
+                level.registryAccess(),
+                level.enabledFeatures(),
+                net.minecraft.commands.arguments.ValidationWrapper.Provider.LAZY);
+    }
+
+
     /**
      * This is a generic vector parsing function that also parses the arguments after the vectors, allowing vectors to be at the beginning of the function signature
      * @param methodName The name of the function that is calling this function. Used for readable errors.
@@ -249,7 +260,7 @@ public class LuaUtils {
                         ItemStackComponentizationFix.ItemStackData data = optionalItemStackData.get();
                         ItemStackComponentizationFix.fixItemStack(data, data.tag);
 
-                        ItemStack stack = parse(level.registryAccess(), data.write().cast(NbtOps.INSTANCE)).orElse(ItemArgument.item(CommandBuildContext.simple(level.registryAccess(), level.enabledFeatures())).parse(new StringReader(string)).createItemStack(1));
+                        ItemStack stack = parse(level.registryAccess(), data.write().cast(NbtOps.INSTANCE)).orElse(ItemArgument.INSTANCE.parse(new StringReader(string), LuaUtils.parseContext(level)).createItemStack(1));
                         LuaTable table = new LuaTable();
                         for (String key : nbtItem.keySet())
                             table.set(key, NbtToLua.convert(nbtItem.get(key)));
@@ -261,7 +272,7 @@ public class LuaUtils {
                         return new ItemStackAPI(stack, table);
                     }
                 }
-                return new ItemStackAPI(ItemArgument.item(CommandBuildContext.simple(level.registryAccess(), level.enabledFeatures())).parse(new StringReader(string)).createItemStack(1));
+                return new ItemStackAPI(ItemArgument.INSTANCE.parse(new StringReader(string), LuaUtils.parseContext(level)).createItemStack(1));
             } catch (Exception e) {
                 throw new LuaError("Could not parse item stack from string: " + string);
             }
@@ -402,7 +413,7 @@ public class LuaUtils {
         else if (block instanceof String string) {
             try {
                 Level level = WorldAPI.getCurrentWorld();
-                return BlockStateArgument.block(CommandBuildContext.simple(level.registryAccess(), level.enabledFeatures())).parse(new StringReader(string)).getState();
+                return BlockStateArgument.INSTANCE.parse(new StringReader(string), LuaUtils.parseContext(level)).getState();
             } catch (Exception e) {
                 throw new LuaError("Could not parse block state from string: " + string);
             }

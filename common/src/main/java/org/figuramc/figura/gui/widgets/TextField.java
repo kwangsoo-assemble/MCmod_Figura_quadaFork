@@ -1,5 +1,6 @@
 package org.figuramc.figura.gui.widgets;
 
+import org.figuramc.figura.utils.MathUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -47,7 +48,10 @@ public class TextField extends AbstractContainerElement {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gui) {
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
         if (!isVisible()) return;
 
         // render background
@@ -62,7 +66,7 @@ public class TextField extends AbstractContainerElement {
             renderHint(gui);
 
         // children
-        super.extractRenderState(gui, mouseX, mouseY, delta);
+        super.extractRenderState(gui);
     }
 
     protected void renderHint(GuiGraphicsExtractor gui) {
@@ -82,8 +86,8 @@ public class TextField extends AbstractContainerElement {
             return false;
 
         // hacky
-        mouseX = Mth.clamp(mouseX, field.getX(), field.getX() + field.getWidth() - 1);
-        mouseY = Mth.clamp(mouseY, field.getY(), field.getY() + field.getHeight() - 1);
+        mouseX = MathUtils.mthClamp(mouseX, field.getX(), field.getX() + field.getWidth() - 1);
+        mouseY = MathUtils.mthClamp(mouseY, field.getY(), field.getY() + field.getHeight() - 1);
 
         return super.mouseClicked(new MouseButtonEvent(mouseX, mouseY, mouseButtonEvent.buttonInfo()), bl);
     }
@@ -123,8 +127,8 @@ public class TextField extends AbstractContainerElement {
     }
 
     @Override
-    public NarrationPriority narrationPriority() {
-        return field.narrationPriority();
+    public NarrationPriority narrationPriority(net.minecraft.client.gui.narration.NarrationTrigger narrationTrigger) {
+        return field.narrationPriority(narrationTrigger);
     }
 
     @Override

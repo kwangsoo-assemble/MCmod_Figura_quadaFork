@@ -80,7 +80,7 @@ public class FiguraPortraitRenderer extends PictureInPictureRenderer<FiguraPortr
                     FeatureRenderDispatcher.PreparedFrame frame = featureRenderDispatcher.prepareFrame(this.submitNodeStorage);
                     RenderPass pass = RenderSystem.getDevice()
                             .createCommandEncoder()
-                            .createRenderPass(() -> "FiguraPortrait", textureEntry.textureView, java.util.Optional.empty(), textureEntry.depthTextureView, java.util.OptionalDouble.empty());
+                            .createRenderPass(() -> "FiguraPortrait", net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH, textureEntry.textureView, textureEntry.depthTextureView);
             ) {
                 RenderSystem.bindDefaultUniforms(pass);
                 FeatureRenderDispatcher.renderAllFeatures(pass, frame);

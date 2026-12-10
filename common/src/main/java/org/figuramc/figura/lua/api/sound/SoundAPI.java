@@ -190,7 +190,7 @@ public class SoundAPI {
             WeighedSoundEvents events = Minecraft.getInstance().getSoundManager().getSoundEvent(Identifier.parse(id));
             if (events != null) {
                 Sound sound = events.getSound(RandomSource.createThreadSafe());
-                if (sound != SoundManager.EMPTY_SOUND) {
+                if (sound != null) {  // 26.4 — 빈 소리 상수가 없어졌다 · 빈 묶음은 null
                     owner.noPermissions.remove(Permissions.CUSTOM_SOUNDS);
                     return new LuaSound(sound, id, events.getSubtitle(), owner);
                 }

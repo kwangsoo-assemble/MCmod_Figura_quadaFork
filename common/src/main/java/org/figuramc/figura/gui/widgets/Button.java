@@ -55,7 +55,10 @@ public class Button extends net.minecraft.client.gui.components.Button implement
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractContents(GuiGraphicsExtractor gui) {
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
         if (!this.isVisible())
             return;
 
@@ -76,7 +79,7 @@ public class Button extends net.minecraft.client.gui.components.Button implement
 
     @Override
     public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
-        return this.isHoveredOrFocused() && this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()) && super.mouseClicked(mouseButtonEvent, bl);
+        return (this.isHovered() || this.isFocused()) && this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()) && super.mouseClicked(mouseButtonEvent, bl);
     }
 
     @Override
@@ -117,7 +120,7 @@ public class Button extends net.minecraft.client.gui.components.Button implement
     protected int getU() {
         if (!this.isActive())
             return 0;
-        else if (this.isHoveredOrFocused())
+        else if ((this.isHovered() || this.isFocused()))
             return 2;
         else
             return 1;

@@ -1,5 +1,6 @@
 package org.figuramc.figura.lua.api;
 
+import org.figuramc.figura.utils.MathUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -194,7 +195,7 @@ public class RendererAPI {
             value = "renderer.set_shadow_radius"
     )
     public RendererAPI setShadowRadius(Float shadowRadius) {
-        this.shadowRadius = shadowRadius == null ? null : Mth.clamp(shadowRadius, 0f, 12f);
+        this.shadowRadius = shadowRadius == null ? null : MathUtils.mthClamp(shadowRadius, 0f, 12f);
         return this;
     }
 

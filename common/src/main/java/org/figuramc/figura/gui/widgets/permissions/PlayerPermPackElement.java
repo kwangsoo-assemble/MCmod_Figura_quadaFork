@@ -99,13 +99,16 @@ public class PlayerPermPackElement extends AbstractPermPackElement {
         int oY = getY();
         setX(mouseX - (anchorX - oX));
         setY(mouseY - (anchorY - oY) + (initialY - oY));
-        super.extractRenderState(gui, mouseX, mouseY, delta);
+        super.extractRenderState(gui);
         setX(oX);
         setY(oY);
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractContents(GuiGraphicsExtractor gui) {
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
         if (dragged) {
             UIHelper.fillRounded(gui, getX() - 1, getY() - 1, getWidth() + 2, getHeight() + 2, 0x40FFFFFF);
         } else {
@@ -187,14 +190,14 @@ public class PlayerPermPackElement extends AbstractPermPackElement {
             nameLabel.setX(x + 40);
             nameLabel.setY(y + 4);
             // nameLabel.setOutlineColor(ColorUtils.rgbToInt(ColorUtils.rainbow(2, 1, 0.5)) + ((int) (0.5f * 0xFF) << 24));
-            nameLabel.extractRenderState(gui, mouseX, mouseY, delta);
+            nameLabel.extractRenderState(gui);
 
             // status
             if (avatar != null && avatar.nbt != null) {
                 status.tick(); // yes I know
                 status.setX(x + 40);
                 status.setY(y + 6 + font.lineHeight);
-                status.extractRenderState(gui, mouseX, mouseY, delta);
+                status.extractRenderState(gui);
             }
 
             // category

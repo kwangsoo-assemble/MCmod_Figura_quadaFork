@@ -1,5 +1,6 @@
 package org.figuramc.figura.gui.widgets;
 
+import org.figuramc.figura.utils.MathUtils;
 import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -85,7 +86,10 @@ public class SliderWidget extends ScrollBarWidget {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor gui) {
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
         // set hovered
         this.isHovered = this.isMouseOver(mouseX, mouseY);
 
@@ -107,7 +111,7 @@ public class SliderWidget extends ScrollBarWidget {
 
         // draw header
         lerpPos(delta);
-        gui.blit(GuiPipeline.TEXTURED, SLIDER_TEXTURE, (int) (x + Math.round(Mth.lerp(scrollPos, 0, width - headWidth))), y, isActive() ? (isHoveredOrFocused() || isScrolling ? headWidth * 2 : headWidth) : 0f, 5f, headWidth, headHeight, 33, 16);
+        gui.blit(GuiPipeline.TEXTURED, SLIDER_TEXTURE, (int) (x + Math.round(Mth.lerp(scrollPos, 0, width - headWidth))), y, isActive() ? ((isHovered() || isFocused()) || isScrolling ? headWidth * 2 : headWidth) : 0f, 5f, headWidth, headHeight, 33, 16);
     }
 
     // -- getters and setters -- // 
@@ -119,7 +123,7 @@ public class SliderWidget extends ScrollBarWidget {
 
     @Override
     public void setScrollProgress(double amount, boolean force) {
-        steppedPos = force ? amount : Mth.clamp(amount, 0d, 1d);
+        steppedPos = force ? amount : MathUtils.mthClamp(amount, 0d, 1d);
         super.setScrollProgress(amount, force);
     }
 

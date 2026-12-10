@@ -143,6 +143,23 @@ public class MathUtils {
         );
     }
 
+    // 26.4 — Mth.clamp 가 없어졌다. Math.clamp 와 달리 min > max 여도 던지지 않는다(바닐라 Mth.clamp 와 같은 몫)
+    public static int mthClamp(int value, int min, int max) {
+        return value < min ? min : Math.min(value, max);
+    }
+
+    public static long mthClamp(long value, long min, long max) {
+        return value < min ? min : Math.min(value, max);
+    }
+
+    public static float mthClamp(float value, float min, float max) {
+        return value < min ? min : Math.min(value, max);
+    }
+
+    public static double mthClamp(double value, double min, double max) {
+        return value < min ? min : Math.min(value, max);
+    }
+
     public static FiguraVec3 clamp(FiguraVec3 val, double min, double max) {
         return FiguraVec3.of(
                 Math.clamp(val.x, min, max),

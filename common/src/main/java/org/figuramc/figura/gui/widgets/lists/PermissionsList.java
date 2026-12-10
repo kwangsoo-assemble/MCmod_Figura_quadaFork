@@ -1,5 +1,6 @@
 package org.figuramc.figura.gui.widgets.lists;
 
+import org.figuramc.figura.utils.MathUtils;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -38,7 +39,10 @@ public class PermissionsList extends AbstractList {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gui) {
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
         int x = getX();
         int y = getY();
         int width = getWidth();
@@ -86,7 +90,7 @@ public class PermissionsList extends AbstractList {
         }
 
         // render children
-        super.extractRenderState(gui, mouseX, mouseY, delta);
+        super.extractRenderState(gui);
 
         // reset scissor
         gui.disableScissor();
@@ -148,7 +152,7 @@ public class PermissionsList extends AbstractList {
         private boolean changed;
 
         public PermissionSlider(int x, int y, int width, int height, PermissionPack container, Permissions permissions, PermissionsList parent, String id, String text) {
-            super(x, y, width, height, Mth.clamp(container.get(permissions) / (permissions.max + 1d), 0d, 1d), permissions.max / permissions.stepSize + 1, permissions.showSteps());
+            super(x, y, width, height, MathUtils.mthClamp(container.get(permissions) / (permissions.max + 1d), 0d, 1d), permissions.max / permissions.stepSize + 1, permissions.showSteps());
             this.container = container;
             this.permissions = permissions;
             this.parent = parent;
@@ -170,14 +174,17 @@ public class PermissionsList extends AbstractList {
         }
 
         @Override
-        public void extractWidgetRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+        public void extractWidgetRenderState(GuiGraphicsExtractor gui) {
+            int mouseX = gui.mouseX();
+            int mouseY = gui.mouseY();
+            float delta = gui.partialTicks();
             Matrix3x2fStack pose = gui.pose();
             Font font = Minecraft.getInstance().font;
 
             // button
             pose.pushMatrix();
             pose.translate(0f, font.lineHeight);
-            super.extractWidgetRenderState(gui, mouseX, mouseY, delta);
+            super.extractWidgetRenderState(gui);
             pose.popMatrix();
 
             // texts
@@ -198,7 +205,7 @@ public class PermissionsList extends AbstractList {
 
         @Override
         public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
-            if (!this.isActive() || !this.isHoveredOrFocused() || !this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()))
+            if (!this.isActive() || !(this.isHovered() || this.isFocused()) || !this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()))
                 return false;
 
             if (mouseButtonEvent.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
@@ -253,8 +260,11 @@ public class PermissionsList extends AbstractList {
         }
 
         @Override
-        public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
-            super.extractContents(gui, mouseX, mouseY, delta);
+        public void extractContents(GuiGraphicsExtractor gui) {
+            int mouseX = gui.mouseX();
+            int mouseY = gui.mouseY();
+            float delta = gui.partialTicks();
+            super.extractContents(gui);
             if (parent.isInsideScissors(mouseX, mouseY) && UIHelper.isMouseOver(getX() + 1, getY() + 1, getWidth() - 2, Minecraft.getInstance().font.lineHeight, mouseX, mouseY))
                 UIHelper.setTooltip(Component.translatable(this.text + ".tooltip"));
         }
@@ -287,7 +297,7 @@ public class PermissionsList extends AbstractList {
 
         @Override
         public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
-            if (!this.isActive() || !this.isHoveredOrFocused() || !this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()))
+            if (!this.isActive() || !(this.isHovered() || this.isFocused()) || !this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()))
                 return false;
 
             if (mouseButtonEvent.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
@@ -351,7 +361,10 @@ public class PermissionsList extends AbstractList {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+        public void extractRenderState(GuiGraphicsExtractor gui) {
+            int mouseX = gui.mouseX();
+            int mouseY = gui.mouseY();
+            float delta = gui.partialTicks();
             Font font = Minecraft.getInstance().font;
 
             // text colour
@@ -373,7 +386,7 @@ public class PermissionsList extends AbstractList {
             setBorderColour(0xFF000000 + color);
 
             // field
-            super.extractRenderState(gui, mouseX, mouseY, delta);
+            super.extractRenderState(gui);
 
             // texts
             MutableComponent name = Component.translatable(this.text);

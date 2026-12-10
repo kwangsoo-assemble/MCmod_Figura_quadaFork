@@ -1,5 +1,6 @@
 package org.figuramc.figura.gui.screens;
 
+import org.figuramc.figura.utils.ui.UIHelper;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.figuramc.figura.config.ConfigManager;
@@ -27,12 +28,15 @@ public class NetworkFilterScreen extends AbstractPanelScreen {
         addRenderableWidget(networkFilterList =
                 new NetworkFilterList((this.width - listWidth) / 2, titleLabel.getY() + (titleLabel.getHeight() / 2) + 8,
                         listWidth, height - (titleLabel.getY() + (titleLabel.getHeight() / 2) + 16), config));
-        addRenderableOnly(titleLabel);
+        UIHelper.addRenderableOnly(this, titleLabel);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(gui, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor gui) {
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
+        super.extractRenderState(gui);
     }
 
     @Override

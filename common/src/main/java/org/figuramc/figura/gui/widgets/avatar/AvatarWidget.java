@@ -28,8 +28,11 @@ public class AvatarWidget extends AbstractAvatarWidget {
         Component description = Emojis.applyEmojis(Component.literal(avatar.getDescription()));
         this.button = new Button(getX(), getY(), width, 24, getName(), null, button -> parent.picker.pick(avatar)) {
             @Override
-            public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
-                super.extractContents(gui, mouseX, mouseY, delta);
+            public void extractContents(GuiGraphicsExtractor gui) {
+                int mouseX = gui.mouseX();
+                int mouseY = gui.mouseY();
+                float delta = gui.partialTicks();
+                super.extractContents(gui);
 
                 // selected border
                 if (instance.isSelectedEntry())

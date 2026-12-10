@@ -46,7 +46,7 @@ public class ScrollBarWidget extends AbstractWidget implements FiguraWidget {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
-        if (!this.isActive() || !this.isHoveredOrFocused() || !this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()))
+        if (!this.isActive() || !(this.isHovered() || this.isFocused()) || !this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()))
             return false;
 
         if (mouseButtonEvent.button() == InputConstants.MOUSE_BUTTON_LEFT) {
@@ -149,7 +149,10 @@ public class ScrollBarWidget extends AbstractWidget implements FiguraWidget {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor gui) {
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
         if (!isVisible())
             return;
 
@@ -169,7 +172,7 @@ public class ScrollBarWidget extends AbstractWidget implements FiguraWidget {
 
         // render head
         lerpPos(delta);
-        gui.blit(GuiPipeline.TEXTURED, SCROLLBAR_TEXTURE, x, (int) (y + Math.round(Mth.lerp(scrollPos, 0, height - headHeight))), 0f, isHoveredOrFocused() || isScrolling ? headHeight : 0f, headWidth, headHeight, 20, 40);
+        gui.blit(GuiPipeline.TEXTURED, SCROLLBAR_TEXTURE, x, (int) (y + Math.round(Mth.lerp(scrollPos, 0, height - headHeight))), 0f, (isHovered() || isFocused()) || isScrolling ? headHeight : 0f, headWidth, headHeight, 20, 40);
     }
 
     @Override
@@ -256,7 +259,7 @@ public class ScrollBarWidget extends AbstractWidget implements FiguraWidget {
     // manually set scroll with optional clamping
     public void setScrollProgress(double amount, boolean force) {
         amount = Double.isNaN(amount) ? 0 : amount;
-        scrollPrecise = force ? amount : Mth.clamp(amount, 0d, 1d);
+        scrollPrecise = force ? amount : MathUtils.mthClamp(amount, 0d, 1d);
 
         if (onPress != null)
             onPress.onPress(this);

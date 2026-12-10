@@ -365,12 +365,16 @@ public final class UIHelper {
         ((GuiGraphicsExtractorAccessor)gui).figura$getRenderState().addBlitToCurrentLayer(new BlitRenderState(GuiPipeline.TEXTURED, setup, pose, (int) x, (int) y, (int) x1, (int) y1, u0, u1, v0, v1, -1, ((GuiGraphicsExtractorAccessor)gui).figura$getScissorStack().peek()));
     }
 
+    // 26.4 — Screen.addRenderableOnly 가 없어졌다 · 같은 renderables 목록에 넣는다(removeWidget 도 그대로 뺀다)
+    public static <T extends net.minecraft.client.gui.components.Renderable> T addRenderableOnly(net.minecraft.client.gui.screens.Screen screen, T renderable) {
+        ((org.figuramc.figura.mixin.gui.ScreenAccessor) screen).getRenderables().add(renderable);
+        return renderable;
+    }
+
+    // 26.4 — RenderSystem.disableScissorForRenderTypeDraws 가 없어졌다(1x1 가위를 걸고 렌더 타입 그리기만 풀던 꼼수).
+    // 렌더 타입 그리기는 GUI 가위 상태와 따로 그려지므로 그냥 부른다
     public static void renderWithoutScissors(GuiGraphicsExtractor gui, Consumer<GuiGraphicsExtractor> toRun) {
-        // very jank
-        gui.enableScissor(0, 0, 1, 1);
-        RenderSystem.disableScissorForRenderTypeDraws();
         toRun.accept(gui);
-        gui.disableScissor();
     }
 
     public static void highlight(GuiGraphicsExtractor gui, FiguraWidget widget, Component text) {
