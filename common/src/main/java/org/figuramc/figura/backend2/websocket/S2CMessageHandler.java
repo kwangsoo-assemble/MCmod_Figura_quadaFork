@@ -1,5 +1,6 @@
 package org.figuramc.figura.backend2.websocket;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
@@ -74,7 +75,7 @@ public class S2CMessageHandler {
     private static void event(ByteBuffer bytes) {
         UUID uuid = new UUID(bytes.getLong(), bytes.getLong());
         if (FSB.instance().isPlayerConnected(uuid)) return;
-        AvatarManager.reloadAvatarFromNetwork(uuid); // pin/netlock 이면 무시
+        Minecraft.getInstance().execute(() -> AvatarManager.reloadAvatarFromNetwork(uuid)); // pin/netlock 이면 무시 · 메인 스레드에서(NoFigura 964583d8)
 
     }
 

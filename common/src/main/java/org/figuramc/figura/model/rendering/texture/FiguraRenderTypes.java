@@ -82,7 +82,7 @@ public enum FiguraRenderTypes {
     private static class FiguraRenderType {
         private static final BiFunction<Identifier, Boolean, RenderType> CUTOUT_EMISSIVE_SOLID = Util.memoize(
                 (texture, affectsOutline) ->
-                        FiguraRenderTypeFactory.create("figura_cutout_emissive_solid",
+                        RenderType.create("figura_cutout_emissive_solid",
                                 RenderSetup.builder(RenderPipelines.BEACON_BEAM_TRANSLUCENT)
                                         // OIT 짝 — 바닐라 반투명 beacon_beam 과 같다. 없으면 OIT 를 켤 때 FiguraSubmitUtils 가 solid 로 보내 섞는 순서를 잃는다
                                         .setOitPipelines(RenderPipelines.OIT_BEACON_BEAM)
@@ -91,13 +91,14 @@ public enum FiguraRenderTypes {
                                         .sortOnUpload()
                                         .useOverlay()
                                         .setOutline(affectsOutline ? RenderSetup.OutlineProperty.AFFECTS_OUTLINE : RenderSetup.OutlineProperty.NONE)
+                                        .setOitPipelines(RenderPipelines.OIT_BEACON_BEAM)
                                         .createRenderSetup()
                         )
         );
 
 
         public static final Function<Identifier, RenderType> TEXTURED_PORTAL = Util.memoize(
-                texture -> FiguraRenderTypeFactory.create(
+                texture -> RenderType.create(
                         "figura_textured_portal",
                         RenderSetup.builder(RenderPipelines.END_GATEWAY)
                                 .withTexture("Sampler0", texture)
@@ -108,7 +109,7 @@ public enum FiguraRenderTypes {
         );
 
         public static final Function<Identifier, RenderType> BLURRY = Util.memoize(
-                texture -> FiguraRenderTypeFactory.create(
+                texture -> RenderType.create(
                         "figura_blurry",
                         RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT)
                                 // OIT 짝 — 바닐라 entity_translucent 와 같다(다른 것은 흐린 샘플러 하나)
@@ -125,13 +126,14 @@ public enum FiguraRenderTypes {
                                             FilterMode.LINEAR, FilterMode.LINEAR, abstractTexture.getSampler().getMaxAnisotropy(), abstractTexture.getSampler().getMaxLod());
                                 })
                                 .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                                .setOitPipelines(RenderPipelines.OIT_ENTITY)
                                 .createRenderSetup()
                 )
         );
 
         // 1.21.8 GLINT2 = RenderType.glint() — 26.3 에는 같은 타입이 없다.
         // ⚠ trimmedArmorGlint 로 대신하지 마라 — 깊이를 밀어(VIEW_OFFSET_Z_LAYERING) 반짝임의 «깊이 같음» 검사에서 다 떨어진다
-        public static final RenderType GLINT = FiguraRenderTypeFactory.create(
+        public static final RenderType GLINT = RenderType.create(
                 "figura_glint",
                 RenderSetup.builder(RenderPipelines.GLINT)
                         .setOitPipelines(FiguraRenderPipelines.GLINT_OIT)
@@ -142,7 +144,7 @@ public enum FiguraRenderTypes {
         );
 
         // 1.21.8 SOLID — 텍스처 없이 꼭짓점 색 하나로 채운다(entitySolid 는 텍스처를 입혀 모습이 다르다)
-        public static final RenderType SOLID = FiguraRenderTypeFactory.create(
+        public static final RenderType SOLID = RenderType.create(
                 "figura_solid",
                 RenderSetup.builder(FiguraRenderPipelines.FIGURA_SOLID_COLOR)
                         .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
@@ -150,7 +152,7 @@ public enum FiguraRenderTypes {
         );
 
         // 바닐라 patternedShieldGlint 사본 — 바닐라 렌더 타입에는 OIT 짝을 못 붙인다
-        public static final RenderType SHIELD_GLINT = FiguraRenderTypeFactory.create(
+        public static final RenderType SHIELD_GLINT = RenderType.create(
                 "figura_shield_glint",
                 RenderSetup.builder(RenderPipelines.GLINT)
                         .setOitPipelines(FiguraRenderPipelines.GLINT_OIT)
@@ -163,12 +165,13 @@ public enum FiguraRenderTypes {
         // 반짝임 셋은 GLINT_OIT 짝을 쓴다 — 짝이 없으면 OIT 를 켤 때 FiguraSubmitUtils 가 solid 로 보내,
         // «깊이 같음» 으로 찾을 반투명 바탕 깊이가 없어 안 보였다(반투명 바탕은 OIT 단계라 메인 깊이를 안 쓴다)
         public static final Function<Identifier, RenderType> TEXTURED_GLINT = Util.memoize(
-                texture -> FiguraRenderTypeFactory.create(
+                texture -> RenderType.create(
                         "figura_textured_glint_direct",
                         RenderSetup.builder(RenderPipelines.GLINT)
                                 .setOitPipelines(FiguraRenderPipelines.GLINT_OIT)
                                 .withTexture("Sampler0", texture)
                                 .setTextureTransform(TextureTransform.ENTITY_GLINT_TEXTURING)
+                                .withForcedSolidModelPhase()
                                 .createRenderSetup()
                 )
         );

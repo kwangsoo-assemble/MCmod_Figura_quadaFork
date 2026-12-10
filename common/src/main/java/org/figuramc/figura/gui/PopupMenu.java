@@ -1,6 +1,5 @@
 package org.figuramc.figura.gui;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.ChatFormatting;
@@ -92,7 +91,6 @@ public class PopupMenu {
             return;
         }
 
-        /*GlStateManager._disableDepthTest();*/
         Matrix3x2fStack pose = gui.pose();
         pose.pushMatrix();
 
@@ -101,7 +99,7 @@ public class PopupMenu {
         worldPos.add(0f, entity.getBbHeight() + 0.1f, 0f);
 
         FiguraVec4 vec = MathUtils.worldToScreenSpace(worldPos);
-        if (vec.z < 1) return; // too close
+        if (vec.z < 1) { pose.popMatrix(); return; } // too close
 
         Window window = minecraft.getWindow();
         double w = window.getGuiScaledWidth();

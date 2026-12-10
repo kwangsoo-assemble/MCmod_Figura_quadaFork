@@ -28,8 +28,7 @@ import org.figuramc.figura.model.rendering.texture.FiguraRenderTypes;
 import org.figuramc.figura.model.rendering.texture.FiguraTexture;
 import org.figuramc.figura.model.rendering.texture.FiguraTextureSet;
 import org.figuramc.figura.model.rendertasks.RenderTask;
-import org.figuramc.figura.utils.ColorUtils;
-import org.figuramc.figura.utils.FiguraSubmitUtils;
+import org.figuramc.figura.utils.*;
 import org.figuramc.figura.utils.ui.UIHelper;
 
 import java.util.*;
@@ -43,6 +42,10 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
     public static final FiguraMat4 CAMERA_POS_TO_WORLD_MATRIX = FiguraMat4.of();
 
     private static final PartCustomization pivotOffsetter = new PartCustomization();
+
+    protected FiguraModelPart currentPart;
+
+    private static final double HUD_OVERLAY_Z_THRESHOLD = 500.0;
 
     protected VertexBuffer vertexBuffer;
     private final List<FiguraSubmission.QueuedRenderTask> queuedRenderTasks = new ArrayList<>();
@@ -205,12 +208,11 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
                 this.lastSubmission = submission;
                 FiguraSubmitUtils.submit(currentSubmitNodeCollector, submission);
             } else if (currentVertexConsumerProvider != null) {
-                // немедленный режим — пишем вершины прямо сейчас
-                FiguraSubmitUtils.drawImmediate(currentVertexConsumerProvider, vertexBuffer.primaryBuffers);
-                FiguraSubmitUtils.drawImmediate(currentVertexConsumerProvider, vertexBuffer.secondaryBuffers);
+                FiguraSubmitUtils.drawImmediate(currentVertexConsumerProvider, orderEmissiveLast(vertexBuffer.primaryBuffers));
+                FiguraSubmitUtils.drawImmediate(currentVertexConsumerProvider, orderEmissiveLast(vertexBuffer.secondaryBuffers));
+
                 for (var qt : queuedRenderTasks)
                     qt.task().render(qt.poseStack(), currentVertexConsumerProvider, qt.light(), qt.overlay());
-                // pivot-боксы в этом режиме, скорее всего, не нужны (debug-фича) — пропускаем
             }
             FiguraMod.popProfiler();
 
@@ -259,7 +261,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         FiguraMod.pushProfiler("predicate");
         Boolean thisPassedPredicate = currentFilterScheme.test(part.parentType, prevPredicate);
         if (thisPassedPredicate == null || (!custom.visible)) {
-            if (part.parentType.isRenderLayer)
+            if (part.parentType.isRenderLayer && currentFilterScheme == PartFilterScheme.MODEL)
                 part.savedCustomization = customizationStack.peek();
             FiguraMod.popProfiler(2);
             return true;
@@ -351,7 +353,15 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
 
         // render this
         FiguraMod.popPushProfiler("pushVertices");
-        boolean breakRender = thisPassedPredicate && !part.pushVerticesImmediate(this, remainingComplexity);
+        FiguraModelPart previousPart = currentPart;
+        currentPart = part;
+        boolean breakRender;
+
+        try {
+            breakRender = thisPassedPredicate && !part.pushVerticesImmediate(this, remainingComplexity);
+        } finally {
+            currentPart = previousPart;
+        }
 
         // render extras
         FiguraMod.popPushProfiler("extras");
@@ -516,36 +526,40 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
     }
 
     public static void renderLineBox(PoseStack.Pose pose, VertexConsumer vertices, double x1, double y1, double z1, double x2, double y2, double z2, float r, float g, float b, float a) {
+        renderLineBox(pose, vertices, x1, y1, z1, x2, y2, z2, r, g, b, a, 1.0F);
+    }
+
+    public static void renderLineBox(PoseStack.Pose pose, VertexConsumer vertices, double x1, double y1, double z1, double x2, double y2, double z2, float r, float g, float b, float a, float lineWidth) {
         float f = (float)x1;
         float h = (float)y1;
         float i = (float)z1;
         float j = (float)x2;
         float k = (float)y2;
         float l = (float)z2;
-        vertices.addVertex(pose, f, h, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 1.0F, 0.0F, 0.0F);
-        vertices.addVertex(pose, j, h, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 1.0F, 0.0F, 0.0F);
-        vertices.addVertex(pose, f, h, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        vertices.addVertex(pose, f, k, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        vertices.addVertex(pose, f, h, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 0.0F, 1.0F);
-        vertices.addVertex(pose, f, h, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 0.0F, 1.0F);
-        vertices.addVertex(pose, j, h, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        vertices.addVertex(pose, j, k, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        vertices.addVertex(pose, j, k, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, -1.0F, 0.0F, 0.0F);
-        vertices.addVertex(pose, f, k, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, -1.0F, 0.0F, 0.0F);
-        vertices.addVertex(pose, f, k, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 0.0F, 1.0F);
-        vertices.addVertex(pose, f, k, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 0.0F, 1.0F);
-        vertices.addVertex(pose, f, k, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, -1.0F, 0.0F);
-        vertices.addVertex(pose, f, h, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, -1.0F, 0.0F);
-        vertices.addVertex(pose, f, h, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 1.0F, 0.0F, 0.0F);
-        vertices.addVertex(pose, j, h, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 1.0F, 0.0F, 0.0F);
-        vertices.addVertex(pose, j, h, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 0.0F, -1.0F);
-        vertices.addVertex(pose, j, h, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 0.0F, -1.0F);
-        vertices.addVertex(pose, f, k, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 1.0F, 0.0F, 0.0F);
-        vertices.addVertex(pose, j, k, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 1.0F, 0.0F, 0.0F);
-        vertices.addVertex(pose, j, h, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        vertices.addVertex(pose, j, k, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        vertices.addVertex(pose, j, k, i).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 0.0F, 1.0F);
-        vertices.addVertex(pose, j, k, l).setColor(r, g, b, a).setLineWidth(2f).setNormal(pose, 0.0F, 0.0F, 1.0F);
+        vertices.addVertex(pose, f, h, i).setColor(r, g, b, a).setNormal(pose, 1.0F, 0.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, h, i).setColor(r, g, b, a).setNormal(pose, 1.0F, 0.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, h, i).setColor(r, g, b, a).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, k, i).setColor(r, g, b, a).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, h, i).setColor(r, g, b, a).setNormal(pose, 0.0F, 0.0F, 1.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, h, l).setColor(r, g, b, a).setNormal(pose, 0.0F, 0.0F, 1.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, h, i).setColor(r, g, b, a).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, k, i).setColor(r, g, b, a).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, k, i).setColor(r, g, b, a).setNormal(pose, -1.0F, 0.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, k, i).setColor(r, g, b, a).setNormal(pose, -1.0F, 0.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, k, i).setColor(r, g, b, a).setNormal(pose, 0.0F, 0.0F, 1.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, k, l).setColor(r, g, b, a).setNormal(pose, 0.0F, 0.0F, 1.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, k, l).setColor(r, g, b, a).setNormal(pose, 0.0F, -1.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, h, l).setColor(r, g, b, a).setNormal(pose, 0.0F, -1.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, h, l).setColor(r, g, b, a).setNormal(pose, 1.0F, 0.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, h, l).setColor(r, g, b, a).setNormal(pose, 1.0F, 0.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, h, l).setColor(r, g, b, a).setNormal(pose, 0.0F, 0.0F, -1.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, h, i).setColor(r, g, b, a).setNormal(pose, 0.0F, 0.0F, -1.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, f, k, l).setColor(r, g, b, a).setNormal(pose, 1.0F, 0.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, k, l).setColor(r, g, b, a).setNormal(pose, 1.0F, 0.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, h, l).setColor(r, g, b, a).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, k, l).setColor(r, g, b, a).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, k, i).setColor(r, g, b, a).setNormal(pose, 0.0F, 0.0F, 1.0F).setLineWidth(lineWidth);
+        vertices.addVertex(pose, j, k, l).setColor(r, g, b, a).setNormal(pose, 0.0F, 0.0F, 1.0F).setLineWidth(lineWidth);
     }
 
     protected void savePivotTransform(ParentType parentType, PartCustomization customization) {
@@ -711,7 +725,66 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
             ret.renderType = types.get(id);
         }
 
+        boolean skullFilter = currentFilterScheme == PartFilterScheme.SKULL;
+        boolean scoped = WorldRenderContext.isWorldEntityPass() || WorldRenderContext.isSkullBlockRender() || skullFilter;
+
+        if (scoped && id != null && types != null) {
+            RenderType variant = null;
+
+            if (AvatarPartRenderTypes.isFullbright(customization))
+                variant = AvatarPartRenderTypes.get(types, id);
+            else if (isSingleFace(currentPart))
+                variant = AvatarPartRenderTypes.getFlat(types, id);
+
+            if (variant != null)
+                ret.renderType = variant;
+        }
+
         return ret;
+    }
+
+    private static LinkedHashMap<RenderType, List<Consumer<VertexConsumer>>> orderEmissiveLast(
+        Map<RenderType, List<Consumer<VertexConsumer>>> buffers
+    ) {
+        LinkedHashMap<RenderType, List<Consumer<VertexConsumer>>> normal = new LinkedHashMap<>();
+        LinkedHashMap<RenderType, List<Consumer<VertexConsumer>>> emissive = new LinkedHashMap<>();
+
+        for (var entry : buffers.entrySet()) {
+            if (isEmissive(entry.getKey()))
+                emissive.put(entry.getKey(), entry.getValue());
+            else
+                normal.put(entry.getKey(), entry.getValue());
+        }
+        
+        normal.putAll(emissive);
+        return normal;
+    }
+
+    private static boolean isEmissive(RenderType type) {
+        // Our own fullbright variants also carry EMISSIVE (they are unlit), but they
+        // are not glow overlays; exclude them by identity, not by name.
+        if (type == null || AvatarPartRenderTypes.isVariant(type))
+            return false;
+
+        return RenderPipelineUtils.isEmissive(type.pipeline());
+    }
+
+    private static boolean isSingleFace(FiguraModelPart part) {
+        if (part == null || part.facesByTexture == null)
+            return false;
+
+        int faces = 0;
+        for (int count : part.facesByTexture) {
+            if (count <= 0)
+                continue;
+
+            faces += count;
+
+            if (faces > 1)
+                return false;
+        }
+
+        return faces == 1;
     }
 
     private static final FiguraVec4 pos = FiguraVec4.of();
@@ -735,6 +808,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
 
                 pos.set(vertex.x, vertex.y, vertex.z, 1);
                 pos.transform(customization.positionMatrix);
+
                 pos.add(pos.normalized().scale(vertexData.vertexOffset));
                 normal.set(vertex.nx, vertex.ny, vertex.nz);
                 normal.transform(customization.normalMatrix);

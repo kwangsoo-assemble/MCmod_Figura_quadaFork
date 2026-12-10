@@ -1,7 +1,6 @@
 package org.figuramc.figura.avatar;
 
 import com.mojang.blaze3d.audio.SoundBuffer;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -65,10 +64,7 @@ import org.figuramc.figura.model.FiguraModelPart;
 import org.figuramc.figura.model.FiguraVertexConsumerProvider;
 import org.figuramc.figura.model.ParentType;
 import org.figuramc.figura.model.PartCustomization;
-import org.figuramc.figura.model.rendering.FiguraRenderer;
-import org.figuramc.figura.model.rendering.EntityRenderMode;
-import org.figuramc.figura.model.rendering.ImmediateFiguraRenderer;
-import org.figuramc.figura.model.rendering.PartFilterScheme;
+import org.figuramc.figura.model.rendering.*;
 import org.figuramc.figura.model.rendering.texture.FiguraTexture;
 import org.figuramc.figura.permissions.PermissionManager;
 import org.figuramc.figura.permissions.PermissionPack;
@@ -89,6 +85,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 
@@ -132,6 +129,7 @@ public class Avatar {
     public final PermissionPack.PlayerPermissionPack permissions;
 
     public final Map<String, SoundBuffer> customSounds = new HashMap<>();
+    private final Map<String, byte[]> customSoundData = new ConcurrentHashMap<>();
     public final Map<Integer, Animation> animations = new HashMap<>();
 
     // runtime status
@@ -248,10 +246,6 @@ public class Avatar {
             }
 
             loaded = true;
-            // 설치된 플레이어 머리를 새 아바타로 다시 그리려고 청크를 다시 짓는다 — 몹(CEM) 아바타는 머리와 무관하고,
-            // 소환 · 로드 때마다 월드 전체가 깜빡이므로 플레이어 아바타만
-            if (entityType == EntityTypes.PLAYER)
-                Minecraft.getInstance().execute(() -> Minecraft.getInstance().levelExtractor.allChanged());
         });
     }
 
@@ -470,12 +464,50 @@ public class Avatar {
                 boolean renderedPart = figuraItemRendered(modelPart);
                 rendered |= renderedPart;
                 if (renderedPart) {
+                    copy.pushPose();
+                    if ("GUI".equals(mode))
+                        fitItemIntoSlot(copy, modelPart);
+
                     renderItem(copy, nodeCollector, modelPart, light, overlay); // синхронно, без буфера
+                    copy.popPose();
                 }
             }
 
         }
         return rendered;
+    }
+
+    private static void fitItemIntoSlot(PoseStack stack, FiguraModelPart part) {
+        float[] b = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        collectItemBounds(part, b);
+        if (b[0] > b[3])
+            return; // no geometry
+
+        float dx = b[3] - b[0], dy = b[4] - b[1];
+        boolean tilt = dy >= dx * 1.5f;
+        float extent = tilt ? (dx + dy) * 0.70710678f : Math.max(dx, dy);
+
+        if (!tilt && extent <= 16f)
+            return;
+
+        float s = tilt ? Math.min(1f, 15f / extent) : 14f / extent;
+        if (tilt)
+            stack.rotateDegrees(Axis.ZP, -45f);
+
+        stack.scale(s, s, s);
+        stack.translate(-(b[0] + b[3]) / 32f, -(b[1] + b[4]) / 32f, -(b[2] + b[5]) / 32f);
+    }
+
+    private static void collectItemBounds(FiguraModelPart part, float[] b) {
+        for (List<Vertex> list : part.vertices.values()) {
+            for (Vertex v : list) {
+                b[0] = Math.min(b[0], v.x); b[1] = Math.min(b[1], v.y); b[2] = Math.min(b[2], v.z);
+                b[3] = Math.max(b[3], v.x); b[4] = Math.max(b[4], v.y); b[5] = Math.max(b[5], v.z);
+            }
+        }
+
+        for (FiguraModelPart child : part.children)
+            collectItemBounds(child, b);
     }
 
     public boolean playSoundEvent(String id, FiguraVec3 pos, float vol, float pitch, boolean loop, String category, String file) {
@@ -754,7 +786,6 @@ public class Avatar {
         stack.last().normal().scale(1, 1, -1);
 
         Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_FLAT);
-        /*GlStateManager._disableDepthTest();*/
 
         renderer.entity = entity;
 
@@ -767,7 +798,6 @@ public class Avatar {
         renderer.renderSpecialParts();
         collectHudPivotItems(entity);
 
-        /*GlStateManager._enableDepthTest();*/
         Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
         stack.popPose();
 
@@ -1137,6 +1167,7 @@ public class Avatar {
         FiguraMod.pushProfiler(this);
         FiguraMod.pushProfiler("updateMatrices");
 
+        renderer.pivotCustomizations.values().forEach(Queue::clear);
         renderer.vanillaModelData.update(entityModel);
         renderer.currentFilterScheme = PartFilterScheme.MODEL;
         renderer.setMatrices(stack);
@@ -1189,6 +1220,7 @@ public class Avatar {
             renderer.invalidate();
 
         clearSounds();
+        customSoundData.clear();
         clearParticles();
         closeBuffers();
         closeStreams();
@@ -1358,6 +1390,8 @@ public class Avatar {
     }
 
     public void loadSound(String name, byte[] data) throws Exception {
+        customSoundData.put(name, data);
+
         if (SoundAPI.getSoundEngine().figura$isEngineActive()) {
             try (ByteArrayInputStream inputStream = new ByteArrayInputStream(data); JOrbisAudioStream oggAudioStream = new JOrbisAudioStream(inputStream)) {
                 SoundBuffer sound = new SoundBuffer(oggAudioStream.readAll(), oggAudioStream.getFormat());
@@ -1366,6 +1400,16 @@ public class Avatar {
         } else {
             FiguraMod.LOGGER.error("Sound is not supported or enabled on this system but a custom sound tried to load anyway, scripts may break.");
         }
+    }
+
+    public void reloadCustomSounds() {
+        customSoundData.forEach((name, data) -> {
+            try {
+                loadSound(name, data);
+            } catch (Exception e) {
+                FiguraMod.LOGGER.warn("Failed to reload custom sound \"" + name + "\"", e);
+            }
+        });
     }
 
     public FiguraTexture registerTexture(String name, NativeImage image, boolean ignoreSize) {
@@ -1377,7 +1421,7 @@ public class Avatar {
 
         FiguraTexture oldText = renderer.customTextures.get(name);
         if (oldText != null)
-            oldText.close();
+            oldText.unload();
 
         if (renderer.customTextures.size() > TextureAPI.TEXTURE_LIMIT)
             throw new LuaError("Maximum amount of textures reached!");

@@ -17,12 +17,12 @@ import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
-import org.figuramc.figura.avatar.AvatarManager;
 import org.figuramc.figura.ducks.*;
 import org.figuramc.figura.lua.api.entity.EntityAPI;
 import org.figuramc.figura.lua.api.world.BlockStateAPI;
 import org.figuramc.figura.lua.api.world.ItemStackAPI;
 import org.figuramc.figura.permissions.Permissions;
+import org.figuramc.figura.utils.WorldRenderContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -50,7 +50,7 @@ public abstract class SkullBlockRendererMixin implements BlockEntityRenderer<Sku
     @Inject(at = @At("HEAD"), method = "submitSkull", cancellable = true)
     private static void renderSkull(float animationProgress, PoseStack stack, SubmitNodeCollector submitNodeCollector, int light, SkullModelBase model, RenderType renderType, int outlineColor, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay, CallbackInfo ci) {
         // retrieve avatar stored in RenderType
-        Avatar localAvatar = ((FiguraSkullAvatarAssociationExtension)renderType).figura$getAvatar();
+        Avatar renderTypeAvatar = ((FiguraSkullAvatarAssociationExtension)renderType).figura$getAvatar();
         // avatar = null;
 
         // parse block and items first, so we can yeet them in case of a missed event
@@ -66,6 +66,8 @@ public abstract class SkullBlockRendererMixin implements BlockEntityRenderer<Sku
 
         SkullBlockRendererAccessor.SkullRenderMode localMode = SkullBlockRendererAccessor.getRenderMode();
         SkullBlockRendererAccessor.setRenderMode(SkullBlockRendererAccessor.SkullRenderMode.OTHER);
+
+        Avatar localAvatar = SkullAvatarLookup.resolve(localBlock, localItem, renderTypeAvatar);
 
         // NOTE(luavixen): setting avatar=null was already here, so i'm leaving it to avoid breaking things
         //                 possibly remove later??
@@ -94,11 +96,19 @@ public abstract class SkullBlockRendererMixin implements BlockEntityRenderer<Sku
         // render skull :3
         FiguraMod.popPushProfiler("render");
         stack.pushPose();
-        var rendered = bool || localAvatar.skullRender(stack, submitNodeCollector, light, null, 0f);
-        stack.popPose();
 
-        if (rendered)
-            ci.cancel();
+        boolean skullBlock = localMode == SkullBlockRendererAccessor.SkullRenderMode.BLOCK;
+        if (skullBlock) WorldRenderContext.beginSkullBlockRender();
+
+        try {
+            var rendered = bool || localAvatar.skullRender(stack, submitNodeCollector, light, null, 0f);
+
+            if (rendered)
+                ci.cancel();
+        } finally {
+            if (skullBlock) WorldRenderContext.endSkullBlockRender();
+            stack.popPose();
+        }
 
         FiguraMod.popProfiler(5);
     }

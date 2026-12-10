@@ -23,6 +23,7 @@ import org.figuramc.figura.ducks.EntityRendererAccessor;
 import org.figuramc.figura.ducks.FiguraEntityRenderStateExtension;
 import org.figuramc.figura.lua.api.nameplate.EntityNameplateCustomization;
 import org.figuramc.figura.permissions.Permissions;
+import org.figuramc.figura.utils.NameplateUtils;
 import org.figuramc.figura.utils.TextUtils;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -68,7 +69,16 @@ public abstract class EntityRendererMixin<T extends Entity, S extends EntityRend
 
     @Inject(at = @At("HEAD"), method = "extractRenderState")
     private void extractRenderState(T entity, S entityRenderState, float f, CallbackInfo ci) {
-        ((FiguraEntityRenderStateExtension) entityRenderState).figura$setEntityId(entity.getId());
+        try {
+            ((FiguraEntityRenderStateExtension) entityRenderState).figura$setEntityId(entity.getId());
+        } catch (IllegalStateException e) {
+            // 26.3 throws for client-side entities that were never added to a level
+            // (for example EntityTask renders). Leave the state ID unset; consumers
+            // already treat a null ID as "not a world entity". Do not swallow
+            // unrelated IllegalStateExceptions from the render state extraction.
+            if (e.getMessage() == null || !e.getMessage().contains("ID assignment"))
+                throw e;
+        }
         ((FiguraEntityRenderStateExtension) entityRenderState).figura$setTickDelta(f);
     }
 
@@ -212,6 +222,10 @@ public abstract class EntityRendererMixin<T extends Entity, S extends EntityRend
         }
 
         FiguraMod.popPushProfiler("applyName");
-        return TextUtils.replaceInText(text, "\\b" + Pattern.quote(player.nameTag.getString()) + "\\b", replacement);
+        if (text.getString().equals(player.nameTag.getString()))
+            return replacement;
+
+        Entity entity = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(player.id);
+        return NameplateUtils.buildEntityName(text, player.nameTag, avatar, entity == null ? null : entity.getUUID());
     }
 }
