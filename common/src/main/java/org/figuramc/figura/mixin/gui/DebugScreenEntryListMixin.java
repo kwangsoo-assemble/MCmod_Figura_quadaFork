@@ -2,7 +2,9 @@ package org.figuramc.figura.mixin.gui;
 
 import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+import net.minecraft.resources.ResourceKey;
+import org.figuramc.figura.gui.widgets.DebugEntryFigura;
 import org.figuramc.figura.FiguraMod;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,17 +20,17 @@ import java.util.Map;
 public class DebugScreenEntryListMixin {
     @Final
     @Shadow
-    private Map<Identifier, DebugScreenEntryStatus> allStatuses;
+    private Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus> allStatuses;  // 26.4 — 키가 ResourceKey
 
     @Unique
     private void setFullDebugStatuses() {
-        this.allStatuses.put(FiguraMod.FIGURA_DEBUG_KEY, DebugScreenEntryStatus.IN_OVERLAY);
+        this.allStatuses.put(DebugEntryFigura.KEY, DebugScreenEntryStatus.IN_OVERLAY);
     }
 
     @Inject(method = "rebuildCurrentList", at = @At("HEAD"))
     private void injectSodiumSettings(CallbackInfo ci) {
-        if (!this.allStatuses.containsKey(FiguraMod.FIGURA_DEBUG_KEY)) {
-            this.allStatuses.put(FiguraMod.FIGURA_DEBUG_KEY, DebugScreenEntryStatus.IN_OVERLAY);
+        if (!this.allStatuses.containsKey(DebugEntryFigura.KEY)) {
+            this.allStatuses.put(DebugEntryFigura.KEY, DebugScreenEntryStatus.IN_OVERLAY);
         }
     }
 }

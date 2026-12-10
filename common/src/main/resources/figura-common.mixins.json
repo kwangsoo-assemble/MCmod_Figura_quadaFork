@@ -51,7 +51,7 @@
         "gui.ChatScreenAccessor",
         "gui.ChatScreenMixin",
         "gui.ClickEventActionMixin",
-        "gui.DebugScreenEntriesAccessor",
+        "gui.DebugScreenEntriesMixin",
         "gui.DebugScreenEntryListMixin",
         "gui.EditServerScreenMixin",
         "gui.GuiEntityRendererMixin",

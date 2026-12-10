@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ItemInHandRendererMixin {
 
     @Shadow
-    protected abstract void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, float inverseArmHeight, float attackValue, HumanoidArm arm, PlayerRenderState playerState);
+    protected abstract void submitPlayerArm(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, float inverseArmHeight, float attackValue, InteractionHand hand, HumanoidArm arm, PlayerRenderState playerState);  // 26.4 — renderPlayerArm 이 이름 · 손 인자를 바꿨다
 
     @Unique Avatar avatar;
 
@@ -106,7 +106,7 @@ public abstract class ItemInHandRendererMixin {
         // render arm
         if (!willRenderArm && !avatarRenderState.isInvisible && armVisible != null && armVisible) {
             poseStack.pushPose();
-            this.renderPlayerArm(poseStack, submitNodeCollector, lightCoords, inverseArmHeight, attack, arm, playerState);
+            this.submitPlayerArm(poseStack, submitNodeCollector, lightCoords, inverseArmHeight, attack, hand, arm, playerState);
             poseStack.popPose();
         }
 

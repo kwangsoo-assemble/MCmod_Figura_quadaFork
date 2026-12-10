@@ -32,7 +32,7 @@ public class ChatScreenMixin {
     }
 
     @Inject(at = @At("HEAD"), method = "extractRenderState")
-    private void render(GuiGraphicsExtractor graphics, int i, int j, float f, CallbackInfo ci) {
+    private void render(GuiGraphicsExtractor graphics, CallbackInfo ci) {  // 26.4 — 마우스 · 틱은 그래픽이 든다
         Avatar avatar = AvatarManager.getAvatarForPlayer(FiguraMod.getLocalPlayerUUID());
         if (avatar == null || avatar.luaRuntime == null)
             return;

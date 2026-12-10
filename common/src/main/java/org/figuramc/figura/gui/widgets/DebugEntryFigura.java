@@ -16,6 +16,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DebugEntryFigura implements DebugScreenEntry {
+    // 26.4 — F3 항목 키는 레지스트리 키다(FiguraMod 를 건드리지 않게 여기 둔다 · bootstrap 이 일찍 부른다)
+    public static final net.minecraft.resources.ResourceKey<DebugScreenEntry> KEY = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.client.core.registries.ClientRegistries.DEBUG_SCREEN_ENTRY, org.figuramc.figura.utils.FiguraIdentifier.of("figura_debug_info"));
+
     private static final net.minecraft.client.gui.components.debug.DebugGroup FIGURA_GROUP =
             net.minecraft.client.gui.components.debug.DebugGroup.Builder.titled("Figura").build();
 

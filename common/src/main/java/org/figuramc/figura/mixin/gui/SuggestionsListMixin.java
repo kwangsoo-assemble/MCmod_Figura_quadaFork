@@ -23,7 +23,7 @@ public class SuggestionsListMixin implements SuggestionsListAccessor {
     @Unique private static GuiGraphicsExtractor gui;
 
     @Inject(at = @At("HEAD"), method = "extractRenderState")
-    private void onRender(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+    private void onRender(GuiGraphicsExtractor graphics, CallbackInfo ci) {  // 26.4 — 마우스는 그래픽이 든다
         gui = graphics;
     }
 
