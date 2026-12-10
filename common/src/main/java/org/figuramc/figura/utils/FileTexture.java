@@ -2,7 +2,8 @@ package org.figuramc.figura.utils;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.BufferUtils;
 
@@ -10,15 +11,18 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
 
-public class FileTexture extends DynamicTexture {
+// 26.4 — DynamicTexture 가 없어졌다. 바닐라 서버 아이콘(FaviconTexture)과 같은 길로 올린다
+public class FileTexture {
 
     private final Identifier id;
 
     private FileTexture(NativeImage image, Identifier id) {
-        super(null, image);
         this.id = id;
-
-        Minecraft.getInstance().getTextureManager().register(id, this);
+        TextureResources resources;
+        try (image) {
+            resources = TextureResources.from2dImage(id::toString, image);
+        }
+        Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
     }
 
     public static FileTexture of(Path path) throws IOException {

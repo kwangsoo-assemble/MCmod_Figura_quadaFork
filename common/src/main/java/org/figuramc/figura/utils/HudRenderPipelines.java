@@ -48,7 +48,8 @@ public final class HudRenderPipelines {
 
     private static RenderPipeline create(RenderPipeline base, boolean disableDepth) {
         RenderPipeline.Builder builder = RenderPipeline.builder()
-            .withLocation("figura/hud_" + (disableDepth ? "no_depth_" : "no_cull_") + base.getSortKey())
+            .withLocation("figura/hud_" + (disableDepth ? "no_depth_" : "no_cull_")
+                    + base.getLocation().getNamespace() + "/" + base.getLocation().getPath().toLowerCase(java.util.Locale.ROOT))
             .withPolygonMode(base.getPolygonMode())
             .withCull(false)
             .withPushConstantSize(base.pushConstantSize())

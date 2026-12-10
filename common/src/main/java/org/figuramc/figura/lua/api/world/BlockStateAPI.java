@@ -20,7 +20,11 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import java.util.Optional;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -264,17 +268,25 @@ public class BlockStateAPI {
     @LuaMethodDoc("blockstate.get_sounds")
     public Map<String, Object> getSounds() {
         Map<String, Object> sounds = new HashMap<>();
-        SoundType snd = blockState.getSoundType();
+        // 26.4 — 블록 소리가 데이터(BlockSoundSet 레지스트리)로 옮겨 가 월드가 있어야 찾는다 · 월드가 없으면(메뉴) 빈 표
+        if (Minecraft.getInstance().level == null)
+            return sounds;
+        BlockSoundSet snd = blockState.getSounds(Minecraft.getInstance().level);
 
-        sounds.put("pitch", snd.getPitch());
-        sounds.put("volume", snd.getVolume());
-        sounds.put("break", snd.getBreakSound().location().toString());
-        sounds.put("fall", snd.getFallSound().location().toString());
-        sounds.put("hit", snd.getHitSound().location().toString());
-        sounds.put("place", snd.getPlaceSound().location().toString());
-        sounds.put("step", snd.getStepSound().location().toString());
+        sounds.put("pitch", snd.pitch());
+        sounds.put("volume", snd.volume());
+        putSound(sounds, "break", snd.breakSound());
+        putSound(sounds, "fall", snd.fallSound());
+        putSound(sounds, "hit", snd.hitSound());
+        putSound(sounds, "place", snd.placeSound());
+        putSound(sounds, "step", snd.stepSound());
 
         return sounds;
+    }
+
+    // 빈 소리(Optional.empty)는 표에 안 넣는다 → Lua 에서 nil
+    private static void putSound(Map<String, Object> sounds, String key, Optional<Holder<SoundEvent>> sound) {
+        sound.ifPresent(h -> sounds.put(key, h.value().location().toString()));
     }
 
     @LuaWhitelist

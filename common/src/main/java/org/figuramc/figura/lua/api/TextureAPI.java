@@ -7,7 +7,6 @@ import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -19,6 +18,7 @@ import org.figuramc.figura.lua.docs.LuaMethodOverload;
 import org.figuramc.figura.lua.docs.LuaTypeDoc;
 import org.figuramc.figura.mixin.render.MissingTextureAtlasSpriteAccessor;
 import org.figuramc.figura.mixin.render.TextureAtlasAccessor;
+import org.figuramc.figura.utils.TextureAtlasUtils;
 import org.figuramc.figura.model.rendering.texture.FiguraTexture;
 import org.figuramc.figura.utils.ColorUtils;
 import org.figuramc.figura.utils.LuaUtils;
@@ -156,11 +156,12 @@ public class TextureAPI {
         Identifier resourceLocation = LuaUtils.parsePath(path);
         // is there a way to check if an atlas exists without getAtlas? cause that is the only thing that will cause an error, and try catch blocks can be pricy
         try {
-            AbstractTexture atlas = Minecraft.getInstance().getTextureManager().getTexture(resourceLocation);
-            if (!(atlas instanceof TextureAtlas))
+            // 26.4 — 아틀라스는 텍스처 관리자 항목이 아니다 · 아틀라스 관리자에서 그림 자리로 찾는다
+            TextureAtlas atlas = TextureAtlasUtils.byTextureLocation(resourceLocation);
+            if (atlas == null)
                 throw new LuaError("Resource is not a texture atlas: " + resourceLocation);
 
-            GpuTexture atlasGpuTexture = atlas.getTexture();
+            GpuTexture atlasGpuTexture = atlas.getTexture().texture();
             TextureAtlasAccessor atlasAccessor = (TextureAtlasAccessor) atlas;
             NativeImage nativeImage = new NativeImage(atlasAccessor.figura$getWidth(), atlasAccessor.figura$getHeight(), false);
             int width = atlasAccessor.figura$getWidth();

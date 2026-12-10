@@ -71,7 +71,8 @@ public final class WorldRenderPipelines {
 
     private static RenderPipeline create(RenderPipeline base, boolean unlit) {
         RenderPipeline.Builder builder = RenderPipeline.builder()
-                .withLocation((unlit ? "figura/fullbright_" : "figura/flat_lighting_") + base.getSortKey())
+                .withLocation((unlit ? "figura/fullbright_" : "figura/flat_lighting_")
+                        + base.getLocation().getNamespace() + "/" + base.getLocation().getPath().toLowerCase(java.util.Locale.ROOT))
                 .withPolygonMode(base.getPolygonMode())
                 .withCull(base.isCull())
                 .withPushConstantSize(base.pushConstantSize())

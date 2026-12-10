@@ -1,7 +1,10 @@
 package org.figuramc.figura.utils;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
@@ -85,33 +88,38 @@ public final class AvatarPartRenderTypes {
     }
 
     private static RenderType createFlatCutout(Identifier texture) {
-        return createFlat("figura_flat_cutout", RenderPipelines.ENTITY_CUTOUT, texture, false);
+        return createFlat("figura_flat_cutout", EntityRenderPipelineVariant.CUTOUT, texture, false);
     }
 
     private static RenderType createFlatCutoutCull(Identifier texture) {
-        return createFlat("figura_flat_cutout_cull", RenderPipelines.ENTITY_CUTOUT_CULL, texture, false);
+        return createFlat("figura_flat_cutout_cull", EntityRenderPipelineVariant.CUTOUT_CULL, texture, false);
     }
 
     private static RenderType createFlatTranslucent(Identifier texture) {
-        return createFlat("figura_flat_translucent", RenderPipelines.ENTITY_TRANSLUCENT, texture, true);
+        return createFlat("figura_flat_translucent", EntityRenderPipelineVariant.TRANSLUCENT, texture, true);
     }
 
     private static RenderType createFlatTranslucentCull(Identifier texture) {
-        return createFlat("figura_flat_translucent_cull", RenderPipelines.ENTITY_TRANSLUCENT_CULL, texture, true);
+        return createFlat("figura_flat_translucent_cull", EntityRenderPipelineVariant.TRANSLUCENT_CULL, texture, true);
     }
 
-    private static RenderType createFlat(String name, RenderPipeline base, Identifier texture, boolean sort) {
-        var builder = RenderSetup.builder(WorldRenderPipelines.withoutPerFaceLighting(base))
+    // 26.4 — 엔티티 파이프라인은 (변형, OIT 단계) 함수다. 반투명(sort)은 단계마다 바닐라 entity 파이프라인을 받아 같은 변형을 얹는다(26.3 의 OIT_ENTITY(_CULL) 짝과 같은 몫)
+    private static RenderPipeline entity(EntityRenderPipelineVariant variant, @Nullable OitStage stage) {
+        return RenderPipelines.entity(new RenderPipelines.EntityParameters(variant, stage));
+    }
+
+    private static RenderType createFlat(String name, EntityRenderPipelineVariant variant, Identifier texture, boolean sort) {
+        var builder = (sort
+                ? RenderSetup.builder(stage -> WorldRenderPipelines.withoutPerFaceLighting(entity(variant, stage)))
+                : RenderSetup.nonOitBuilder(WorldRenderPipelines.withoutPerFaceLighting(entity(variant, null))))
                 .withTexture("Sampler0", texture)
                 .useLightmap()
                 .useOverlay()
                 .affectsCrumbling()
                 .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE);
 
-        if (sort) {
+        if (sort)
             builder.sortOnUpload();
-            setOit(builder, base);
-        }
 
         RenderType type = RenderType.create(name, builder.createRenderSetup());
         VARIANTS.add(type);
@@ -119,23 +127,24 @@ public final class AvatarPartRenderTypes {
     }
 
     private static RenderType createCutout(Identifier texture) {
-        return create("figura_fullbright_cutout", RenderPipelines.ENTITY_CUTOUT, texture, false);
+        return create("figura_fullbright_cutout", EntityRenderPipelineVariant.CUTOUT, texture, false);
     }
 
     private static RenderType createCutoutCull(Identifier texture) {
-        return create("figura_fullbright_cutout_cull", RenderPipelines.ENTITY_CUTOUT_CULL, texture, false);
+        return create("figura_fullbright_cutout_cull", EntityRenderPipelineVariant.CUTOUT_CULL, texture, false);
     }
 
     private static RenderType createTranslucent(Identifier texture) {
-        return create("figura_fullbright_translucent", RenderPipelines.ENTITY_TRANSLUCENT, texture, true);
+        return create("figura_fullbright_translucent", EntityRenderPipelineVariant.TRANSLUCENT, texture, true);
     }
 
     private static RenderType createTranslucentCull(Identifier texture) {
-        return create("figura_fullbright_translucent_cull", RenderPipelines.ENTITY_TRANSLUCENT_CULL, texture, true);
+        return create("figura_fullbright_translucent_cull", EntityRenderPipelineVariant.TRANSLUCENT_CULL, texture, true);
     }
 
-    private static RenderType create(String name, RenderPipeline base, Identifier texture, boolean sort) {
-        var builder = RenderSetup.builder(WorldRenderPipelines.unlit(base))
+    // 빛 무시 변형은 26.3 처럼 OIT 짝이 없다(OIT 를 켜면 FiguraSubmitUtils 가 solid 단계로 보낸다)
+    private static RenderType create(String name, EntityRenderPipelineVariant variant, Identifier texture, boolean sort) {
+        var builder = RenderSetup.nonOitBuilder(WorldRenderPipelines.unlit(entity(variant, null)))
                 .withTexture("Sampler0", texture)
                 .useLightmap()
                 .useOverlay()
@@ -146,11 +155,5 @@ public final class AvatarPartRenderTypes {
         RenderType type = RenderType.create(name, builder.createRenderSetup());
         VARIANTS.add(type);
         return type;
-    }
-
-    private static void setOit(RenderSetup.RenderSetupBuilder builder, RenderPipeline base) {
-        builder.setOitPipelines(base == RenderPipelines.ENTITY_TRANSLUCENT_CULL
-                ? RenderPipelines.OIT_ENTITY_CULL
-                : RenderPipelines.OIT_ENTITY);
     }
 }

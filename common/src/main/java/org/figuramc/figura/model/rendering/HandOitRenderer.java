@@ -7,24 +7,18 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
-import net.minecraft.client.renderer.oit.OitRenderPassProvider;
 import net.minecraft.client.renderer.oit.OitStage;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.lua.api.ClientAPI;
-import org.joml.Vector4f;
-import org.joml.Vector4fc;
-
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 // ★ 1인칭 손 회차 OIT (하네스 M45) — 바닐라 레벨 OIT(LevelRenderer.executeOit · executeDepthBoundsCull · 합성)와
 //   같은 단계 · 대상 · 샘플러로 손 패스의 반투명을 순서와 무관하게 섞는다.
@@ -33,11 +27,11 @@ import java.util.OptionalDouble;
 //   → 바닐라 renderAllFeatures 대신 renderRest → 끝 end.
 //   ⚠ 화면 효과(불 · 물 · 블록 안)는 OIT 짝이 없다 — 같은 저장소의 다른 회차라 손 회차에만 OIT 꼴을 켠다(켜 둔 채 넘기면 멈춘다).
 //   ⚠ OIT 꼴 묶음에선 반투명 단계가 모두 oitTranslucent 하나다 — executeTranslucent 를 부르면 같은 것을 한 번 더 그린다(레벨도 안 부른다).
+//   26.4 — 바닐라 OIT 가 «한 렌더 패스 + 하위 패스»(RenderPassLayouts.OIT)로 바뀌었다. render 는 LevelRenderer.executeOit 를 그대로 따른다
+//   (붙임 차례 · 지움 값 · 하위 패스 넘김 · 샘플러 이름). 지형 · 날씨 · 구름 · 경계만 뺐다.
 public final class HandOitRenderer {
 
-    // 레벨 대상과 같은 꼴 — 같은 꼴이면 프레임 사이 풀이 레벨이 돌려준 텍스처를 다시 준다(메모리를 더 들이지 않는다)
-    private static final Vector4fc DEPTH_BOUNDS_CLEAR = new Vector4f(-Float.MAX_VALUE, 0f, 0f, 0f);
-    private static final Vector4fc ZERO_CLEAR = new Vector4f(0f);
+    // 레벨 대상과 같은 꼴 — 같은 꼴이면 프레임 사이 풀이 레벨이 돌려준 텍스처를 다시 준다(메모리를 더 들이지 않는다) · 지움은 패스 붙임이 한다
     private static final int TRANSMITTANCE_COUNT = LevelRenderer.OIT_TRANSMITTANCE_TARGET_COUNT;
 
     private static boolean active;     // 이번 손 회차가 OIT 꼴인가
@@ -91,51 +85,60 @@ public final class HandOitRenderer {
 
         int width = depthView.getWidth(0);
         int height = depthView.getHeight(0);
-        RenderTargetDescriptor boundsDesc = new RenderTargetDescriptor(width, height, new RenderTargetDescriptor.TextureProperties(DEPTH_BOUNDS_CLEAR, GpuFormat.RGBA32_FLOAT), null);
-        RenderTargetDescriptor zeroDesc = new RenderTargetDescriptor(width, height, new RenderTargetDescriptor.TextureProperties(ZERO_CLEAR, GpuFormat.RGBA16_FLOAT), null);
+        RenderTargetDescriptor boundsDesc = new RenderTargetDescriptor(width, height, new RenderTargetDescriptor.TextureProperties(null, GpuFormat.RGBA32_FLOAT), null);
+        RenderTargetDescriptor zeroDesc = new RenderTargetDescriptor(width, height, new RenderTargetDescriptor.TextureProperties(null, GpuFormat.RGBA16_FLOAT), null);
 
         RenderTarget depthBounds = null, culled = null, accumulate = null;
         RenderTarget[] transmittance = new RenderTarget[TRANSMITTANCE_COUNT];
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         try {
             // 불투명이 손 깊이를 채워야 OIT 단계가 불투명 뒤 반투명을 가린다
-            try (RenderPass pass = encoder.createRenderPass(() -> "Figura hand solid", colorView, Optional.empty(), depthView, OptionalDouble.empty())) {
+            try (RenderPass pass = encoder.createRenderPass(() -> "Figura hand solid", RenderPassLayouts.COLOR_DEPTH, colorView, depthView)) {
                 RenderSystem.bindDefaultUniforms(pass);
                 frame.executeSolid(pass);
             }
             solidDone = true;
 
-            // 풀이 빌려줄 때 기술자의 지움 색으로 지운다
             depthBounds = pool.acquire(boundsDesc);
             culled = pool.acquire(boundsDesc);
             accumulate = pool.acquire(zeroDesc);
-            GpuTextureView[] transmittanceViews = new GpuTextureView[TRANSMITTANCE_COUNT];
-            for (int i = 0; i < TRANSMITTANCE_COUNT; i++) {
+            for (int i = 0; i < TRANSMITTANCE_COUNT; i++)
                 transmittance[i] = pool.acquire(zeroDesc);
-                transmittanceViews[i] = transmittance[i].getColorTextureView();
-            }
 
-            OitRenderPassProvider.Parameters params = new OitRenderPassProvider.Parameters(
-                    depthBounds.getColorTextureView(), transmittanceViews, accumulate.getColorTextureView(), depthView);
-            for (OitStage stage : OitStage.values()) {
-                try (RenderPass pass = OitRenderPassProvider.createRenderPass(stage, () -> "Figura hand OIT " + stage, params)) {
-                    frame.executeOit(stage, pass);
-                }
-                if (stage == OitStage.DEPTH_BOUNDS) {
-                    cullDepthBounds(encoder, depthBounds, culled, depthView);
-                    params.setDepthBoundsTargetView(culled.getColorTextureView());
-                }
-            }
+            RenderPassDescriptor.Builder builder = RenderPassDescriptor.builder(() -> "Figura hand OIT", RenderPassLayouts.OIT);
+            builder.withAttachment(colorView);
+            builder.withAttachment(depthView);
+            GpuTextureView boundsView = builder.withAttachmentDontStore(depthBounds.getColorTextureView(), LevelRenderer.DEPTH_BOUNDS_CLEAR_COLOR);
+            GpuTextureView culledView = builder.withAttachmentDontLoadDontStore(culled.getColorTextureView());
+            GpuTextureView[] transmittanceViews = new GpuTextureView[TRANSMITTANCE_COUNT];
+            for (int i = 0; i < TRANSMITTANCE_COUNT; i++)
+                transmittanceViews[i] = builder.withAttachmentDontStore(transmittance[i].getColorTextureView(), LevelRenderer.ZERO_CLEAR_COLOR);
+            GpuTextureView accumulateView = builder.withAttachmentDontStore(accumulate.getColorTextureView(), LevelRenderer.ZERO_CLEAR_COLOR);
 
-            // 합성 — Sampler0 = 누적 · Coeff{i} = 투과율 · DepthBoundsSampler = 컬링 «전» 깊이 범위(레벨과 같다)
-            GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-            try (RenderPass pass = encoder.createRenderPass(() -> "Figura hand OIT composite", colorView, Optional.empty(), depthView, OptionalDouble.empty())) {
+            try (RenderPass pass = encoder.createRenderPass(builder.build())) {
                 RenderSystem.bindDefaultUniforms(pass);
-                pass.setUniform("Sampler0", accumulate.getColorTextureView(), sampler);
+                pass.setUniform("DepthBoundsSampler", boundsView);
                 for (int i = 0; i < TRANSMITTANCE_COUNT; i++)
-                    pass.setUniform("Coeff" + i, transmittanceViews[i], sampler);
-                pass.setUniform("DepthBoundsSampler", depthBounds.getColorTextureView(), sampler);
-                pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.OIT_COMPOSITE));
+                    pass.setUniform("Bins" + i, transmittanceViews[i]);
+
+                for (OitStage stage : OitStage.values()) {
+                    frame.executeOit(stage, pass);
+                    if (stage == OitStage.DEPTH_BOUNDS) {
+                        // 깊이 범위를 옮긴 뒤 손 깊이로 가려진 것을 지운다
+                        pass.nextSubpass();
+                        pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.BLIT_DEPTH_BOUNDS, pass.activeSubpass()));
+                        pass.draw(3, 1, 0, 0);
+                        pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.OIT_DEPTH_BOUNDS_CULL, pass.activeSubpass()));
+                        pass.draw(3, 1, 0, 0);
+                        pass.setUniform("DepthBoundsSampler", culledView);
+                    }
+                    pass.nextSubpass();
+                }
+
+                pass.setUniform("AccumulateSampler", accumulateView);
+                for (int i = 0; i < TRANSMITTANCE_COUNT; i++)
+                    pass.setUniform("Bins" + i, transmittance[i].getColorTextureView());
+                pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.OIT_COMPOSITE, pass.activeSubpass()));
                 pass.draw(3, 1, 0, 0);
             }
         } catch (RuntimeException e) {
@@ -159,20 +162,6 @@ public final class HandOitRenderer {
         frame.executeSeeThrough(pass);
         frame.executeAlwaysOnTop(pass);
         return true;
-    }
-
-    // LevelRenderer.executeDepthBoundsCull 과 같다 — 깊이 범위를 복사한 뒤 손 깊이로 가려진 것을 지운다
-    private static void cullDepthBounds(CommandEncoder encoder, RenderTarget depthBounds, RenderTarget culled, GpuTextureView depthView) {
-        GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-        try (RenderPass pass = encoder.createRenderPass(() -> "Figura hand OIT depth bounds cull", culled.getColorTextureView(), Optional.empty(), depthView, OptionalDouble.empty())) {
-            RenderSystem.bindDefaultUniforms(pass);
-            pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.BLIT_DEPTH_BOUNDS));
-            pass.setUniform("InSampler", depthBounds.getColorTextureView(), sampler);
-            pass.draw(3, 1, 0, 0);
-            pass.setUniform("DepthBoundsSampler", depthBounds.getColorTextureView(), sampler);
-            pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.OIT_DEPTH_BOUNDS_CULL));
-            pass.draw(3, 1, 0, 0);
-        }
     }
 
     private static void release(CrossFrameResourcePool pool, RenderTargetDescriptor desc, RenderTarget target) {

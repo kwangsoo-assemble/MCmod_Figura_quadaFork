@@ -5,14 +5,14 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.api.GpuFormat;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.MipmapStrategy;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.client.renderer.texture.TextureContents;
-import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.ResourceManager;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.ducks.NativeImageExtension;
@@ -25,11 +25,9 @@ import org.figuramc.figura.math.matrix.FiguraMat4;
 import org.figuramc.figura.math.vector.FiguraVec2;
 import org.figuramc.figura.math.vector.FiguraVec3;
 import org.figuramc.figura.math.vector.FiguraVec4;
-import org.figuramc.figura.mixin.render.TextureManagerAccessor;
 import org.figuramc.figura.utils.ColorUtils;
 import org.figuramc.figura.utils.FiguraIdentifier;
 import org.figuramc.figura.utils.LuaUtils;
-import org.jetbrains.annotations.NotNull;
 import org.luaj.vm2.LuaError;
 import org.luaj.vm2.LuaFunction;
 import org.luaj.vm2.LuaValue;
@@ -46,16 +44,24 @@ import java.util.UUID;
         name = "Texture",
         value = "texture"
 )
-public class FiguraTexture extends SimpleTexture {
+// 26.4 — 텍스처 관리자는 «공급자 → 핸들(view · sampler)» 를 든다(AbstractTexture 계열이 없어졌다).
+// 이 텍스처가 핸들 자체이고, 바닐라 ExternalTextureProvider 로 등록한다(글꼴 · 스킨 · 아틀라스와 같은 길).
+// GPU 텍스처 수명은 우리가 쥔다 — ExternalTextureProvider 는 놓을 때 아무것도 닫지 않는다
+public class FiguraTexture implements TextureHandle {
 
     /**
      * The ID of the texture, used to register to Minecraft.
      */
+    private final Identifier location;
     private boolean registered = false;
     private boolean dirty = true;
     private boolean modified = false;
     private final String name;
     private final Avatar owner;
+
+    private GpuTexture texture;
+    private GpuTextureView textureView;
+    private GpuSampler sampler;
 
     /**
      * Native image holding the texture data for this texture.
@@ -65,7 +71,7 @@ public class FiguraTexture extends SimpleTexture {
     private boolean isClosed = false;
 
     public FiguraTexture(Avatar owner, String name, byte[] data) {
-        super(FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID()));
+        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID());
 
         // Read image from wrapper
         NativeImage image;
@@ -85,36 +91,34 @@ public class FiguraTexture extends SimpleTexture {
     }
 
     public FiguraTexture(Avatar owner, String name, int width, int height) {
-        super(FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID()));
+        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID());
         this.nativeImageTexture = new NativeImage(width, height, true);
         this.name = name;
         this.owner = owner;
     }
 
     public FiguraTexture(Avatar owner, String name, NativeImage image) {
-        super(FiguraIdentifier.of("avatar_tex/" + owner.owner + "/custom/" + UUID.randomUUID()));
+        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/custom/" + UUID.randomUUID());
         this.nativeImageTexture = image;
         this.name = name;
         this.owner = owner;
     }
 
     @Override
-    public @NotNull TextureContents loadContents(ResourceManager resourceManager) throws IOException {
-        return new TextureContents(copy(), new TextureMetadataSection(false, false, MipmapStrategy.AUTO, 0));
+    public GpuTextureView textureView() {
+        return textureView;
     }
 
     @Override
-    public void apply(TextureContents textureContents) {
-        uploadIfDirty(false, false);
+    public GpuSampler sampler() {
+        return sampler;
     }
 
     public void closeFromRenderThread() {
         Minecraft.getInstance().execute(this::unload);
     }
 
-    @Override
     public void close() {
-        // Make sure it doesn't close twice (minecraft tries to close the texture when reloading textures
         if (isClosed) return;
 
         isClosed = true;
@@ -125,40 +129,46 @@ public class FiguraTexture extends SimpleTexture {
         if (backup != null)
             backup.close();
 
-        super.close();
+        if (textureView != null)
+            textureView.close();
+        if (texture != null)
+            texture.close();
+        textureView = null;
+        texture = null;
     }
 
     public void unload() {
         if (registered) {
-            ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).getByPath().remove(this.getLocation());
+            registered = false;
+            Minecraft.getInstance().getTextureManager().release(location);
         }
         this.close();
     }
 
     public void uploadIfDirty(boolean clamp, boolean blur) {
+        if (isClosed)
+            return;
+
         if (!registered) {
-            Minecraft.getInstance().getTextureManager().register(this.getLocation(), this);
+            Minecraft.getInstance().getTextureManager().registerProvider(location, new ExternalTextureProvider(this, (id, dir) -> {}));
             registered = true;
         }
 
-        if (dirty && !isClosed && nativeImageTexture != null) {
+        if (dirty && nativeImageTexture != null) {
             dirty = false;
 
             AddressMode addressMode = clamp ? AddressMode.CLAMP_TO_EDGE : AddressMode.REPEAT;
             FilterMode filterMode = blur ? FilterMode.LINEAR : FilterMode.NEAREST;
             this.sampler = RenderSystem.getSamplerCache().getSampler(addressMode, addressMode, filterMode, filterMode, false);
 
-            this.doLoad(nativeImageTexture);
+            // 이미지 크기는 바뀌지 않는다 → GPU 텍스처는 처음 한 번만 만들고 그 뒤로는 덮어 쓴다
+            GpuDevice gpuDevice = RenderSystem.getDevice();
+            if (texture == null) {
+                texture = gpuDevice.createTexture(location::toString, 5, GpuFormat.RGBA8_UNORM, nativeImageTexture.getWidth(), nativeImageTexture.getHeight(), 1, 1);
+                textureView = gpuDevice.createTextureView(texture);
+            }
+            nativeImageTexture.writeToGpuTexture(gpuDevice.createCommandEncoder(), texture);
         }
-    }
-
-    @Override
-    protected void doLoad(NativeImage nativeImage) {
-        GpuDevice gpuDevice = RenderSystem.getDevice();
-
-        this.texture = gpuDevice.createTexture(this.resourceId()::toString, 5, GpuFormat.RGBA8_UNORM, nativeImage.getWidth(), nativeImage.getHeight(), 1, 1);
-        this.textureView = gpuDevice.createTextureView(this.texture);
-        gpuDevice.createCommandEncoder().writeToTexture(this.texture, nativeImage);
     }
 
     public void writeTexture(Path dest) throws IOException {
@@ -187,7 +197,7 @@ public class FiguraTexture extends SimpleTexture {
     }
 
     public Identifier getLocation() {
-        return this.resourceId();
+        return location;
     }
 
 

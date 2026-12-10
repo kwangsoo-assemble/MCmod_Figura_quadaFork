@@ -16,11 +16,12 @@ public interface TextureAtlasAccessor {
     @Accessor("texturesByName")
     Map<Identifier, TextureAtlasSprite> figura$getTexturesByName();
 
+    // 26.4 — getWidth · getHeight 메서드가 없어졌다(칸은 남았다)
     @Intrinsic
-    @Invoker("getWidth")
+    @Accessor("width")
     int figura$getWidth();
 
     @Intrinsic
-    @Invoker("getHeight")
+    @Accessor("height")
     int figura$getHeight();
 }

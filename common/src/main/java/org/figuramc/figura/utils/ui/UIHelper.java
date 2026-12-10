@@ -27,7 +27,7 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
@@ -357,8 +357,8 @@ public final class UIHelper {
 
         TextureSetup setup;
         if (texture != null) {
-            AbstractTexture gpuTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
-            setup = TextureSetup.singleTexture(gpuTexture.getTextureView(), gpuTexture.getSampler());
+            TextureHandle gpuTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
+            setup = TextureSetup.singleTexture(gpuTexture.textureView(), gpuTexture.sampler());
         } else {
             setup = TextureSetup.noTexture();
         }

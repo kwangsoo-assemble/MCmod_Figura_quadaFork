@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
@@ -134,11 +135,13 @@ public abstract class GameRendererMixin implements GameRendererAccessor {
     // 바닐라 손 패스가 열리기 «전에» 불투명 → OIT → 합성을 Figura 패스로 그린다 — 바닐라 패스(try-with-resources)의 열고 닫음은 그대로
     @WrapOperation(method = "renderItemInHand",
             at = @At(value = "INVOKE",
-                    target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
-    private RenderPass figura$handOitBeforePass(CommandEncoder instance, Supplier<String> label, GpuTextureView colorView, Optional<?> clearColor, GpuTextureView depthView, OptionalDouble clearDepth,
+                    target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout;Lcom/mojang/renderpearl/api/textures/GpuTextureView;[Lcom/mojang/renderpearl/api/textures/GpuTextureView;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
+    // 26.4 — 손 패스는 createRenderPass(이름, COLOR_DEPTH, 색, 깊이...) 꼴이다(가변 인자 첫째가 깊이)
+    private RenderPass figura$handOitBeforePass(CommandEncoder instance, Supplier<String> label, RenderPassLayout layout, GpuTextureView colorView, GpuTextureView[] others,
                                                 Operation<RenderPass> original, @Local FeatureRenderDispatcher.PreparedFrame frame) {
-        HandOitRenderer.render(frame, colorView, depthView, resourcePool);
-        return original.call(instance, label, colorView, clearColor, depthView, clearDepth);
+        if (others.length > 0)
+            HandOitRenderer.render(frame, colorView, others[0], resourcePool);
+        return original.call(instance, label, layout, colorView, others);
     }
 
     // OIT 꼴 회차면 바닐라 패스에는 불투명(아직이면) · 비침 · 맨 위만 — 반투명 단계는 모두 oitTranslucent 라 다시 그리면 두 번 그린다

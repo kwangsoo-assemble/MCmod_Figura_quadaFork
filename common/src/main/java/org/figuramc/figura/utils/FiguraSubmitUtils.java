@@ -55,7 +55,22 @@ public class FiguraSubmitUtils {
 
     // 섞기 있고, OIT 가 켜졌으면 OIT 짝까지 있어야 반투명 단계 — 짝 없는 섞기 타입은 solid 로(정렬은 잃지만 멈추지 않는다)
     private static boolean translucentPhase(RenderType type, boolean oit) {
-        return type.hasBlending() && (!oit || type.state.oitPipelineSet != null);
+        return type.hasBlending() && (!oit || supportsOit(type));
+    }
+
+    // 26.4 — 렌더 타입은 «OIT 단계 → 파이프라인» 함수 하나를 든다(26.3 의 OitPipelineSet 칸이 없다).
+    // 짝 없는 타입(nonOitBuilder)은 단계를 무시하고 같은 파이프라인을 돌려준다 → 단계를 넣은 값이 null 과 같으면 짝이 없다.
+    // 바닐라 dynamicPipeline · 우리 반짝임 함수는 단계마다 같은 객체를 돌려주므로 결과를 타입마다 한 번만 재 둔다
+    private static final Map<RenderType, Boolean> SUPPORTS_OIT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static boolean supportsOit(RenderType type) {
+        return SUPPORTS_OIT.computeIfAbsent(type, t -> {
+            try {
+                return t.state.pipelineProvider.apply(net.minecraft.client.renderer.oit.OitStage.ACCUMULATE) != t.state.pipelineProvider.apply(null);
+            } catch (IllegalArgumentException e) {
+                return false;  // 바닐라 finishDynamicPipeline — OIT 를 못 받는 변형에 단계를 넣으면 이렇게 막는다
+            }
+        });
     }
 
     public static void drawImmediate(FiguraVertexConsumerProvider provider, Map<RenderType, List<Consumer<VertexConsumer>>> buffers) {

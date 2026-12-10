@@ -13,9 +13,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
-import net.minecraft.client.renderer.oit.OitPipelineSet;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import net.minecraft.client.renderer.oit.OitStage;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import org.jspecify.annotations.Nullable;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.client.renderer.rendertype.*;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.figuramc.figura.utils.FiguraIdentifier;
@@ -83,15 +89,13 @@ public enum FiguraRenderTypes {
         private static final BiFunction<Identifier, Boolean, RenderType> CUTOUT_EMISSIVE_SOLID = Util.memoize(
                 (texture, affectsOutline) ->
                         RenderType.create("figura_cutout_emissive_solid",
-                                RenderSetup.builder(RenderPipelines.BEACON_BEAM_TRANSLUCENT)
-                                        // OIT 짝 — 바닐라 반투명 beacon_beam 과 같다. 없으면 OIT 를 켤 때 FiguraSubmitUtils 가 solid 로 보내 섞는 순서를 잃는다
-                                        .setOitPipelines(RenderPipelines.OIT_BEACON_BEAM)
+                                // 26.4 — 바닐라 반투명 beacon_beam 과 같은 함수(OIT 단계마다 짝을 바닐라가 준다)
+                                RenderSetup.builder(stage -> RenderPipelines.beaconBeam(new RenderPipelines.BeaconBeamParameters(true, stage)))
                                         .withTexture("Sampler0", texture)
                                         .affectsCrumbling()
                                         .sortOnUpload()
                                         .useOverlay()
                                         .setOutline(affectsOutline ? RenderSetup.OutlineProperty.AFFECTS_OUTLINE : RenderSetup.OutlineProperty.NONE)
-                                        .setOitPipelines(RenderPipelines.OIT_BEACON_BEAM)
                                         .createRenderSetup()
                         )
         );
@@ -100,7 +104,7 @@ public enum FiguraRenderTypes {
         public static final Function<Identifier, RenderType> TEXTURED_PORTAL = Util.memoize(
                 texture -> RenderType.create(
                         "figura_textured_portal",
-                        RenderSetup.builder(RenderPipelines.END_GATEWAY)
+                        RenderSetup.nonOitBuilder(RenderPipelines.endPortal(new RenderPipelines.EndPortalParameters(true, false)))
                                 .withTexture("Sampler0", texture)
                                 .withTexture("Sampler1", texture)
                                 .setOutline(RenderSetup.OutlineProperty.NONE)
@@ -111,22 +115,20 @@ public enum FiguraRenderTypes {
         public static final Function<Identifier, RenderType> BLURRY = Util.memoize(
                 texture -> RenderType.create(
                         "figura_blurry",
-                        RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT)
-                                // OIT 짝 — 바닐라 entity_translucent 와 같다(다른 것은 흐린 샘플러 하나)
-                                .setOitPipelines(RenderPipelines.OIT_ENTITY)
+                        // 바닐라 entity_translucent 와 같은 함수(다른 것은 흐린 샘플러 하나)
+                        RenderSetup.builder(stage -> RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.TRANSLUCENT, stage)))
                                 .affectsCrumbling()
                                 .sortOnUpload()
                                 .useLightmap()
                                 .useOverlay()
                                 .withTexture("Sampler0", texture, () -> {
                                     GpuDevice device = RenderSystem.getDevice();
-                                    AbstractTexture abstractTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
+                                    TextureHandle handle = Minecraft.getInstance().getTextureManager().getTexture(texture);
                                     // basically copy it the sampler the texture set to linear to blur it
-                                    return device.createSampler(abstractTexture.getSampler().getAddressModeU(), abstractTexture.getSampler().getAddressModeV(),
-                                            FilterMode.LINEAR, FilterMode.LINEAR, abstractTexture.getSampler().getMaxAnisotropy(), abstractTexture.getSampler().getMaxLod());
+                                    return device.createSampler(handle.sampler().getAddressModeU(), handle.sampler().getAddressModeV(),
+                                            FilterMode.LINEAR, FilterMode.LINEAR, handle.sampler().getMaxAnisotropy(), handle.sampler().getMaxLod());
                                 })
                                 .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
-                                .setOitPipelines(RenderPipelines.OIT_ENTITY)
                                 .createRenderSetup()
                 )
         );
@@ -135,8 +137,7 @@ public enum FiguraRenderTypes {
         // ⚠ trimmedArmorGlint 로 대신하지 마라 — 깊이를 밀어(VIEW_OFFSET_Z_LAYERING) 반짝임의 «깊이 같음» 검사에서 다 떨어진다
         public static final RenderType GLINT = RenderType.create(
                 "figura_glint",
-                RenderSetup.builder(RenderPipelines.GLINT)
-                        .setOitPipelines(FiguraRenderPipelines.GLINT_OIT)
+                RenderSetup.builder(FiguraRenderPipelines::glint)
                         .withTexture("Sampler0", ItemFeatureRenderer.ENCHANTED_GLINT_ITEM)
                         .setTextureTransform(TextureTransform.GLINT_TEXTURING)
                         .withForcedSolidModelPhase()
@@ -146,7 +147,7 @@ public enum FiguraRenderTypes {
         // 1.21.8 SOLID — 텍스처 없이 꼭짓점 색 하나로 채운다(entitySolid 는 텍스처를 입혀 모습이 다르다)
         public static final RenderType SOLID = RenderType.create(
                 "figura_solid",
-                RenderSetup.builder(FiguraRenderPipelines.FIGURA_SOLID_COLOR)
+                RenderSetup.nonOitBuilder(FiguraRenderPipelines.FIGURA_SOLID_COLOR)
                         .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
                         .createRenderSetup()
         );
@@ -154,8 +155,7 @@ public enum FiguraRenderTypes {
         // 바닐라 patternedShieldGlint 사본 — 바닐라 렌더 타입에는 OIT 짝을 못 붙인다
         public static final RenderType SHIELD_GLINT = RenderType.create(
                 "figura_shield_glint",
-                RenderSetup.builder(RenderPipelines.GLINT)
-                        .setOitPipelines(FiguraRenderPipelines.GLINT_OIT)
+                RenderSetup.builder(FiguraRenderPipelines::glint)
                         .withTexture("Sampler0", ItemFeatureRenderer.ENCHANTED_GLINT_ITEM)
                         .setTextureTransform(TextureTransform.ENTITY_GLINT_TEXTURING)
                         .withForcedSolidModelPhase()
@@ -167,8 +167,7 @@ public enum FiguraRenderTypes {
         public static final Function<Identifier, RenderType> TEXTURED_GLINT = Util.memoize(
                 texture -> RenderType.create(
                         "figura_textured_glint_direct",
-                        RenderSetup.builder(RenderPipelines.GLINT)
-                                .setOitPipelines(FiguraRenderPipelines.GLINT_OIT)
+                        RenderSetup.builder(FiguraRenderPipelines::glint)
                                 .withTexture("Sampler0", texture)
                                 .setTextureTransform(TextureTransform.ENTITY_GLINT_TEXTURING)
                                 .withForcedSolidModelPhase()
@@ -180,34 +179,56 @@ public enum FiguraRenderTypes {
     public static class FiguraRenderPipelines {
         public static final RenderPipeline FIGURA_SOLID = buildFiguraSolid();
 
-        // SOLID 렌더 타입 — 바닐라 debug 채우기 조각(position_color · 반투명 섞기 · 사각형)에 깊이 쓰기를 켜고 컬링을 끈다(1.21.8 SOLID 와 같은 꼴).
+        // SOLID 렌더 타입 — 바닐라 debug 채우기(position_color · 반투명 섞기 · 사각형)에 깊이 쓰기를 켜고 컬링을 끈다(1.21.8 SOLID 와 같은 꼴).
+        // 26.4 에는 DEBUG_FILLED_SNIPPET 이 없어 바닐라 debugPrimitive 와 같은 조각을 직접 쌓는다.
         // Iris 프로그램은 IrisCompat 에서 BASIC 으로 정한다(FIGURA_SOLID 의 ENTITIES 는 엔티티 형식용)
-        public static final RenderPipeline FIGURA_SOLID_COLOR = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        public static final RenderPipeline FIGURA_SOLID_COLOR = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                .withVertexShader("core/position_color")
+                .withFragmentShader("core/position_color")
+                .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
                 .withLocation(FiguraIdentifier.of("pipeline/solid_color"))
                 .withDepthStencilState(DepthStencilState.DEFAULT)
                 .withCull(false)
                 .build();
 
-        // 반짝임 셋의 OIT 짝 — 바닐라 GLINT 파이프라인과 같은 조각 · 묶음 · 꼭짓점(POSITION_TEX)에 «빛만 더하는 표면»(OIT_ADDITIVE · 바닐라 OIT_ENERGY_SWIRL 과 같은 꼴).
+        // 반짝임 셋의 OIT 짝 — 바닐라 GLINT 파이프라인과 같은 조각 · 묶음 · 꼭짓점(POSITION_TEX)에 «빛만 더하는 표면»(OIT_ADDITIVE · 바닐라 entity 의 additive 변형과 같은 꼴).
+        // 26.4 — 렌더 타입은 «OIT 단계 → 파이프라인» 함수 하나를 든다. 단계가 없으면(OIT 끔) 바닐라 GLINT, 있으면 그 단계 조각을 얹은 우리 파이프라인.
         // 깊이 · 섞기는 넣지 않는다 — OIT 단계 조각이 정한다. 조각 셰이더만 Figura 것(assets/figura/shaders/core/glint_oit.fsh)
-        // ⚠ OitPipelineSet 은 꼭짓점 꼴을 재지 않는다 — 렌더 타입의 주 파이프라인(GLINT)과 꼴을 맞춰 둔다
-        public static final OitPipelineSet GLINT_OIT = OitPipelineSet.builder("figura_glint",
-                RenderPipeline.builder()
-                        .withBindGroupLayout(BindGroupLayouts.GLOBALS)  // = 바닐라 GLOBALS_SNIPPET(비공개)
-                        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-                        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-                        .withBindGroupLayout(BindGroupLayouts.FOG)
-                        .withVertexShader("core/glint")
-                        .withFragmentShader(FiguraIdentifier.of("core/glint_oit"))
-                        .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-                        .withCull(false)
-                        .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
-                        .withPrimitiveTopology(PrimitiveTopology.QUADS)
-                        .withShaderDefine("OIT_ADDITIVE")
-        ).build();
+        // ⚠ 꼭짓점 꼴을 바닐라 GLINT 와 맞춰 둔다 — 같은 렌더 타입이 두 쪽 파이프라인을 다 쓴다
+        private static final Map<OitStage, RenderPipeline> GLINT_OIT = new EnumMap<>(OitStage.class);
+
+        public static RenderPipeline glint(@Nullable OitStage stage) {
+            if (stage == null)
+                return RenderPipelines.GLINT;
+            return GLINT_OIT.computeIfAbsent(stage, FiguraRenderPipelines::buildGlintOit);
+        }
+
+        private static RenderPipeline buildGlintOit(OitStage stage) {
+            RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                    .withBindGroupLayout(BindGroupLayouts.FOG)
+                    .withVertexShader("core/glint")
+                    .withFragmentShader(FiguraIdentifier.of("core/glint_oit"))
+                    .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+                    .withCull(false)
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
+                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                    .withShaderDefine("OIT_ADDITIVE");
+            builder.withSnippet(switch (stage) {
+                case DEPTH_BOUNDS -> RenderPipelines.OIT_DEPTH_BOUNDS_SNIPPET;
+                case TRANSMITTANCE -> RenderPipelines.OIT_TRANSMITTANCE_SNIPPET;
+                case ACCUMULATE -> RenderPipelines.OIT_ACCUMULATE_SNIPPET;
+            });
+            return builder.withLocation(FiguraIdentifier.of("pipeline/oit_" + stage.name().toLowerCase(java.util.Locale.ROOT) + "_glint")).build();
+        }
 
         private static RenderPipeline buildFiguraSolid() {
-            RenderPipeline base = RenderPipelines.ENTITY_SOLID;
+            RenderPipeline base = RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.SOLID, null));
 
             RenderPipeline.Builder builder = RenderPipeline.builder()
                     .withLocation(FiguraIdentifier.of("pipeline/solid"))

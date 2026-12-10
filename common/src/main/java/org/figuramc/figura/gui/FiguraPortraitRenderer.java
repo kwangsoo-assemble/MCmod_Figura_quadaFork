@@ -156,8 +156,8 @@ public class FiguraPortraitRenderer extends PictureInPictureRenderer<FiguraPortr
             Identifier texture = pictureInPictureRenderState.fallbackSkin();
             // render skin
             UIHelper.enableBlend();
-            GpuTextureView gpuTextureView = Minecraft.getInstance().getTextureManager().getTexture(texture).getTextureView();
-            GpuSampler sampler = Minecraft.getInstance().getTextureManager().getTexture(texture).getSampler();
+            GpuTextureView gpuTextureView = Minecraft.getInstance().getTextureManager().getTexture(texture).textureView();
+            GpuSampler sampler = Minecraft.getInstance().getTextureManager().getTexture(texture).sampler();
 
             guiRenderState.addBlitToCurrentLayer(
                     new BlitRenderState(
@@ -200,8 +200,8 @@ public class FiguraPortraitRenderer extends PictureInPictureRenderer<FiguraPortr
             );
             /*GlStateManager._disableBlend(0);*/
         } else {
-            GpuTextureView gpuTextureView = Minecraft.getInstance().getTextureManager().getTexture(PlayerPermPackElement.UNKNOWN).getTextureView();
-            GpuSampler sampler = Minecraft.getInstance().getTextureManager().getTexture(PlayerPermPackElement.UNKNOWN).getSampler();
+            GpuTextureView gpuTextureView = Minecraft.getInstance().getTextureManager().getTexture(PlayerPermPackElement.UNKNOWN).textureView();
+            GpuSampler sampler = Minecraft.getInstance().getTextureManager().getTexture(PlayerPermPackElement.UNKNOWN).sampler();
             guiRenderState.addBlitToCurrentLayer(
                     new BlitRenderState(
                             GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA,
