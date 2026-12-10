@@ -683,7 +683,10 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
 
     // 파츠 발광색(ARGB · 0 = 없음) — setGlow 가 켜진 파츠는 그 색(색이 없으면 아바타 바깥선 색 · 그것도 없으면 흰색) ·
     // 아니면 아바타 바깥선 색(엔티티 발광의 팀 색 · renderer:setOutlineColor)
+    // setGlow(false)(물려받은 값 포함)는 0 — 엔티티 발광(발광 포션 · 팀 발광)의 바깥선에서도 뺀다(main 0.1.6.12 의 26.x 판 · nil 만 엔티티 발광을 따른다)
     private int glowColorOf(PartCustomization customization) {
+        if (Boolean.FALSE.equals(customization.glow))
+            return 0;
         int explicit = explicitGlowOf(customization);
         if (explicit != 0)
             return explicit;
