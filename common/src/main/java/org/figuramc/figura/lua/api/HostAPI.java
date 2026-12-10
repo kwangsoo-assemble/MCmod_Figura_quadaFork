@@ -465,9 +465,9 @@ public class HostAPI {
     @LuaWhitelist
     @LuaMethodDoc("host.get_screen_title")
     public String getScreenTitle() {
-        if (!isHost() || this.minecraft.screen == null)
+        if (!isHost() || this.minecraft.gui.screen() == null)
             return null;
-        return this.minecraft.screen.getTitle().getString();
+        return this.minecraft.gui.screen().getTitle().getString();  // 26.4 — 열린 화면은 Gui 가 든다
     }
 
     @LuaWhitelist
