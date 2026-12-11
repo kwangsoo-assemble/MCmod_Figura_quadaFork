@@ -38,6 +38,7 @@ It's meant for people who can analyze and understand the code — please use it 
 | Companion server plugin | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **not wire-compatible with the official FSB** |
 | Companion state & signal plugin | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — server-owned states and signals (see 15) |
 | Minecraft 26.3 | A separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.3) (see "26.3 branch" below) |
+| Minecraft 26.4 | A separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) (see "26.4 branch" below) |
 
 ## Changes from upstream
 
@@ -467,7 +468,7 @@ Registration of the new mixins, commands and Lua APIs, and their doc strings, li
 ## 26.3 branch (test build)
 
 There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.3), for Minecraft **26.3**.
-`main` (1.21.8) is unchanged, and this README is kept identical on both branches.
+`main` (1.21.8) is unchanged, and this README is kept identical on all three branches (`main`, `26.3` and `26.4`).
 
 | Item | Value |
 |---|---|
@@ -479,10 +480,11 @@ There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/M
 | Release | `v0.1.6.12+26.3` — not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
-  the fourth version number · the two upload choices in the Wardrobe · data pins · the folder compile cache · receiving Flashback packets · the new commands (8, 9, 12) · the `FirstPerson` parent type (18) · holding server state changes while the entity is unloaded (27 · `0.1.6.12+26.3`).
-- **Not included yet** (only on `main` — to be ported in a later release) — rendering follows NoFigura.
-  Per-part glow (6 — the `setGlow` family of Lua calls only stores the values and does not draw) · the first-person rendering fixes (7) ·
-  the render tweaks, the name condition and per-name avatars for mob (CEM) avatars (12 — the commands are there · `"name"` in `cem.json` is ignored) · the Wardrobe screen for other players (17) ·
+  the fourth version number · the two upload choices in the Wardrobe · data pins · the folder compile cache · receiving Flashback packets · the new commands (8, 9, 12) · the `FirstPerson` parent type (18) · holding server state changes while the entity is unloaded (27 · `0.1.6.12+26.3`) ·
+  per-part glow, attached armor and held items included, also in first person (6) · the first-person rendering fixes (7) · the render tweaks, full vanilla hiding and name tag hiding for mob (CEM) avatars (12) ·
+  the Wardrobe screen for other players (17) · hand item pivots in first person and on the HUD (0.1.6.8).
+- **Not included yet** (only on `main` — they are on the `26.4` branch) —
+  the name condition and per-name avatars for mob (CEM) avatars (12 — `"name"` in `cem.json` is ignored) ·
   what `main` added in 0.1.6.9 – 0.1.6.14 (19 – 25 — HUD part levels · drawn size of a text task · the lighter debug library · title of the open screen · leaving parts out of entity glow · screen position of a part in the first-person hand pass · small rigid body groups `physics`) · end portal with shaders on · hidden hand item pivots (26 · 0.1.6.17).
 - **Fixed on 26.3** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
@@ -501,6 +503,40 @@ There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/M
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   there is no 26.3 build of SillyPlugin yet.
 - **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.12+26.3-fabric-mc.jar`.
+
+## 26.4 branch (test build)
+
+There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4), for Minecraft **26.4**.
+It is the `26.3` branch moved to 26.4, with everything `main` added since then ported over.
+
+| Item | Value |
+|---|---|
+| Minecraft | 26.4 (Fabric) |
+| Java | 25 |
+| Mod version | `0.1.6.17+26.4` — the fourth number is this branch's own release number (counted separately from `main` and `26.3`) |
+| Based on | This fork's `26.3` branch, with the `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) merged in up to `ce0017d2` (its Vulkan rendering included) |
+| Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
+| Release | Not yet — it will be `v0.1.6.17+26.4`, not marked as "Latest" |
+
+- **Included** — everything on the `26.3` branch, plus everything `main` has up to 0.1.6.18:
+  the lighter debug library (21) · title of the open screen (22) · small rigid body groups `physics` (25) · the name condition and per-name avatars for mob (CEM) avatars (12) — `0.1.6.14+26.4` ·
+  drawn size of a text task (20) · screen position of a part in the first-person hand pass (24) · leaving parts out of entity glow (23) — `0.1.6.15+26.4` ·
+  HUD part levels (19) · end portal with shaders on · hidden hand item pivots (26) — `0.1.6.16+26.4`.
+- **Differences from `main`**
+  - HUD part levels follow the order in which 26.4 collects its GUI, so three things moved:
+    inside the hotbar group the order is health → experience → hotbar → item name · the F3 debug screen is collected after screens and toasts ·
+    subtitles come last. The full order, bottom to top:
+    `BOTTOM · CAMERA_OVERLAY · CROSSHAIR · STATUS_BARS · EXPERIENCE · HOTBAR · ITEM_NAME · EFFECTS · BOSS_BAR · SLEEP · SCOREBOARD · ACTIONBAR · TITLE · CHAT · PLAYER_LIST · SCREEN_BACKGROUND · CHAT_FOCUSED · SCREEN · SCREEN_CARRIED · TOOLTIP · DEBUG · SUBTITLES · TOP`.
+    The level names are the same as on `main`, and the visible z range is −10000 to +10000.
+  - With [VanillaHUD](https://modrinth.com/mod/vanillahud) installed (`0.1.6.17+26.4`): VanillaHUD draws the elements it takes over (health, hotbar, experience, …) again after vanilla's HUD,
+    so the levels of those elements are held back and put in right after that. Parts stay above the moved elements.
+    The cost: those levels are also above the vanilla elements VanillaHUD leaves alone, such as the chat lines.
+    Without VanillaHUD nothing changes.
+  - `setGlow(false)` is rebuilt on the 26.x glow (parts are sent again in the outline stage) — it behaves the same.
+- **Known issues** — the maintainer has not checked this branch in game yet ·
+  the two glint issues listed for `26.3` have not been checked again on 26.4 ·
+  SillyPlugin and FiguraSVC have no 26.4 builds yet.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.17+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -570,6 +606,7 @@ ex)
 | 짝 서버 플러그인 | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **공식 FSB 와 통신 호환되지 않는다** |
 | 짝 상태 · 신호 플러그인 | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — 서버가 주인인 상태 · 신호 (아래 15) |
 | Minecraft 26.3 | 시험 가지 [`26.3`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.3) 이 따로 있다 (아래 «26.3 가지») |
+| Minecraft 26.4 | 시험 가지 [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) 이 따로 있다 (아래 «26.4 가지») |
 
 ## 원본 대비 변경 사항
 
@@ -978,7 +1015,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 ## 26.3 가지 (시험판)
 
 Minecraft **26.3** 용 시험 가지 [`26.3`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.3) 이 따로 있다.
-main(1.21.8)은 그대로이고, 이 README 는 두 가지에 같은 글로 둔다.
+main(1.21.8)은 그대로이고, 이 README 는 세 가지(`main` · `26.3` · `26.4`)에 같은 글로 둔다.
 
 | 항목 | 값 |
 |---|---|
@@ -990,10 +1027,11 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지에 같은 글로 둔�
 | 릴리스 | `v0.1.6.12+26.3` — 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
-  버전 넷째 자리 · 옷장 업로드 두 갈래 · 데이터 고정 · 폴더 컴파일 캐시 · Flashback 패킷 받기 · 새 명령(8 · 9 · 12) · `FirstPerson` 부모 타입(18) · 몸이 내려가 있던 동안 바뀐 서버 상태를 쥐었다가 주기(27 · `0.1.6.12+26.3`).
-- **빠진 것** (main 에만 있다 · 다음 판에서 옮긴다) — 렌더는 NoFigura 판을 따른다.
-  파츠별 발광(6 — `setGlow` 계열 Lua 는 값만 저장하고 그리지 않는다) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 이름 조건 · 이름마다 아바타(12 — 명령은 있다 · `cem.json` 의 `"name"` 은 안 본다) ·
-  남 세팅용 옷장 화면(17) ·
+  버전 넷째 자리 · 옷장 업로드 두 갈래 · 데이터 고정 · 폴더 컴파일 캐시 · Flashback 패킷 받기 · 새 명령(8 · 9 · 12) · `FirstPerson` 부모 타입(18) · 몸이 내려가 있던 동안 바뀐 서버 상태를 쥐었다가 주기(27 · `0.1.6.12+26.3`) ·
+  파츠별 발광(붙은 갑옷 · 든 아이템 포함 · 1인칭에서도 · 6) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 바닐라 통째 숨기기 · 이름표 숨기기(12) ·
+  남 세팅용 옷장 화면(17) · 손 아이템 피벗을 1인칭 · HUD 에서도(0.1.6.8).
+- **빠진 것** (main 에만 있다 · `26.4` 가지에는 들어 있다) —
+  몹(CEM) 아바타의 이름 조건 · 이름마다 아바타(12 — `cem.json` 의 `"name"` 은 안 본다) ·
   main 0.1.6.9 ~ 0.1.6.14 에서 더한 것(19 ~ 25 — HUD 파츠 층 · 글 태스크 그린 폭 · 높이 · 가벼운 디버그 라이브러리 · 열린 화면 제목 · 엔티티 발광에서 파츠 빼기 · 1인칭 손 패스의 파츠 화면 위치 · 작은 강체 묶음 `physics`) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26 · 0.1.6.17).
 - **26.3 에서 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
@@ -1012,6 +1050,40 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지에 같은 글로 둔�
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin 의 26.3 판은 아직 없다.
 - **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.12+26.3-fabric-mc.jar`.
+
+## 26.4 가지 (시험판)
+
+Minecraft **26.4** 용 시험 가지 [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) 가 따로 있다.
+`26.3` 가지를 26.4 로 올리고, 그 뒤 main 에 더한 것을 모두 옮겼다.
+
+| 항목 | 값 |
+|---|---|
+| 게임 버전 | Minecraft 26.4 (Fabric) |
+| Java | 25 |
+| 모드 버전 | `0.1.6.17+26.4` — 넷째 자리는 이 가지의 판 번호다 (main · 26.3 과 따로 센다) |
+| 바탕 | 이 포크의 `26.3` 가지 위에 [NoFigura](https://github.com/Stranik2504/NoFigura) `26.3` 가지를 `ce0017d2` 까지 합쳤다 (그쪽 Vulkan 렌더 포함) |
+| 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
+| 릴리스 | 아직 없다 — `v0.1.6.17+26.4` 로 낸다 · «Latest» 로 표시하지 않는다 |
+
+- **들어간 것** — `26.3` 가지의 모든 것에 더해, main 0.1.6.18 까지의 모든 것:
+  가벼운 디버그 라이브러리(21) · 열린 화면 제목(22) · 작은 강체 묶음 `physics`(25) · 몹(CEM) 아바타의 이름 조건 · 이름마다 아바타(12) — `0.1.6.14+26.4` ·
+  글 태스크 그린 폭 · 높이(20) · 1인칭 손 패스의 파츠 화면 위치(24) · 엔티티 발광에서 파츠 빼기(23) — `0.1.6.15+26.4` ·
+  HUD 파츠 층(19) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26) — `0.1.6.16+26.4`.
+- **main 과 다른 것**
+  - HUD 파츠 층은 26.4 가 GUI 를 모으는 차례를 따른다. 셋이 바뀌었다:
+    핫바 묶음 안은 하트 → 경험치 → 핫바 → 아이템 이름 차례다 · F3 디버그 화면은 화면 · 토스트 뒤에 모인다 ·
+    자막은 맨 끝이다. 아래에서 위로 전체 차례:
+    `BOTTOM · CAMERA_OVERLAY · CROSSHAIR · STATUS_BARS · EXPERIENCE · HOTBAR · ITEM_NAME · EFFECTS · BOSS_BAR · SLEEP · SCOREBOARD · ACTIONBAR · TITLE · CHAT · PLAYER_LIST · SCREEN_BACKGROUND · CHAT_FOCUSED · SCREEN · SCREEN_CARRIED · TOOLTIP · DEBUG · SUBTITLES · TOP`.
+    층 이름은 main 과 같고, 보이는 z 범위는 −10000 ~ +10000 이다.
+  - [VanillaHUD](https://modrinth.com/mod/vanillahud) 가 있으면(`0.1.6.17+26.4`): VanillaHUD 는 가로챈 요소(하트 · 핫바 · 경험치 …)를 바닐라 HUD 뒤에 다시 그린다.
+    그래서 그 요소의 층은 미뤘다가 그 직후에 넣는다. 파츠는 옮겨진 요소 위에 남는다.
+    대신 그 층은 VanillaHUD 가 안 건드리는 바닐라 요소(채팅 글 등)보다도 위에 온다.
+    VanillaHUD 가 없으면 달라지는 것이 없다.
+  - `setGlow(false)` 는 26.x 발광(파츠를 바깥선 단계에 다시 보낸다) 위에 다시 짰다 — 동작은 같다.
+- **알려진 문제** — 관리자가 아직 이 가지를 게임에서 확인하지 않았다 ·
+  `26.3` 의 반짝임 문제 둘은 26.4 에서 다시 보지 않았다 ·
+  SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.17+26.4-fabric-mc.jar`.
 
 ## 빌드
 
