@@ -70,7 +70,13 @@ public abstract class MinecraftMixin {
             FiguraToast.sendToast(FiguraText.of("toast.reload"));
         }
 
-        // reload avatar button
+        // 모두 다시 불러오기 — /figura reload all 과 같다(권한 화면의 버튼이 없어져 단축키로 둔다)
+        if (Configs.RELOAD_ALL_BUTTON.keyBind.consumeClick()) {
+            AvatarManager.clearAllAvatars();
+            FiguraToast.sendToast(FiguraText.of("toast.reload_all"));
+        }
+
+        // wardrobe button
         if (Configs.WARDROBE_BUTTON.keyBind.consumeClick())
             this.gui.setScreen(new WardrobeScreen(null));
 

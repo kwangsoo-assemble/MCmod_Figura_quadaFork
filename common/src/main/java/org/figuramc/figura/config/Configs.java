@@ -203,6 +203,7 @@ public class Configs {
     public static final ConfigType.KeybindConfig
             POPUP_BUTTON = new ConfigType.KeybindConfig("popup_button", MISC, "key.keyboard.r"),
             RELOAD_BUTTON = new ConfigType.KeybindConfig("reload_button", MISC, "key.keyboard.unknown"),
+            RELOAD_ALL_BUTTON = new ConfigType.KeybindConfig("reload_all_button", MISC, "key.keyboard.unknown"),
             PANIC_BUTTON = new ConfigType.KeybindConfig("panic_button", MISC, "key.keyboard.unknown"),
             WARDROBE_BUTTON = new ConfigType.KeybindConfig("wardrobe_button", MISC, "key.keyboard.unknown");
     public static final ConfigType.EnumConfig
