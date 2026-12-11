@@ -23,7 +23,6 @@ import org.figuramc.figura.lua.FiguraLuaPrinter;
 import org.figuramc.figura.lua.docs.FiguraDocsManager;
 import org.figuramc.figura.mixin.MinecraftAccessor;
 import org.figuramc.figura.gui.widgets.DebugEntryFigura;
-import org.figuramc.figura.permissions.PermissionManager;
 import org.figuramc.figura.resources.FiguraRuntimeResources;
 import org.figuramc.figura.utils.*;
 import org.figuramc.figura.wizards.AvatarWizard;
@@ -65,7 +64,6 @@ public class FiguraMod {
     public static void onClientInit() {
         // init managers
         EntryPointManager.init();
-        PermissionManager.init();
         LocalAvatarFetcher.init();
         CacheAvatarLoader.init();
         FiguraDocsManager.init();

@@ -66,7 +66,6 @@ import org.figuramc.figura.model.ParentType;
 import org.figuramc.figura.model.PartCustomization;
 import org.figuramc.figura.model.rendering.*;
 import org.figuramc.figura.model.rendering.texture.FiguraTexture;
-import org.figuramc.figura.permissions.PermissionManager;
 import org.figuramc.figura.permissions.PermissionPack;
 import org.figuramc.figura.permissions.Permissions;
 import org.figuramc.figura.utils.*;
@@ -126,7 +125,7 @@ public class Avatar {
     public FiguraLuaRuntime luaRuntime;
     public EntityRenderMode renderMode = EntityRenderMode.OTHER;
 
-    public final PermissionPack.PlayerPermissionPack permissions;
+    public final PermissionPack permissions;
 
     public final Map<String, SoundBuffer> customSounds = new HashMap<>();
     private final Map<String, byte[]> customSoundData = new ConcurrentHashMap<>();
@@ -150,7 +149,7 @@ public class Avatar {
         this.owner = owner;
         this.entityType = type;
         this.isHost = type == EntityTypes.PLAYER && FiguraMod.isLocal(owner);
-        this.permissions = type == EntityTypes.PLAYER ? PermissionManager.get(owner) : PermissionManager.getMobPermissions(owner);
+        this.permissions = PermissionPack.MAX;
         this.complexity = new Instructions(permissions.get(Permissions.COMPLEXITY));
         this.init = new Instructions(permissions.get(Permissions.INIT_INST));
         this.render = new Instructions(permissions.get(Permissions.RENDER_INST));
@@ -162,11 +161,6 @@ public class Avatar {
         this.soundsRemaining = new RefilledNumber(permissions.get(Permissions.SOUNDS));
         this.entityName = name == null ? "" : name;
 
-        for (Collection<Permissions> pluginPermissions : PermissionManager.CUSTOM_PERMISSIONS.values()) {
-            for (Permissions customPermission : pluginPermissions) {
-                customInstructions.putIfAbsent(customPermission.name, new Instructions(permissions.get(customPermission)));
-            }
-        }
     }
 
     public Avatar(UUID owner) {

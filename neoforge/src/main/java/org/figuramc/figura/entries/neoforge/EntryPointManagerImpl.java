@@ -4,7 +4,6 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforgespi.language.ModFileScanData;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.entries.annotations.FiguraAPIPlugin;
-import org.figuramc.figura.entries.annotations.FiguraPermissionsPlugin;
 import org.figuramc.figura.entries.annotations.FiguraScreenPlugin;
 import org.figuramc.figura.entries.annotations.FiguraVanillaPartPlugin;
 import org.objectweb.asm.Type;
@@ -17,7 +16,6 @@ public class EntryPointManagerImpl {
 
     static {
         nameToAnnotationClass.put("figura_api", FiguraAPIPlugin.class);
-        nameToAnnotationClass.put("figura_permissions", FiguraPermissionsPlugin.class);
         nameToAnnotationClass.put("figura_screen", FiguraScreenPlugin.class);
         nameToAnnotationClass.put("figura_vanilla_part", FiguraVanillaPartPlugin.class);
     }

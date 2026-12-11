@@ -13,7 +13,7 @@ import org.figuramc.figura.utils.FiguraText;
  *   /figura reload all   모두 다시 불러온다 (자체 추가, 2026-09-22)
  * </pre>
  *
- * <p>{@code all} 은 권한 화면(Permissions)의 「Reload All」 버튼과 <b>같은 동작</b>이다
+ * <p>{@code all} 은 옛 권한 화면(Permissions · T2 에서 걷음)의 「Reload All」 버튼과 <b>같은 동작</b>이었다
  * ({@code PermissionsScreen} 의 {@code reloadAll} 버튼). 업스트림에는 버튼만 있고 명령이 없어서
  * <b>서버가 시킬 수 없었다</b> — 아바타 쪽에서 {@code host:sendChatCommand} 로 치려면 명령이어야 한다.
  * 번역 키 {@code figura.toast.reload_all} 은 원래 있던 것을 그대로 쓴다.

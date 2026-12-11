@@ -24,7 +24,6 @@ import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.resources.Identifier;
 import org.figuramc.figura.avatar.Avatar;
-import org.figuramc.figura.gui.widgets.permissions.PlayerPermPackElement;
 import org.figuramc.figura.utils.ui.UIHelper;
 import org.jspecify.annotations.NonNull;
 
@@ -34,6 +33,8 @@ import java.util.Objects;
 import java.util.OptionalDouble;
 
 public class FiguraPortraitRenderer extends PictureInPictureRenderer<FiguraPortraitRenderState> {
+
+    private static final net.minecraft.resources.Identifier UNKNOWN_PORTRAIT = org.figuramc.figura.utils.FiguraIdentifier.of("textures/gui/unknown_portrait.png");
 
     private final Projection avatarProjection = new Projection();
     private final ProjectionMatrixBuffer avatarProjectionMatrixBuffer = new ProjectionMatrixBuffer(
@@ -200,8 +201,8 @@ public class FiguraPortraitRenderer extends PictureInPictureRenderer<FiguraPortr
             );
             /*GlStateManager._disableBlend(0);*/
         } else {
-            GpuTextureView gpuTextureView = Minecraft.getInstance().getTextureManager().getTexture(PlayerPermPackElement.UNKNOWN).textureView();
-            GpuSampler sampler = Minecraft.getInstance().getTextureManager().getTexture(PlayerPermPackElement.UNKNOWN).sampler();
+            GpuTextureView gpuTextureView = Minecraft.getInstance().getTextureManager().getTexture(UNKNOWN_PORTRAIT).textureView();
+            GpuSampler sampler = Minecraft.getInstance().getTextureManager().getTexture(UNKNOWN_PORTRAIT).sampler();
             guiRenderState.addBlitToCurrentLayer(
                     new BlitRenderState(
                             GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA,

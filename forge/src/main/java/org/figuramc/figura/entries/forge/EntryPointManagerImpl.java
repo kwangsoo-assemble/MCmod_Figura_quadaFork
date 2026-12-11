@@ -14,7 +14,6 @@ public class EntryPointManagerImpl {
 
     static {
         nameToAnnotationClass.put("figura_api", FiguraAPIPlugin.class);
-        nameToAnnotationClass.put("figura_permissions", FiguraPermissionsPlugin.class);
         nameToAnnotationClass.put("figura_screen", FiguraScreenPlugin.class);
         nameToAnnotationClass.put("figura_vanilla_part", FiguraVanillaPartPlugin.class);
         nameToAnnotationClass.put("figura_event", FiguraEventPlugin.class);

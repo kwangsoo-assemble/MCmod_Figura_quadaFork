@@ -7,7 +7,6 @@ import net.minecraft.resources.Identifier;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.config.Configs;
 import org.figuramc.figura.lua.api.sound.SoundAPI;
-import org.figuramc.figura.permissions.PermissionManager;
 import org.figuramc.figura.permissions.Permissions;
 import org.figuramc.figura.utils.ColorUtils;
 import org.figuramc.figura.utils.FiguraIdentifier;
@@ -25,9 +24,6 @@ public class Badges {
     public static final Identifier FONT = FiguraIdentifier.of("badges");
 
     public static Component fetchBadges(UUID id) {
-        if (PermissionManager.get(id).getCategory() == Permissions.Category.BLOCKED)
-            return Component.empty();
-
         // get user data
         Pair<BitSet, BitSet> pair = AvatarManager.getBadges(id);
         if (pair == null)

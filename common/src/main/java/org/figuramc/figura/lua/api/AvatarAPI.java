@@ -175,7 +175,7 @@ public class AvatarAPI {
     @LuaWhitelist
     @LuaMethodDoc("avatar.get_permission_level")
     public String getPermissionLevel() {
-        return avatar.permissions.getCategory().name();
+        return "MAX"; // 이 포크는 모두 MAX(옛 아바타 호환)
     }
 
     @LuaWhitelist

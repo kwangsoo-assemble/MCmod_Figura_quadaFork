@@ -14,7 +14,6 @@ import org.figuramc.figura.gui.FiguraToast;
 import org.figuramc.figura.gui.screens.ConfigScreen;
 import org.figuramc.figura.lua.FiguraLuaPrinter;
 import org.figuramc.figura.lua.api.ConfigAPI;
-import org.figuramc.figura.permissions.PermissionManager;
 import org.figuramc.figura.permissions.Permissions;
 import org.figuramc.figura.resources.FiguraRuntimeResources;
 import org.figuramc.figura.utils.ColorUtils;
@@ -217,22 +216,6 @@ public class Configs {
                     NetworkStuff.checkVersion();
                 }
             },
-            DEFAULT_PERMISSION_LEVEL = new ConfigType.EnumConfig("default_permission_level", MISC, 2, Permissions.Category.values().length) {
-                {
-                    List<Component> list = new ArrayList<>();
-                    Permissions.Category[] categories = Permissions.Category.values();
-                    for (Permissions.Category category : categories)
-                        list.add(category.text.copy());
-                    this.enumList = list;
-                    this.enumTooltip = null;
-                }
-
-                @Override
-                public void onChange() {
-                    super.onChange();
-                    PermissionManager.saveToDisk();
-                }
-            },
             EMOJIS = new ConfigType.EnumConfig("emojis", MISC, 1, 3);
     public static final ConfigType.BoolConfig
             EASTER_EGGS = new ConfigType.BoolConfig("easter_eggs", MISC, true);
@@ -271,9 +254,7 @@ public class Configs {
         @Override
         public void onChange() {
             super.onChange();
-            PermissionManager.reinit();
             LocalAvatarFetcher.reinit();
-            EntryPointManager.reinit();
         }
     };
     public static final ConfigType.IPConfig

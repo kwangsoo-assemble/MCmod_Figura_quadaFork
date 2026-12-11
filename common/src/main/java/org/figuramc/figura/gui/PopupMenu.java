@@ -20,8 +20,6 @@ import org.figuramc.figura.avatar.Badges;
 import org.figuramc.figura.config.Configs;
 import org.figuramc.figura.math.vector.FiguraVec3;
 import org.figuramc.figura.math.vector.FiguraVec4;
-import org.figuramc.figura.permissions.PermissionManager;
-import org.figuramc.figura.permissions.PermissionPack;
 import org.figuramc.figura.utils.FiguraIdentifier;
 import org.figuramc.figura.utils.FiguraText;
 import org.figuramc.figura.utils.MathUtils;
@@ -55,18 +53,10 @@ public class PopupMenu {
             Pair.of(FiguraText.of("popup_menu.reload"), id -> {
                 AvatarManager.reloadAvatar(id);
                 FiguraToast.sendToast(FiguraText.of("toast.reload"));
-            }),
-            Pair.of(FiguraText.of("popup_menu.increase_permissions"), id -> {
-                PermissionPack pack = PermissionManager.get(id);
-                if (PermissionManager.increaseCategory(pack))
-                    FiguraToast.sendToast(FiguraText.of("toast.permission_change"), pack.getCategoryName());
-            }),
-            Pair.of(FiguraText.of("popup_menu.decrease_permissions"), id -> {
-                PermissionPack pack = PermissionManager.get(id);
-                if (PermissionManager.decreaseCategory(pack))
-                    FiguraToast.sendToast(FiguraText.of("toast.permission_change"), pack.getCategoryName());
             })
     );
+    // popup_icons.png 는 칸 넷(취소 · 다시 불러오기 · 옛 등급 올림 · 내림) 너비 그대로다 — 앞 둘만 쓴다
+    private static final int ICONS_WIDTH = 72;
     private static final int LENGTH = BUTTONS.size();
 
     // runtime data
@@ -120,15 +110,12 @@ public class PopupMenu {
         pose.translate(0f, 0f);
         UIHelper.enableBlend();
         for (int i = 0; i < LENGTH; i++)
-            gui.blit(GuiPipeline.TEXTURED, ICONS, width / -2 + (18 * i), -24, 18 * i, i == index ? 18 : 0, 18, 18, 18, 18, width, 36);
+            gui.blit(GuiPipeline.TEXTURED, ICONS, width / -2 + (18 * i), -24, 18 * i, i == index ? 18 : 0, 18, 18, 18, 18, ICONS_WIDTH, 36);
 
         // texts
         Font font = minecraft.font;
 
         Component title = BUTTONS.get(index).getFirst();
-
-        PermissionPack tc = PermissionManager.get(id);
-        MutableComponent permissionName = tc.getCategoryName().append(tc.hasChanges() ? "*" : "");
 
         MutableComponent name = entity.getName().copy();
 
@@ -153,7 +140,6 @@ public class PopupMenu {
         pose.scale(0.5f, 0.5f);
         pose.translate(0f, 0f);
 
-        UIHelper.renderOutlineText(gui, font, permissionName, -font.width(permissionName) / 2, -54, 0xFFFFFF, 0x202020);
         gui.text(font, title, -width + 4, -12, UIHelper.adjustColor(0xFFFFFF));
 
         if (error)

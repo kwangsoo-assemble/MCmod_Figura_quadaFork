@@ -25,9 +25,6 @@ import org.figuramc.figura.backend2.NetworkStuff;
 import org.figuramc.figura.config.ConfigManager;
 import org.figuramc.figura.config.ConfigType;
 import org.figuramc.figura.lua.api.ConfigAPI;
-import org.figuramc.figura.permissions.PermissionManager;
-import org.figuramc.figura.permissions.PermissionPack;
-import org.figuramc.figura.permissions.Permissions;
 import org.figuramc.figura.resources.FiguraRuntimeResources;
 import org.figuramc.figura.utils.FiguraClientCommandSource;
 import org.figuramc.figura.utils.FiguraText;
@@ -122,34 +119,6 @@ class DebugCommand {
 
         root.add("config", config);
 
-        // all permissions
-        JsonObject permissions = new JsonObject();
-
-        for (PermissionPack.CategoryPermissionPack group : PermissionManager.CATEGORIES.values()) {
-            JsonObject allPermissions = new JsonObject();
-
-            JsonObject standard = new JsonObject();
-            for (Map.Entry<Permissions, Integer> entry : group.getPermissions().entrySet())
-                standard.addProperty(entry.getKey().name, entry.getValue());
-
-            allPermissions.add("standard", standard);
-
-            JsonObject customPermissions = new JsonObject();
-            for (Map.Entry<String, Map<Permissions, Integer>> entry : group.getCustomPermissions().entrySet()) {
-                JsonObject obj = new JsonObject();
-                for (Map.Entry<Permissions, Integer> entry1 : entry.getValue().entrySet())
-                    obj.addProperty(entry1.getKey().name, entry1.getValue());
-
-                customPermissions.add(entry.getKey(), obj);
-            }
-
-            allPermissions.add("custom", customPermissions);
-
-            permissions.add(group.name, allPermissions);
-        }
-
-        root.add("permissions", permissions);
-
         // avatars
         LocalAvatarFetcher.reloadAvatars().join();
         root.add("avatars", getAvatarsPaths(LocalAvatarFetcher.ALL_AVATARS));
@@ -162,30 +131,6 @@ class DebugCommand {
             return GSON.toJson(root);
 
         JsonObject a = new JsonObject();
-
-        // permissions
-        JsonObject aPermissions = new JsonObject();
-
-        aPermissions.addProperty("category", avatar.permissions.category.name);
-
-        JsonObject standard = new JsonObject();
-        for (Map.Entry<Permissions, Integer> entry : avatar.permissions.getPermissions().entrySet())
-            standard.addProperty(entry.getKey().name, entry.getValue());
-
-        aPermissions.add("standard", standard);
-
-        JsonObject customPermissions = new JsonObject();
-        for (Map.Entry<String, Map<Permissions, Integer>> entry : avatar.permissions.getCustomPermissions().entrySet()) {
-            JsonObject obj = new JsonObject();
-            for (Map.Entry<Permissions, Integer> entry1 : entry.getValue().entrySet())
-                obj.addProperty(entry1.getKey().name, entry1.getValue());
-
-            customPermissions.add(entry.getKey(), obj);
-        }
-
-        aPermissions.add("custom", customPermissions);
-
-        a.add("permissions", aPermissions);
 
         // avatar metadata
         JsonObject aMeta = new JsonObject();
