@@ -137,7 +137,8 @@ public class FiguraMod {
     }
 
     // 넷째 자리(포크 판 번호)를 뗀다 (0.1.6.4+1.21.8 → 0.1.6+1.21.8). 없으면 그대로
-    private static Version stripForkNumber(Version v) {
+    // Avatar.getVersionStatus 도 쓴다 — 아바타에 찍힌 판도 포크 번호를 떼고 견줘야 같은 포크끼리 «더 새 판» 경고가 안 뜬다
+    public static Version stripForkNumber(Version v) {
         if (v.invalid || v.fork < 0)
             return v;
         return new Version(v.major + "." + v.minor + "." + v.patch
