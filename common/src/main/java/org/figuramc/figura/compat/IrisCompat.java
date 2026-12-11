@@ -42,6 +42,10 @@ public class IrisCompat {
     }
 
     /** 지금 그릴 엔드 포탈 블록 ID — 셰이더 켬 · 월드 그리기 중 · 팩이 엔드 포탈을 매핑할 때만 · 아니면 -1 */
+    public static boolean isShadowPass() {
+        return IrisApi.getInstance().isRenderingShadowPass();
+    }
+
     public static int endPortalId() {
         if (portalBroken)
             return -1;

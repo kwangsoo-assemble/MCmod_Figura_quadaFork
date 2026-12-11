@@ -387,6 +387,31 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
                 pivotOffsetter.overlay = custom.overlay;
         }
 
+        // 자동 컬링 (하네스 M79 구조개편 T4) — 이 파츠 행렬은 방금 구한 이번 프레임 값이다(한 프레임 늦음 없음)
+        // 시야 밖이면 이 묶음 전체(자기 정점 · 태스크 · 자식 · mid / post Lua)를 건너뛴다 · 주 패스 월드 좌표에서만
+        // (그림자 패스 · 1인칭 · HUD · 초상화 · 머리 블록은 그대로 — culled 는 주 패스 값이 남는다)
+        if (part.autoCull) {
+            if (thisPassedPredicate && allowMatrixUpdate
+                    && (currentFilterScheme == PartFilterScheme.MODEL || currentFilterScheme == PartFilterScheme.WORLD)
+                    && !org.figuramc.figura.compat.IrisPortal.shadowPass()) {
+                part.culled = !part.boxInView(Minecraft.getInstance().gameRenderer.mainCamera().getCullFrustum(), FiguraModelPart.AUTO_CULL_MARGIN);
+                if (part.culled) {
+                    // 묶음 안 손 아이템 피벗 — 건너뛴 프레임에 바닐라 손 아이템이 제자리에 튀어나오지 않게
+                    if (!currentFilterScheme.parentType.isSeparate) {
+                        Long pivots = hiddenPivotMasks.get(part);
+                        if (pivots != null)
+                            culledPivots |= pivots;
+                    }
+                    if (org.figuramc.figura.utils.PerfProbe.active)
+                        org.figuramc.figura.utils.PerfProbe.count(avatar, org.figuramc.figura.utils.PerfProbe.Count.CULLED_PARTS, 1);
+                    part.resetVanillaTransforms();
+                    customizationStack.pop();
+                    FiguraMod.popProfiler(2);
+                    return true;
+                }
+            }
+        }
+
         // mid render function
         if (part.midRender != null) {
             FiguraMod.popPushProfiler("midRenderFunction");

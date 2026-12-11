@@ -47,6 +47,8 @@ public class RenderUtils {
     // 레벨 렌더(LevelRenderer.render) 안인가 — 렌더 스레드에서만. 이 구간의 포즈스택만 카메라 상대 월드 좌표라
     // 스컬 파츠(아이템 디스플레이 · 액자 · 떨어진 아이템)가 1인칭에서도 partToWorldMatrix 를 갱신해도 된다(LevelRendererMixin 이 켠다)
     public static boolean inLevelPass = false;
+    // 레벨 렌더마다 1 씩 — 같은 프레임 안의 같은 판정을 한 번만 계산하는 데 쓴다(part:isOccluded)
+    public static long frameNo = 0;
     public static boolean firstPersonItemPass = false;
     public static boolean firstPersonItemEventActive = false;
 

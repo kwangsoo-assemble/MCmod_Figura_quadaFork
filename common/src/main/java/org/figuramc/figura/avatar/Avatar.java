@@ -1164,7 +1164,7 @@ public class Avatar {
         //   (손 아이템 피벗만 · renderer:setHiddenItemPivotsHideVanilla · 기본 꺼짐 = 원래 Figura)
         // ⚠ 기본으로 켜지 마라 — 피벗을 숨겨 바닐라 손 아이템을 쓰는 아바타가 있다(탤런트 customItem · 1.21.8 2026-12-03 실측)
         if (queue.isEmpty())
-            return luaRuntime != null && luaRuntime.renderer.hiddenItemPivotsHideVanilla && renderer.isPivotHidden(parent);
+            return renderer.isPivotCulled(parent) || (luaRuntime != null && luaRuntime.renderer.hiddenItemPivotsHideVanilla && renderer.isPivotHidden(parent));
 
         int i = 0;
         while (!queue.isEmpty() && i++ < 1000) { // limit of 1000 pivot part renders, just in case something goes infinitely somehow

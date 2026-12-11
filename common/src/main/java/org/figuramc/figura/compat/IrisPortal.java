@@ -14,6 +14,11 @@ public final class IrisPortal {
         return IRIS ? IrisCompat.endPortalId() : -1;
     }
 
+    /** 지금 Iris 그림자 패스를 그리는 중인가 — 자동 컬링은 주 패스 시야만 본다(그림자는 그대로 남긴다) */
+    public static boolean shadowPass() {
+        return IRIS && IrisCompat.isShadowPass();
+    }
+
     /** 정점에 실릴 블록 엔티티 ID 를 바꾸고 이전 값을 돌려준다 — portalId() 가 0 이상일 때만 부른다 */
     public static int swapBlockEntityId(int id) {
         return IrisCompat.swapBlockEntityId(id);

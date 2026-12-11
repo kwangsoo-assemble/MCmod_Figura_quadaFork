@@ -95,6 +95,7 @@ public abstract class LevelRendererMixin {
     private void onRender(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice terrainFog, boolean consistentDepthRequired, CallbackInfo ci) {
         RenderUtils.inLevelPass = true;
         org.figuramc.figura.utils.PerfProbe.frame();
+        RenderUtils.frameNo++;
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         AvatarManager.executeAll("worldRender", avatar -> avatar.render(partialTick));
     }

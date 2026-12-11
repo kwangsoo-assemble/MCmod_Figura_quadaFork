@@ -14,6 +14,7 @@ import org.figuramc.figura.math.matrix.FiguraMat3;
 import org.figuramc.figura.math.matrix.FiguraMat4;
 import org.figuramc.figura.math.vector.FiguraVec2;
 import org.figuramc.figura.math.vector.FiguraVec3;
+import org.figuramc.figura.math.vector.FiguraVec4;
 import org.figuramc.figura.model.rendering.FiguraRenderer;
 import org.figuramc.figura.model.rendering.ImmediateFiguraRenderer;
 import org.figuramc.figura.model.rendering.Vertex;
@@ -920,6 +921,233 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
         return list;
     }
 
+    // -- 파츠 상자 · 시야 판정 · 자동 컬링 (하네스 M79 구조개편 T4) -- //
+    // 상자는 «쉬는 자세» — 자기 정점 + 자식 상자(자식의 피벗 · 회전만 적용)의 합 · 파츠 좌표(px) · 처음 물을 때 한 번
+    // 판정은 그 상자를 BOUNDS_SCALE 로 키워 savedPartToWorldMat 으로 옮긴 축 정렬 상자로 한다(애니 · 스크립트 움직임 여유)
+    // ⚠ 숨긴 파츠는 행렬이 멈춘다 — 판정은 안 숨기는 부모 묶음에 부른다(setAutoCull 은 그 규칙을 안 외워도 되게)
+    public static final double BOUNDS_SCALE = 1.5;
+    public static final double VIEW_MARGIN = 0.5;      // 블록 — 바닐라 엔티티 컬링의 inflate(0.5) 와 같다
+    public static final double AUTO_CULL_MARGIN = 0.5;
+    public static final double OCCLUDE_MAX_DIST = 64;  // 블록 — 그보다 먼 상자는 레이를 쏘지 않는다
+    private double[] restBounds;   // minX minY minZ maxX maxY maxZ · null = 다시 구한다
+    private double[] customBounds; // part:setBounds
+    public boolean autoCull, culled;
+    private long occludedFrame = -1;
+    private boolean occludedCache;
+
+    /** 이 파츠와 위 파츠들의 상자를 버린다 — 정점 · 자식이 바뀔 수 있을 때 */
+    public void invalidateBounds() {
+        for (FiguraModelPart p = this; p != null; p = p.parent)
+            p.restBounds = null;
+    }
+
+    /** 파츠 좌표(px) 상자 · 정점이 하나도 없으면 null */
+    public double[] localBounds() {
+        if (customBounds != null)
+            return customBounds;
+        if (restBounds == null)
+            restBounds = computeRestBounds();
+        return restBounds[0] > restBounds[3] ? null : restBounds;
+    }
+
+    private double[] computeRestBounds() {
+        double[] b = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        if (vertices != null)
+            for (List<Vertex> list : vertices.values())
+                for (Vertex v : list)
+                    grow(b, v.x, v.y, v.z);
+        for (FiguraModelPart child : children) {
+            double[] cb = child.localBounds();
+            if (cb == null)
+                continue;
+            // 자식 좌표 → 이 파츠 좌표: 피벗 둘레 회전(블록벤치 쉬는 회전 · setRot) · 위치 · 크기 · 애니는 BOUNDS_SCALE 여유가 맡는다
+            FiguraVec3 piv = child.customization.getPivot();
+            FiguraVec3 rot = child.customization.getRot();
+            FiguraMat4 m = FiguraMat4.of();
+            m.translate(-piv.x, -piv.y, -piv.z);
+            m.rotateZYX(rot.x, rot.y, rot.z);
+            m.translate(piv.x, piv.y, piv.z);
+            for (int i = 0; i < 8; i++) {
+                FiguraVec3 p = m.apply(FiguraVec4.of(cb[(i & 1) == 0 ? 0 : 3], cb[(i & 2) == 0 ? 1 : 4], cb[(i & 4) == 0 ? 2 : 5], 1));
+                grow(b, p.x, p.y, p.z);
+            }
+        }
+        return b;
+    }
+
+    private static void grow(double[] b, double x, double y, double z) {
+        if (x < b[0]) b[0] = x;
+        if (y < b[1]) b[1] = y;
+        if (z < b[2]) b[2] = z;
+        if (x > b[3]) b[3] = x;
+        if (y > b[4]) b[4] = y;
+        if (z > b[5]) b[5] = z;
+    }
+
+    /** 월드 좌표 상자(블록) — localBounds 를 BOUNDS_SCALE 로 키워 마지막 월드 행렬로 옮긴 것 · 상자가 없으면 null */
+    public double[] worldBounds() {
+        double[] b = localBounds();
+        if (b == null)
+            return null;
+        double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
+        double hx = (b[3] - b[0]) / 2 * BOUNDS_SCALE, hy = (b[4] - b[1]) / 2 * BOUNDS_SCALE, hz = (b[5] - b[2]) / 2 * BOUNDS_SCALE;
+        // savedPartToWorldMat 은 «피벗 기준» 좌표를 받는다(ImmediateFiguraRenderer.partToWorldMatrices)
+        FiguraVec3 piv = customization.getPivot();
+        double[] w = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        for (int i = 0; i < 8; i++) {
+            FiguraVec3 p = savedPartToWorldMat.apply(FiguraVec4.of(
+                    cx + ((i & 1) == 0 ? -hx : hx) - piv.x,
+                    cy + ((i & 2) == 0 ? -hy : hy) - piv.y,
+                    cz + ((i & 4) == 0 ? -hz : hz) - piv.z, 1));
+            grow(w, p.x, p.y, p.z);
+        }
+        return w;
+    }
+
+    /** 월드 상자가 이 시야에 걸치나(여유 블록) · 상자가 없으면 true(모르면 그린다) */
+    public boolean boxInView(net.minecraft.client.renderer.culling.Frustum frustum, double margin) {
+        double[] w = worldBounds();
+        return w == null || frustum.isVisible(new net.minecraft.world.phys.AABB(
+                w[0] - margin, w[1] - margin, w[2] - margin, w[3] + margin, w[4] + margin, w[5] + margin));
+    }
+
+    private Varargs boundsToLua(double[] b) {
+        if (b == null || owner == null || owner.luaRuntime == null)
+            return LuaValue.NIL;
+        return LuaValue.varargsOf(
+                owner.luaRuntime.typeManager.javaToLua(FiguraVec3.of(b[0], b[1], b[2])).arg1(),
+                owner.luaRuntime.typeManager.javaToLua(FiguraVec3.of(b[3], b[4], b[5])).arg1());
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("model_part.get_bounds")
+    public Varargs getBounds() {
+        return boundsToLua(localBounds());
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload,
+                    @LuaMethodOverload(
+                            argumentTypes = {FiguraVec3.class, FiguraVec3.class},
+                            argumentNames = {"min", "max"}
+                    )
+            },
+            value = "model_part.set_bounds"
+    )
+    public FiguraModelPart setBounds(FiguraVec3 min, FiguraVec3 max) {
+        if (min == null || max == null) {
+            customBounds = null;
+        } else {
+            customBounds = new double[]{Math.min(min.x, max.x), Math.min(min.y, max.y), Math.min(min.z, max.z),
+                    Math.max(min.x, max.x), Math.max(min.y, max.y), Math.max(min.z, max.z)};
+        }
+        return this;
+    }
+
+    @LuaWhitelist
+    public FiguraModelPart bounds(FiguraVec3 min, FiguraVec3 max) {
+        return setBounds(min, max);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("model_part.get_world_bounds")
+    public Varargs getWorldBounds() {
+        return boundsToLua(worldBounds());
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload,
+                    @LuaMethodOverload(
+                            argumentTypes = Double.class,
+                            argumentNames = "margin"
+                    )
+            },
+            value = "model_part.is_in_view"
+    )
+    public boolean isInView(Double margin) {
+        return boxInView(net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().getCullFrustum(),
+                margin == null ? VIEW_MARGIN : margin);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("model_part.is_occluded")
+    public boolean isOccluded() {
+        long frame = org.figuramc.figura.utils.RenderUtils.frameNo;
+        if (occludedFrame != frame) {
+            occludedFrame = frame;
+            occludedCache = computeOccluded();
+        }
+        return occludedCache;
+    }
+
+    // 확실할 때만 true — ① Sodium 이 그 구역을 안 보이는 것으로 안다 ② 카메라에서 상자 중심 + 모서리 8점으로 쏜 레이 9개가
+    // 전부 «불투명 꽉 찬 블록» 에 막힌다(유리 · 반블록 · 잎은 막힘이 아니다) · 그 밖은 false(의심스러우면 그린다)
+    private boolean computeOccluded() {
+        double[] w = worldBounds();
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (w == null || mc.level == null)
+            return false;
+        if (org.figuramc.figura.compat.SodiumCompat.boxHidden(w[0], w[1], w[2], w[3], w[4], w[5]))
+            return true;
+        net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.mainCamera().position();
+        double cx = (w[0] + w[3]) / 2, cy = (w[1] + w[4]) / 2, cz = (w[2] + w[5]) / 2;
+        if (cam.distanceToSqr(cx, cy, cz) > OCCLUDE_MAX_DIST * OCCLUDE_MAX_DIST)
+            return false;
+        if (w[0] <= cam.x && cam.x <= w[3] && w[1] <= cam.y && cam.y <= w[4] && w[2] <= cam.z && cam.z <= w[5])
+            return false; // 카메라가 상자 안
+        if (!rayBlocked(mc.level, cam, new net.minecraft.world.phys.Vec3(cx, cy, cz)))
+            return false;
+        for (int i = 0; i < 8; i++) {
+            net.minecraft.world.phys.Vec3 p = new net.minecraft.world.phys.Vec3(w[(i & 1) == 0 ? 0 : 3], w[(i & 2) == 0 ? 1 : 4], w[(i & 4) == 0 ? 2 : 5]);
+            if (!rayBlocked(mc.level, cam, p))
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean rayBlocked(net.minecraft.world.level.Level level, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to) {
+        Boolean hit = net.minecraft.world.level.BlockGetter.traverseBlocks(from, to, level,
+                (lv, pos) -> lv.getBlockState(pos).isSolidRender() ? Boolean.TRUE : null,
+                lv -> Boolean.FALSE);
+        return hit != null && hit;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(
+                    argumentTypes = Boolean.class,
+                    argumentNames = "enabled"
+            ),
+            value = "model_part.set_auto_cull"
+    )
+    public FiguraModelPart setAutoCull(Boolean enabled) {
+        this.autoCull = enabled != null && enabled;
+        if (!this.autoCull)
+            this.culled = false;
+        return this;
+    }
+
+    @LuaWhitelist
+    public FiguraModelPart autoCull(Boolean enabled) {
+        return setAutoCull(enabled);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("model_part.get_auto_cull")
+    public boolean getAutoCull() {
+        return autoCull;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("model_part.is_culled")
+    public boolean isCulled() {
+        return culled;
+    }
+
     @LuaWhitelist
     @LuaMethodDoc("model_part.part_to_world_matrix")
     public FiguraMat4 partToWorldMatrix() {
@@ -1506,6 +1734,7 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
             value = "model_part.get_vertices"
     )
     public List<Vertex> getVertices(@LuaNotNil String textureID) {
+        invalidateBounds();
         int index = -1;
         for (int i = 0; i < textures.size(); i++) {
             if (textureID.equals(textures.get(i).name)) {
@@ -1519,6 +1748,7 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
     @LuaWhitelist
     @LuaMethodDoc("model_part.get_all_vertices")
     public Map<String, List<Vertex>> getAllVertices() {
+        invalidateBounds();
         Map<String, List<Vertex>> map = new HashMap<>();
         for (int i = 0; i < textures.size(); i++) {
             List<Vertex> list = vertices.get(i);
@@ -1540,9 +1770,11 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
             throw new LuaError("Fractal, cannot parent part to itself");
 
         if (parent != null) {
+            parent.invalidateBounds();
             parent.children.remove(this);
             parent.childCache.remove(this.name);
         }
+        part.invalidateBounds();
         part.children.add(this);
         if(part.childCache.get(this.name) == null)
             part.childCache.put(this.name, this);
@@ -1572,6 +1804,7 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
             parent = parent.parent;
         }
 
+        invalidateBounds();
         this.children.add(part);
         if(this.childCache.get(part.name) == null)
             this.childCache.put(part.name, part);
@@ -1593,6 +1826,7 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
     )
     public FiguraModelPart removeChild(@LuaNotNil FiguraModelPart part) {
         if (this.children.contains(part)) {
+            invalidateBounds();
             this.children.remove(part);
             this.childCache.remove(part.name);
             part.parent = null;

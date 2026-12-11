@@ -107,6 +107,7 @@ public abstract class FiguraRenderer {
     private static final java.util.EnumSet<ParentType> HIDE_CANCELS_VANILLA = java.util.EnumSet.of(ParentType.LeftItemPivot, ParentType.RightItemPivot);
     public final Map<FiguraModelPart, Long> hiddenPivotMasks = new java.util.IdentityHashMap<>(); // 파츠 → 그 파츠 · 자손의 위 피벗(비트) · 없으면 안 넣는다
     public long hiddenPivots; // 이번 패스에서 숨어 건너뛴 위 피벗(비트) — 패스마다 setupRenderer 가 지운다
+    public long culledPivots; // 이번 패스에서 자동 컬링으로 건너뛴 위 피벗(비트) — 스위치와 상관없이 바닐라 손 아이템을 끈다 (T4)
 
     public static long pivotBit(ParentType type) {
         return 1L << type.ordinal();
@@ -115,6 +116,10 @@ public abstract class FiguraRenderer {
     /** 이번 패스에서 그 피벗이 숨어 있었나 — 큐가 비었을 때 «없다» 와 «숨었다» 를 가른다 */
     public boolean isPivotHidden(ParentType type) {
         return (hiddenPivots & pivotBit(type)) != 0;
+    }
+
+    public boolean isPivotCulled(ParentType type) {
+        return (culledPivots & pivotBit(type)) != 0;
     }
 
     // 피벗 변환 + 그 피벗 파츠의 발광색(ARGB · 0 = 없음) — 피벗에 붙는 바닐라 갑옷 · 아이템이 같은 색으로 빛난다
@@ -375,7 +380,7 @@ public abstract class FiguraRenderer {
     // ⚠ 뿌리부터 걷는 패스에서만 지운다 — 망토 · 겉날개 · 머리 같은 나뉜 패스가 아이템 레이어보다 먼저 돌아 표시를 지운다(1.21.8 2026-12-03 실측)
     private void clearHiddenPivots() {
         if (currentFilterScheme != null && !currentFilterScheme.parentType.isSeparate)
-            this.hiddenPivots = 0L;
+            this.hiddenPivots = this.culledPivots = 0L;
     }
 
     public void setMatrices(PoseStack matrices) {
