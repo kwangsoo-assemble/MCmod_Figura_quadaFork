@@ -343,6 +343,39 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     - 26.3 의 `Avatar.tick` «fetch this avatar entity» · `FiguraLuaRuntime.getUser` · `EntityAPI.checkEntity` 도 main 과 같은 꼴 — 몸이 돌아와도 `ENTITY_INIT` 은 다시 안 돈다
     - 자세한 까닭 · 동작 · 시험은 main 의 이력 34 · README 27
 
+30. **26.4 가지 첫 판 — 26.3 가지를 26.4 로** (2026-12-10, 하네스 `projects/mc_repositories` M79 T3 · T4 · 0.1.6.13+26.4):
+    - 가지 `26.4` 는 `26.3` 끝에서 따고 NoFigura `26.3` 을 `ce0017d2` 까지 합쳤다(`79f26281` · 그쪽 Vulkan 렌더 이전 포함 · 작성자 표시는 되돌림)
+    - 26.4 API 로 옮김(`d80fe7cc` · `1750e242` · `b27e1636` · `6f0f953a` · `be3efc86`): 렌더 타입 `RenderSetup.builder(stage -> …)` · 파이프라인 매개변수 함수 ·
+      `FiguraTexture` 는 `TextureHandle` 직접 구현 + `ExternalTextureProvider` · 손 OIT 는 바닐라 `executeOit` 꼴 · GUI 는 `extractRenderState(graphics)` 한 인자 ·
+      열린 화면은 `minecraft.gui.screen()` · F3 항목은 레지스트리 · 탭 목록 머리 그림은 `extractContents`
+    - 버린 것: 엔티티 통계 자세한 글(26.4 에 없음 — `E: 개수`) · `UIHelper.renderWithoutScissors` 의 가위 끄기(26.4 에 API 없음) · NoFigura `orderEmissiveLast` · 패스 개편(26.4 OIT 하위 패스와 겹침)
+
+31. **main 렌더 없는 기능 다섯** (2026-12-10, 하네스 `projects/mc_repositories` M79 T7 · 0.1.6.14+26.4): main 커밋을 `cherry-pick -n` 으로 —
+    가벼운 디버그 라이브러리(main 이력 · README 21) · 열린 화면 제목(22) · `physics`(25) · CEM 이름 조건 · 이름마다 아바타(12) ·
+    26.4 맞춤은 `ResourceLocation` → `Identifier`(`FiguraIdentifier.of`) · `minecraft.gui.screen()` 뿐
+
+32. **글 폭 · 높이 · 1인칭 화면 위치 · 엔티티 발광에서 파츠 빼기** (2026-12-10, 하네스 `projects/mc_repositories` M79 T8 · 0.1.6.15+26.4):
+    - 글 폭 · 높이(20)는 그대로 · 1인칭 화면 위치(24)는 26.4 손 패스 투영이 `GameRenderer.hudProjection` 이라 같은 fov · 크기로 따로 만든 행렬로 잰다(`GameRendererAccessor`)
+    - `setGlow(false)`(23)는 1.21.8 의 바깥선 버퍼 감싸기를 옮기지 않고 26.x 발광(바깥선 단계에 다시 제출) 위에서 `ImmediateFiguraRenderer.glowColorOf` 가 0 을 준다 —
+      `false` 를 물려받은 자식도 같다 · 설계 하네스 `design/26.4_H_엔티티발광_파츠빼기/brief.md`
+
+33. **HUD 파츠 층 `part:setHudLevel(대상)` — 26.4 차례** (2026-12-11, 하네스 `projects/mc_repositories` M79 T9 I · 0.1.6.16+26.4 · 설계 `design/26.4_I_HUD파츠층/brief.md`):
+    - 방식은 1.21.8(28)과 같다 — 층마다 화면 크기 그림 속 그림을 그 묶음을 모은 직후에 넣는다(26.4 `GuiRenderState.findAppropriateNode` 겹침 규칙이 같다)
+    - 차례는 26.4 GUI 모으기 차례: 핫바 묶음 안 하트 → 경험치 → 핫바 → 아이템 이름 · F3 은 화면 · 토스트 뒤(`DEBUG`) · 자막은 맨 끝 · 층 이름은 main 과 같다 · z 창 ±10000
+    - 자리: `mixin/gui/HudHudLevelMixin`(`Hud.extractRenderState` · `extractHotbarAndDecorations` 호출 뒤) · `ScreenHudLevelMixin` · `ContainerScreenHudLevelMixin` ·
+      `ChatScreenHudLevelMixin` · `GuiHudLevelMixin`(저장 표시 앞 · 디버그 뒤 · 자막 뒤) · `GameRendererMixin`(`GuiRenderer.render()` 앞 `TOP` · 프레임 닫기) · 넣기는 `gui/FiguraHudLayers`
+
+34. **셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗 스위치** (2026-12-11, 하네스 `projects/mc_repositories` M79 T9 J · 0.1.6.16+26.4 · 설계 `design/26.4_J_셰이더켬엔드포탈/brief.md`):
+    - main 0.1.6.17 과 같은 방식 — Iris `1.12.4+mc26.4` 에 내부 멤버 다섯이 다 있다 · 블록 엔티티 ID 는 정점을 쓰는 순간 실린다(백엔드 무관)
+    - 26.4 는 그릴 때 정점을 써서 ID 를 켜는 자리가 `FiguraFeatureRenderer.drawBuffered` 다 · 바탕 파이프라인 `RenderPipelines.endPortal(EndPortalParameters(false, false))`
+
+35. **VanillaHUD 가 다시 그리는 요소 위에 HUD 파츠 층** (2026-12-11, 하네스 `projects/mc_repositories` M79 K · 0.1.6.17+26.4 · 설계 `design/26.4_K_VanillaHUD층/brief.md`):
+    - VanillaHUD(Polyfrost)는 가로챈 요소의 바닐라 그리기를 취소하고 기록만 한다 → OneConfig 가 `Hud.extractRenderState` 뒤 `OneConfig.submitHud` 에서 Compose 녹화를 한 번에 재생해 그린다
+      → 바닐라 자리에 넣은 층은 그 요소 밑에 깔렸다
+    - `mixin/compat/VanillaHudCaptureMixin`(`HudCapture.begin` HEAD · 요소 클래스 단순 이름 → 층)이 그 층을 미루고 `OneConfigSubmitHudMixin`(`submitHud` 모든 RETURN)이 넣는다 ·
+      둘 다 `@Pseudo` · `require = 0` · 못 걸리면 미룬 층은 `TOOLTIP` 자리부터 함께 들어간다(`FiguraHudLayers.upTo`)
+    - ⚠ 요소별 «그린 직후» 자리는 없다 — 미룬 층은 VanillaHUD 요소 전체 위이고, VanillaHUD 가 안 건드리는 채팅 글보다도 위다
+
 ## 1.21.8 API 어댑트 포인트 (이식/수정 시 주의)
 
 - NBT: 1.21.5+에서 getter가 Optional 반환 → `getXxxOr(key, default)` / `.get()` 패턴
@@ -388,5 +421,13 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
 - 바탕은 NoFigura(원격 `nofigura` · Stranik2504/NoFigura) `26.3` 가지 위에 이 포크의 변경을 얹은 것 · 렌더는 NoFigura 쪽이고 우리 렌더 기능 일부는 아직 안 옮겼다(README «26.3 가지»)
 - 빌드: **JDK 25**(`C:\Program Files\Java\jdk-25.0.4.1+1`) · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.11+26.3-fabric-mc.jar` · ⚠ 판 꼬리 해시는 **빌드 때 HEAD** 다 — 커밋한 뒤 빌드한다
 - 배포 `projects/mc_repositories/tools/deploy_263.py`(26.3 프로필 · 시험 서버 — 게임 · 서버가 켜져 있으면 안 쓴다) · 푸시 `repos.py publish core_263` · 릴리스 `repos.py release core_263`(태그 `v<버전>+26.3` · «Latest» 아님)
-- README 는 main 과 **같은 바이트**로 둔다(한글 원본의 «26.3 가지» 절) — main 에서 README 를 고치면 이 가지에도 복사한다
+- README 는 main · `26.3` · `26.4` 세 가지에 **같은 바이트**로 둔다(한글 원본의 «26.3 가지» · «26.4 가지» 절) — 한 가지에서 README 를 고치면 나머지 둘에도 복사한다
 - 26.x 렌더 규칙: OpenGL 직접 호출을 새로 쓰지 않는다 · 자체 기하는 렌더 타입별로 단계를 나눠 제출한다(OIT 를 켜면 반투명 단계가 하나로 묶인다 — `FiguraSubmitUtils`) · 새 렌더 파이프라인은 `IrisCompat` 에 연결한다 · OIT 없는 저장소(HUD · 1인칭 손)의 반투명 정렬은 준비 동안 `RenderUtils.preparingNonOitPass` · 손 회차는 OIT 를 켜면 `HandOitRenderer`(23) · Figura 자체 섞기 렌더 타입은 `setOitPipelines` 로 바닐라 OIT 짝을 붙인다(24 — 짝이 없으면 OIT 켬에서 solid 로 간다) · 빛만 더하는 덧칠(반짝임)은 `OIT_ADDITIVE` 짝 + 알파 단계 `min(0.99, a)`(25) · 바닐라 `submitModel` · `submitItem` 은 발광이면 **같은 호출 안에서** outline 제출을 하나 더 만든다 — 제출에 콜백을 옮기는 믹스인은 호출 RETURN 에서 비운다(첫 제출에서 비우면 바깥선 사본이 자세 없이 그려진다) · `LivingEntityRenderer.submit` 은 `setupAnim` 을 레이어 블록(`shouldRenderLayers && !layers.isEmpty()`) 안에서만 부른다 — 거기 거는 주입은 블록이 건너뛰어질 때의 대체 길이 있어야 하고(`figura$figuraRendered`) 레이어를 끌 땐 `RenderLayer.submit` 호출마다 · 바깥선 색은 제출마다 정점 색이다 — 색을 덮는 감싸기 소비자의 이어 쓰기 메서드는 자기 자신을 돌려준다 · 피벗 큐는 그 패스 바로 뒤에서 꺼낸다(27)
+
+## 26.4 가지 (시험 · 하네스 M79)
+
+- Minecraft 26.4 용 시험 가지 `26.4` 는 **별도 작업 폴더** `../figura_core_internal_26.4`(git worktree)에 있다 — `26.3` 가지를 올린 것 · main · 26.3 폴더와 따로 논다
+- 들어간 것: `26.3` 가지 전부 + main 0.1.6.18 까지 전부(위 이력 30 ~ 35 · README «26.4 가지») · 판 `0.1.6.17+26.4`
+- 빌드: **JDK 25** · `./gradlew :fabric:build` → `fabric/build/libs/figura-<판>+26.4-fabric-mc.jar` · ⚠ 판 꼬리 해시는 빌드 때 HEAD 다 — 커밋한 뒤 빌드한다
+- 배포 `projects/mc_repositories/tools/deploy_264.py`(26.4 프로필 · 시험 서버 · 하네스 링크 26.4 jar 도) · 푸시 `repos.py publish core_264` · 릴리스 `repos.py release core_264`(태그 `v<버전>+26.4` · «Latest» 아님 · 🎬 뒤)
+- 26.x 렌더 규칙은 위 «26.3 가지» 절과 같다 · 26.4 GUI 는 «모으기(`extract…`) → `GuiRenderer.render`» · 믹스인 자리는 하네스 scratchpad 점검기(`mixin_audit` · `mixin_at`)로 26.3 기준선과 견준다
