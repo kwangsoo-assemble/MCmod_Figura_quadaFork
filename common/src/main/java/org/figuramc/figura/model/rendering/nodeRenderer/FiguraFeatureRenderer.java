@@ -41,8 +41,18 @@ public class FiguraFeatureRenderer extends RenderTypeFeatureRenderer<FiguraSubmi
         for (Map.Entry<RenderType, List<Consumer<VertexConsumer>>> entry : buffers.entrySet()) {
             VertexConsumer vc = this.getVertexBuilder(entry.getKey());
 
-            for (Consumer<VertexConsumer> action : entry.getValue())
-                action.accept(vc);
+            // ⚠ 셰이더 켬 엔드 포탈 — 블록 ID 는 정점을 쓰는 동안만 켠다(켜 둔 채 두면 뒤 파츠 · 엔티티도 포탈로 칠해진다)
+            //   26.4 Figura 는 정점을 그릴 때 쓴다 · Iris 가 바닐라 제출마다 ID 를 기록 · 복원하는 장치는 Figura 제출엔 안 걸린다
+            int portalId = org.figuramc.figura.model.rendering.texture.FiguraRenderTypes.isIrisPortal(entry.getKey())
+                    ? org.figuramc.figura.compat.IrisPortal.portalId() : -1;
+            int prevBlockEntity = portalId >= 0 ? org.figuramc.figura.compat.IrisPortal.swapBlockEntityId(portalId) : 0;
+            try {
+                for (Consumer<VertexConsumer> action : entry.getValue())
+                    action.accept(vc);
+            } finally {
+                if (portalId >= 0)
+                    org.figuramc.figura.compat.IrisPortal.swapBlockEntityId(prevBlockEntity);
+            }
         }
     }
 }

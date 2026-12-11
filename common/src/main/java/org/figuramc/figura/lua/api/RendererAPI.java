@@ -739,6 +739,34 @@ public class RendererAPI {
         return rootRotation != null ? rootRotation : true;
     }
 
+    // 숨은 손 아이템 피벗 — 켜면 «숨어서 비었다» 도 «그렸다» 로 쳐 바닐라 손 아이템을 끈다(기본 꺼짐 = 원래 Figura)
+    public boolean hiddenItemPivotsHideVanilla;
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(
+                    argumentTypes = Boolean.class,
+                    argumentNames = "bool"
+            ),
+            aliases = "hiddenItemPivotsHideVanilla",
+            value = "renderer.set_hidden_item_pivots_hide_vanilla"
+    )
+    public RendererAPI setHiddenItemPivotsHideVanilla(Boolean bool) {
+        this.hiddenItemPivotsHideVanilla = bool != null && bool;
+        return this;
+    }
+
+    @LuaWhitelist
+    public RendererAPI hiddenItemPivotsHideVanilla(Boolean bool) {
+        return setHiddenItemPivotsHideVanilla(bool);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("renderer.get_hidden_item_pivots_hide_vanilla")
+    public boolean getHiddenItemPivotsHideVanilla() {
+        return hiddenItemPivotsHideVanilla;
+    }
+
     @LuaWhitelist
     public Object __index(String arg) {
         if (arg == null) return null;

@@ -43,8 +43,9 @@ public enum FiguraRenderTypes {
     EMISSIVE_SOLID(resourceLocation -> RenderTypes.beaconBeam(resourceLocation, false)),
     EYES(RenderTypes::eyes),
 
-    END_PORTAL(t -> RenderTypes.endPortal(), false),
-    END_GATEWAY(t -> RenderTypes.endGateway(), false),
+    // ★ 셰이더 켬이면 진짜 엔드 포탈 블록처럼 그린다(Iris 흉내 — compat/IrisCompat 설명) · 못 쓰면 바닐라 그대로
+    END_PORTAL(t -> org.figuramc.figura.compat.IrisPortal.portalId() >= 0 ? FiguraRenderType.IRIS_PORTAL : RenderTypes.endPortal(), false),
+    END_GATEWAY(t -> org.figuramc.figura.compat.IrisPortal.portalId() >= 0 ? FiguraRenderType.IRIS_PORTAL : RenderTypes.endGateway(), false),
     TEXTURED_PORTAL(FiguraRenderType.TEXTURED_PORTAL),
 
     GLINT(t -> FiguraRenderType.SHIELD_GLINT, false, false),
@@ -85,7 +86,24 @@ public enum FiguraRenderTypes {
         return id == null || func == null ? null : func.apply(id);
     }
 
+    /** 셰이더 켬 엔드 포탈 렌더 타입인가 — 그 정점을 쓰는 동안 엔드 포탈 블록 ID 를 켠다(FiguraFeatureRenderer) */
+    public static boolean isIrisPortal(RenderType renderType) {
+        return renderType == FiguraRenderType.IRIS_PORTAL;
+    }
+
     private static class FiguraRenderType {
+        // 셰이더 켬 엔드 포탈 — 바닐라 entity_solid 와 같은 꼴(Iris 도 진짜 엔드 포탈을 이것으로 다시 그린다) · 파이프라인만 FIGURA_PORTAL(Iris 에서 엔드 포탈 짝)
+        public static final RenderType IRIS_PORTAL = RenderType.create(
+                "figura_iris_portal",
+                RenderSetup.nonOitBuilder(FiguraRenderPipelines.FIGURA_PORTAL)
+                        .withTexture("Sampler0", net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer.END_PORTAL_LOCATION)
+                        .useLightmap()
+                        .useOverlay()
+                        .affectsCrumbling()
+                        .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                        .createRenderSetup()
+        );
+
         private static final BiFunction<Identifier, Boolean, RenderType> CUTOUT_EMISSIVE_SOLID = Util.memoize(
                 (texture, affectsOutline) ->
                         RenderType.create("figura_cutout_emissive_solid",
@@ -177,7 +195,9 @@ public enum FiguraRenderTypes {
     }
 
     public static class FiguraRenderPipelines {
-        public static final RenderPipeline FIGURA_SOLID = buildFiguraSolid();
+        public static final RenderPipeline FIGURA_SOLID = copyEntitySolid("pipeline/solid");
+        // 바닐라 entity solid 사본 — 이름이 달라야 Iris 가 엔드 포탈 짝으로 따로 잇는다(IrisCompat)
+        public static final RenderPipeline FIGURA_PORTAL = copyEntitySolid("pipeline/portal");
 
         // SOLID 렌더 타입 — 바닐라 debug 채우기(position_color · 반투명 섞기 · 사각형)에 깊이 쓰기를 켜고 컬링을 끈다(1.21.8 SOLID 와 같은 꼴).
         // 26.4 에는 DEBUG_FILLED_SNIPPET 이 없어 바닐라 debugPrimitive 와 같은 조각을 직접 쌓는다.
@@ -227,11 +247,11 @@ public enum FiguraRenderTypes {
             return builder.withLocation(FiguraIdentifier.of("pipeline/oit_" + stage.name().toLowerCase(java.util.Locale.ROOT) + "_glint")).build();
         }
 
-        private static RenderPipeline buildFiguraSolid() {
+        private static RenderPipeline copyEntitySolid(String path) {
             RenderPipeline base = RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.SOLID, null));
 
             RenderPipeline.Builder builder = RenderPipeline.builder()
-                    .withLocation(FiguraIdentifier.of("pipeline/solid"))
+                    .withLocation(FiguraIdentifier.of(path))
                     .withPolygonMode(base.getPolygonMode())
                     .withCull(base.isCull())
                     .withPushConstantSize(base.pushConstantSize())

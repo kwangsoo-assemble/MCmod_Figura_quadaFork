@@ -159,6 +159,13 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         int prev = avatar.complexity.remaining;
         int[] remainingComplexity = new int[] {prev};
 
+        // 뿌리가 숨으면 renderPart 에 안 들어간다 — 숨은 손 아이템 피벗 표시를 여기서 남긴다
+        if (!root.customization.visible && !currentFilterScheme.parentType.isSeparate) {
+            Long pivots = hiddenPivotMasks.get(root);
+            if (pivots != null)
+                hiddenPivots |= pivots;
+        }
+
         // render all model parts
         if (root.customization.visible) {
             if (currentFilterScheme.parentType.isSeparate) {
@@ -263,6 +270,12 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         if (thisPassedPredicate == null || (!custom.visible)) {
             if (part.parentType.isRenderLayer && currentFilterScheme == PartFilterScheme.MODEL)
                 part.savedCustomization = customizationStack.peek();
+            // 숨어서 건너뛰는 손 아이템 피벗을 남긴다 — 큐가 비어도 바닐라 손 아이템을 안 그리게(Avatar.pivotPartRender)
+            if (thisPassedPredicate != null && !currentFilterScheme.parentType.isSeparate) {
+                Long pivots = hiddenPivotMasks.get(part);
+                if (pivots != null)
+                    hiddenPivots |= pivots;
+            }
             FiguraMod.popProfiler(2);
             return true;
         }
