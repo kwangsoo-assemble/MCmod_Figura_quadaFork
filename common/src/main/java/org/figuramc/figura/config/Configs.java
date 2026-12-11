@@ -142,7 +142,8 @@ public class Configs {
             ALLOW_FP_HANDS = new ConfigType.BoolConfig("allow_fp_hands", RENDERING, false),
             FIRST_PERSON_MATRICES = new ConfigType.BoolConfig("first_person_matrices", RENDERING, true),
             INVENTORY_SCISSOR = new ConfigType.BoolConfig("inventory_scissor", RENDERING, true),
-            RENDER_STATS = new ConfigType.BoolConfig("render_stats", RENDERING, true, false);
+            RENDER_STATS = new ConfigType.BoolConfig("render_stats", RENDERING, true, false),
+            AVATAR_CULLING = new ConfigType.BoolConfig("avatar_culling", RENDERING, true);
 
     // -- ACTION WHEEL -- // 
 

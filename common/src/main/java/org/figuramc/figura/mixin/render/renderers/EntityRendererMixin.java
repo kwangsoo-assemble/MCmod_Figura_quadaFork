@@ -23,6 +23,10 @@ import org.figuramc.figura.ducks.EntityRendererAccessor;
 import org.figuramc.figura.ducks.FiguraEntityRenderStateExtension;
 import org.figuramc.figura.lua.api.nameplate.EntityNameplateCustomization;
 import org.figuramc.figura.permissions.Permissions;
+import org.figuramc.figura.lua.api.RendererAPI;
+import org.figuramc.figura.utils.PerfProbe;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.figuramc.figura.utils.NameplateUtils;
 import org.figuramc.figura.utils.TextUtils;
 import org.spongepowered.asm.mixin.Final;
@@ -60,11 +64,27 @@ public abstract class EntityRendererMixin<T extends Entity, S extends EntityRend
         return hasScore;
     }
 
+    // 아바타 컬링 (하네스 M79 구조개편 T3) — 옛 «화면 밖 렌더» 는 MAX 에서 거리 · 시야 · Sodium 가림을 모두 건너뛰어
+    // 등 뒤 · 벽 뒤 아바타도 다 그렸다. 이제 모델 반경 구가 시야(culler)에 걸칠 때만 그린다.
+    // · culler 는 넘겨받은 것 — Iris 그림자 패스는 그림자 시야를 넘기므로 화면 밖 아바타의 그림자는 남는다
+    // · 거리 · Sodium 가림은 여전히 건너뛴다(촬영에서 먼 아바타가 사라지면 안 된다 · 가림은 스크립트가 고른다)
+    // · WORLD 파츠 아바타 · 설정 끔 · renderer:setCullRadius(false) 는 예전처럼 늘 그린다
     @Inject(at = @At("HEAD"), method = "shouldRender", cancellable = true)
     private void shouldRender(T entity, Frustum culler, double camX, double camY, double camZ, float partialTicks, CallbackInfoReturnable<Boolean> cir) {
         Avatar avatar = AvatarManager.getAvatar(entity);
-        if (avatar != null && avatar.permissions.get(Permissions.OFFSCREEN_RENDERING) == 1)
+        if (avatar == null || avatar.renderer == null)
+            return;
+        RendererAPI api = avatar.luaRuntime == null ? null : avatar.luaRuntime.renderer;
+        if (!Configs.AVATAR_CULLING.value || avatar.renderer.hasWorldParts() || (api != null && api.cullOff)) {
             cir.setReturnValue(true);
+            return;
+        }
+        double r = api != null && api.cullRadius != null ? api.cullRadius : avatar.renderer.cullRadius();
+        Vec3 pos = entity.getPosition(partialTicks);
+        boolean visible = culler.isVisible(new AABB(pos.x - r, pos.y - r, pos.z - r, pos.x + r, pos.y + r, pos.z + r));
+        if (!visible)
+            PerfProbe.count(avatar, PerfProbe.Count.CULLED_FRAMES, 1);
+        cir.setReturnValue(visible);
     }
 
     @Inject(at = @At("HEAD"), method = "extractRenderState")

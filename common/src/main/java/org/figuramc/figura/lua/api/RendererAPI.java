@@ -65,8 +65,11 @@ public class RendererAPI {
     public Boolean upsideDown;
     public Boolean rootRotation;
 
+    private final Avatar cullAvatar;
+
     public RendererAPI(Avatar owner) {
         this.owner = owner.owner;
+        this.cullAvatar = owner;
     }
 
     private static boolean checkCameraOwner(UUID entity) {
@@ -765,6 +768,47 @@ public class RendererAPI {
     @LuaMethodDoc("renderer.get_hidden_item_pivots_hide_vanilla")
     public boolean getHiddenItemPivotsHideVanilla() {
         return hiddenItemPivotsHideVanilla;
+    }
+
+    // 아바타 컬링 반경(블록) — null = 자동(모델 반경 × 2 · 최소 2) · cullOff = 컬링 안 함(늘 그림) (하네스 M79 구조개편 T3)
+    public Double cullRadius;
+    public boolean cullOff;
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload,
+                    @LuaMethodOverload(
+                            argumentTypes = Double.class,
+                            argumentNames = "radius"
+                    ),
+                    @LuaMethodOverload(
+                            argumentTypes = Boolean.class,
+                            argumentNames = "enabled"
+                    )
+            },
+            aliases = "cullRadius",
+            value = "renderer.set_cull_radius"
+    )
+    public RendererAPI setCullRadius(Object radius) {
+        this.cullOff = Boolean.FALSE.equals(radius);
+        this.cullRadius = radius instanceof Number n && n.doubleValue() > 0 ? n.doubleValue() : null;
+        return this;
+    }
+
+    @LuaWhitelist
+    public RendererAPI cullRadius(Object radius) {
+        return setCullRadius(radius);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("renderer.get_cull_radius")
+    public Object getCullRadius() {
+        if (cullOff)
+            return false;
+        if (cullRadius != null)
+            return cullRadius;
+        return cullAvatar.renderer == null ? org.figuramc.figura.model.rendering.FiguraRenderer.CULL_MIN_RADIUS : cullAvatar.renderer.cullRadius();
     }
 
     @LuaWhitelist

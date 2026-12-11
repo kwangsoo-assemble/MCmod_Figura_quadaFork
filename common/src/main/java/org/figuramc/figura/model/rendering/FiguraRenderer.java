@@ -229,7 +229,38 @@ public abstract class FiguraRenderer {
             clean();
     }
 
+    // -- 아바타 컬링 (하네스 M79 구조개편 T3) -- //
+    // 반경 = 모델 원점(발밑)에서 가장 먼 정점까지 · 쉬는 자세 · 처음 물을 때 한 번(구조가 바뀌면 다시)
+    // 회전 · 애니 · 스크립트 크기는 따지지 않는다 — 그 몫은 CULL_AUTO_SCALE 여유와 renderer:setCullRadius 가 맡는다
+    public static final double CULL_AUTO_SCALE = 2.0;
+    public static final double CULL_MIN_RADIUS = 2.0; // 블록 — 바닐라가 히트박스 없는 엔티티에 쓰는 값과 같다
+    private double modelRadius = -1;
+
+    public double cullRadius() {
+        if (modelRadius < 0)
+            modelRadius = root == null ? 0 : farthestVertex(root) / 16.0;
+        return Math.max(CULL_MIN_RADIUS, modelRadius * CULL_AUTO_SCALE);
+    }
+
+    private static double farthestVertex(FiguraModelPart part) {
+        double max = 0;
+        if (part.vertices != null)
+            for (List<Vertex> list : part.vertices.values())
+                for (Vertex v : list)
+                    max = Math.max(max, Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
+        for (FiguraModelPart child : part.children)
+            max = Math.max(max, farthestVertex(child));
+        return max;
+    }
+
+    /** WORLD 파츠는 엔티티 자리와 상관없이 월드에 박힌다 — 엔티티를 컬링하면 같이 사라지므로 그런 아바타는 컬링하지 않는다 */
+    public boolean hasWorldParts() {
+        List<FiguraModelPart> list = separatedParts.get(ParentType.World);
+        return list != null && !list.isEmpty();
+    }
+
     public void sortParts() {
+        modelRadius = -1;
         separatedParts.clear();
         hiddenPivotMasks.clear();
         if (root != null)
