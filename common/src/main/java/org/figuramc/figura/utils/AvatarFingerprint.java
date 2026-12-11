@@ -17,11 +17,12 @@ import java.util.Set;
 
 /**
  * 아바타 «내용 지문» — 같은 파일 내용이면 누가 · 어디서 재든 같은 값이 나온다 (avatar:getContentHash · getContentSize).
- * <p>{@code avatar:getSize()} 는 NBT 를 통째로 gzip 한 크기라 올린 사람의 판({@code ver}) · 폴더 이름({@code name}) · 키 순서에 따라
+ * <p>{@code avatar:getSize()} 는 NBT 를 통째로 gzip 한 크기라 올린 사람({@code uuid} — LocalAvatarLoader 가 넣는다) · 판({@code ver}) ·
+ * 폴더 이름({@code name}) · 키 순서에 따라
  * 같은 아바타도 사람마다 달라진다. 무결성 검사에 쓰려고 그 셋을 걷어 낸 값을 따로 낸다.
  * <p>규칙 — 서버(FSB 플러그인 등)가 같은 값을 내려면 이대로 따라 한다:
  * <ul>
- *   <li>최상위 {@code metadata} 묶음에서 {@code name} · {@code ver} · {@code authors} · {@code id} 를 뺀다</li>
+ *   <li>최상위 {@code metadata} 묶음에서 {@code name} · {@code ver} · {@code authors} · {@code id} · {@code uuid} 를 뺀다</li>
  *   <li>묶음 = [10][키 수 int]([키 writeUTF][값])… · 키는 {@code String.compareTo} 순</li>
  *   <li>목록 = [9][길이 int]([값])… · 순서 그대로</li>
  *   <li>그 밖 = [태그 id 1바이트][{@code Tag.write} 바이트]</li>
@@ -31,7 +32,7 @@ import java.util.Set;
 public final class AvatarFingerprint {
 
     /** 최상위 metadata 에서 빼는 키 — 같은 아바타라도 올린 사람 · 폴더 · 판에 따라 달라지는 값 */
-    public static final Set<String> META_EXCLUDED = Set.of("name", "ver", "authors", "id");
+    public static final Set<String> META_EXCLUDED = Set.of("name", "ver", "authors", "id", "uuid");
 
     public final String hash;
     public final int size;
