@@ -424,7 +424,7 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
 - 아바타 Lua docs(VSC 자동완성): 아바타 레포 `RaD_FiguraAvatars/.vscode/docs/`
   (server_packets/FSB 추가분 포함, 0.1.6 기준 전수 감사 완료)
 
-## 26.3 가지 (시험 · 하네스 M43)
+## 26.3 가지 (하네스 M43 · 2026-12-11 지원 끝 — 가지 · 원격 가지 · 작업 폴더를 지웠다 · 26.4 가 이어받았다 · 아래는 이력)
 
 - Minecraft 26.3 용 시험 가지 `26.3` 은 **별도 작업 폴더** `../figura_core_internal_26.3`(git worktree)에 있다 — main(1.21.8) 폴더 · 배포 · 촬영과 따로 논다
 - 바탕은 NoFigura(원격 `nofigura` · Stranik2504/NoFigura) `26.3` 가지 위에 이 포크의 변경을 얹은 것 · 렌더는 NoFigura 쪽이고 우리 렌더 기능 일부는 아직 안 옮겼다(README «26.3 가지»)
