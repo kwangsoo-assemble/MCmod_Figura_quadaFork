@@ -1230,9 +1230,11 @@ public class Avatar {
     }
 
     private int getVersionStatus() {
-        if (version == null || (NetworkStuff.latestVersion != null && version.compareTo(NetworkStuff.latestVersion) > 0))
+        // avatar.json 에 판이 없으면 올린 쪽 포크 판(0.1.6.21 꼴)이 찍힌다 — 넷째 자리를 떼고 견준다(COMPARE_VERSION 과 같은 기준)
+        Version v = version == null ? null : FiguraMod.stripForkNumber(version);
+        if (v == null || (NetworkStuff.latestVersion != null && v.compareTo(NetworkStuff.latestVersion) > 0))
             return 0;
-        return version.compareTo(FiguraMod.COMPARE_VERSION);
+        return v.compareTo(FiguraMod.COMPARE_VERSION);
     }
 
     // -- loading -- // 
