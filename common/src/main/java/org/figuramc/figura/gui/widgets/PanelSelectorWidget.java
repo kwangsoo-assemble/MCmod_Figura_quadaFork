@@ -29,7 +29,6 @@ public class PanelSelectorWidget extends AbstractContainerElement {
                 add(s -> Pair.of(new BrowserScreen(s), PanelIcon.BROWSER));
                 add(s -> Pair.of(new WardrobeScreen(s), PanelIcon.WARDROBE));
                 add(s -> Pair.of(new ConfigScreen(s), PanelIcon.SETTINGS));
-                add(s -> Pair.of(new HelpScreen(s), PanelIcon.HELP));
     }};
 
     // TODO - remove this when we actually implement those panels

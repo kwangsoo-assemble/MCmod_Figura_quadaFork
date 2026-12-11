@@ -37,10 +37,8 @@ public class UserData {
         clear();
         for (Pair<String, Pair<String, UUID>> avatar : avatars) {
             String hash = avatar.getFirst();
-            if (!CacheAvatarLoader.checkAndLoad(source, hash, this)) {
-                Pair<String, UUID> pair = avatar.getSecond();
-                NetworkStuff.getAvatar(this, source, pair.getSecond(), pair.getFirst(), hash);
-            }
+            if (!CacheAvatarLoader.checkAndLoad(source, hash, this))
+                NetworkStuff.getAvatar(this, hash);
         }
     }
 

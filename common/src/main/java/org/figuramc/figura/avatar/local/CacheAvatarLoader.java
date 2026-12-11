@@ -46,11 +46,9 @@ public class CacheAvatarLoader {
     }
 
     /**
-     * 캐시 파일명. 경로로 쓸 수 없거나 남의 네임스페이스를 사칭하는 이름이면 {@code null}.
+     * 캐시 파일명. 경로로 쓸 수 없는 이름이면 {@code null}.
      *
      * <p>⚠ {@code null} 은 "아바타를 거부한다" 가 아니라 <b>"캐시를 쓰지 않는다"</b> 는 뜻이다.
-     * 공식 백엔드가 어떤 형식의 해시를 주는지 확정할 수 없으므로, 형식을 엄격히 강제하면
-     * 공식 전용 사용자의 캐시가 영구히 죽는다. 여기서는 경로 탈출과 사칭만 막고
      * 판정에 걸리면 그냥 캐시를 건너뛴다 — 다운로드는 그대로 진행되어 아바타는 정상으로 뜬다.
      */
     private static String cacheFileName(AvatarSource source, String hash) {
@@ -61,9 +59,6 @@ public class CacheAvatarLoader {
                       || (c >= 'A' && c <= 'Z') || c == '-' || c == '_';
             if (!ok) return null;                // '.' 도 불허 → ".." 와 확장자 조작을 원천 차단
         }
-        // 공식 해시가 FSB 네임스페이스를 사칭할 수 없게 한다 (반대 방향은 접두어가 이미 막는다)
-        if (source == AvatarSource.OFFICIAL && hash.startsWith(AvatarSource.FSB.cachePrefix()))
-            return null;
         return source.cachePrefix() + hash + ".nbt";
     }
 

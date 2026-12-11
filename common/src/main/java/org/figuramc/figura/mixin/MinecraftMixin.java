@@ -5,7 +5,6 @@ import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +12,6 @@ import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
 import org.figuramc.figura.backend2.FSB;
-import org.figuramc.figura.backend2.NetworkStuff;
 import org.figuramc.figura.config.Configs;
 import org.figuramc.figura.gui.ActionWheel;
 import org.figuramc.figura.gui.FiguraToast;
@@ -138,18 +136,12 @@ public abstract class MinecraftMixin {
         AvatarManager.resetPinsAndLock(); // 월드(리플레이 포함)를 나가면 nonhost_load pin · netlock 이 풀린다
         AvatarManager.clearAllAvatars();
         FiguraLuaPrinter.clearPrintQueue();
-        NetworkStuff.unsubscribeAll();
         org.figuramc.figura.serverdata.ServerDataStore.clear(); // server_data — 월드(리플레이 포함)를 나가면 비운다
     }
 
     @Inject(at = @At("HEAD"), method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V")
     private void onDisconnect(Screen screen, boolean keepResourcePacks, CallbackInfo ci) {
         FSB.instance().onDisconnect();
-    }
-
-    @Inject(at = @At("RETURN"), method = "setLevel")
-    private void setLevel(ClientLevel world, CallbackInfo ci) {
-        NetworkStuff.auth();
     }
 
     @Inject(at = @At("HEAD"), method = "runTick")

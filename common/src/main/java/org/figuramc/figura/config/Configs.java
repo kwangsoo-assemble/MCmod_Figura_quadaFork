@@ -1,21 +1,18 @@
 package org.figuramc.figura.config;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.AvatarManager;
 import org.figuramc.figura.avatar.local.CacheAvatarLoader;
 import org.figuramc.figura.backend2.FSB;
 import org.figuramc.figura.avatar.local.LocalAvatarFetcher;
-import org.figuramc.figura.backend2.NetworkStuff;
 import org.figuramc.figura.entries.EntryPointManager;
 import org.figuramc.figura.gui.FiguraToast;
 import org.figuramc.figura.gui.screens.ConfigScreen;
 import org.figuramc.figura.lua.FiguraLuaPrinter;
 import org.figuramc.figura.lua.api.ConfigAPI;
 import org.figuramc.figura.permissions.Permissions;
-import org.figuramc.figura.resources.FiguraRuntimeResources;
 import org.figuramc.figura.utils.ColorUtils;
 import org.figuramc.figura.utils.FiguraText;
 
@@ -210,13 +207,6 @@ public class Configs {
             WARDROBE_BUTTON = new ConfigType.KeybindConfig("wardrobe_button", MISC, "key.keyboard.unknown");
     public static final ConfigType.EnumConfig
             BUTTON_LOCATION = new ConfigType.EnumConfig("button_location", MISC, 0, 5),
-            UPDATE_CHANNEL = new ConfigType.EnumConfig("update_channel", MISC, 1, 3) {
-                @Override
-                public void onChange() {
-                    super.onChange();
-                    NetworkStuff.checkVersion();
-                }
-            },
             EMOJIS = new ConfigType.EnumConfig("emojis", MISC, 1, 3);
     public static final ConfigType.BoolConfig
             EASTER_EGGS = new ConfigType.BoolConfig("easter_eggs", MISC, true);
@@ -225,11 +215,8 @@ public class Configs {
     // -- DEV -- //
     public static final ConfigType.BoolConfig
             DEBUG_MODE = new ConfigType.BoolConfig("debug_mode", DEV, false, false);
-    public static final ConfigType.BoolConfig
-            LOCAL_ASSETS = new ConfigType.BoolConfig("local_assets", DEV, false, false);
 
     public static final ConfigType.BoolConfig
-            CONNECTION_TOASTS = new ConfigType.BoolConfig("connection_toasts", DEV, true),
             LOG_OTHERS = new ConfigType.BoolConfig("log_others", DEV, false);
     public static final ConfigType.EnumConfig
             LOG_PINGS = new ConfigType.EnumConfig("log_pings", DEV, 0, 3);
@@ -258,27 +245,14 @@ public class Configs {
             LocalAvatarFetcher.reinit();
         }
     };
-    public static final ConfigType.IPConfig
-            SERVER_IP = new ConfigType.IPConfig("server_ip", DEV, "figura.moonlight-devs.org") {
-        @Override
-        public void onChange() {
-            super.onChange();
-            NetworkStuff.reAuth();
-        }
-    };
     @SuppressWarnings("unused")
     public static final ConfigType.ButtonConfig
             CLEAR_CACHE = new ConfigType.ButtonConfig("clear_cache", DEV, () -> {
         CacheAvatarLoader.clearCache();
         LocalAvatarFetcher.clearCache();
         ConfigScreen.clearCache();
-        FiguraRuntimeResources.clearCache();
         FiguraToast.sendToast(FiguraText.of("toast.cache_clear"));
     }),
-            REDOWNLOAD_ASSETS = new ConfigType.ButtonConfig("redownload_assets", DEV, () -> {
-                FiguraRuntimeResources.init();
-                Minecraft.getInstance().reloadResourcePacks();
-            }),
             CLEAR_AVATAR_DATA = new ConfigType.ButtonConfig("clear_avatar_data", DEV, () -> {
                 ConfigAPI.clearAllData();
                 FiguraToast.sendToast(FiguraText.of("toast.avatar_data_clear"));

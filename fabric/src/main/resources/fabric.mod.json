@@ -47,7 +47,6 @@
     "figurav5addon": "*"
   },
   "custom": {
-    "assets_version": "${assets_version}",
     "modmenu": {
       "links": {
         "Discord": "https://discord.figuramc.org/",

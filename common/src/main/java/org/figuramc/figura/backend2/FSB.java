@@ -493,7 +493,7 @@ public abstract class FSB {
 
         @Override
         public void userdataNotFound() {
-            NetworkStuff.getUserFromBackend(user);
+            FiguraMod.debug("FSB has no userdata for " + user.id);
         }
     }
 }

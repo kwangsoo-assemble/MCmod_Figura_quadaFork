@@ -5,7 +5,6 @@ import com.mojang.brigadier.context.CommandContext;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
-import org.figuramc.figura.backend2.BackendCommands;
 import org.figuramc.figura.lua.FiguraLuaRuntime;
 import org.figuramc.figura.lua.docs.FiguraDocsManager;
 import org.figuramc.figura.model.rendering.FiguraRenderer;
@@ -52,13 +51,7 @@ public class FiguraCommands {
         // export
         root.then(ExportCommand.getCommand());
 
-        // badge
-        root.then(BadgeCommand.getCommand());
-
         if (FiguraMod.debugModeEnabled()) {
-            // backend debug
-            root.then(BackendCommands.getCommand());
-
             // set avatar command
             root.then(AvatarManager.getCommand());
         }

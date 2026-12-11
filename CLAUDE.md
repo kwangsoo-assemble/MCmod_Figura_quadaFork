@@ -269,6 +269,7 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     - 옷장 업로드 · 삭제 — 버튼을 누르면 늘 메뉴가 뜨고 두 갈래(기본 클라우드 · FSB)뿐. FSB 연결이면 기본이, 아니면(싱글 · 리플레이 · FSB 없는 서버) FSB 가 회색
       (`WardrobeScreen.refreshDestinations` · 안내 문구 `gui.wardrobe.main_cloud_off` · `server_cloud_off`). «둘 다» 항목은 뺐다 —
       `Destination.BOTH` 는 SillyPlugin `/figura upload both` 가 써서 남긴다
+      ⚠ 26.4 가지는 기본 클라우드를 통째로 지웠다(아래 «26.4 가지» · `0.1.6.25`) — 메뉴 · `Destination` 이 없고 버튼이 바로 FSB 로 올린다
     - `ContextMenu.addAction` 이 만든 버튼을 돌려준다(항목 하나만 회색 · 안내 문구)
     - ✅ 인게임 확인(🙋 «서버 접속시, 싱글접속시 각각 버튼 비활성화 잘 되네» · 누를 수 있는 항목 초록 글자) · 릴리스 `v0.1.6.4`
 
@@ -415,7 +416,7 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
 - 아바타 Lua docs(VSC 자동완성): 아바타 레포 `RaD_FiguraAvatars/.vscode/docs/`
   (server_packets/FSB 추가분 포함, 0.1.6 기준 전수 감사 완료)
 
-## 26.3 가지 (시험 · 하네스 M43)
+## 26.3 가지 (하네스 M43 · 2026-12-11 지원 끝 — 가지를 지웠고 26.4 가 이어받았다 · 아래 렌더 규칙은 26.4 도 따른다)
 
 - Minecraft 26.3 용 시험 가지 `26.3` 은 **별도 작업 폴더** `../figura_core_internal_26.3`(git worktree)에 있다 — main(1.21.8) 폴더 · 배포 · 촬영과 따로 논다
 - 바탕은 NoFigura(원격 `nofigura` · Stranik2504/NoFigura) `26.3` 가지 위에 이 포크의 변경을 얹은 것 · 렌더는 NoFigura 쪽이고 우리 렌더 기능 일부는 아직 안 옮겼다(README «26.3 가지»)
@@ -432,6 +433,12 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
   - 실측: `utils/PerfProbe.java`(꺼져 있으면 `start()` 가 0 — 재는 자리 값 없음) · `commands/PerfCommand.java`(`/figura perf [초]` · `size`) · 프로파일러 구간은 `FiguraMod` 의 `profilerOff()` 로 설정 `profiler_sections` 를 본다
   - 권한: `permissions/PermissionPack.MAX` 하나 · 권한 화면 · 목록 · 저장(`PermissionManager`)은 지웠다 · `Permissions` 열거형과 호출 자리의 `permissions.get(X)` 는 그대로(값만 MAX) — 새 기능에 권한 검사를 더하지 않는다
   - 반경 컬링: `EntityRendererMixin.shouldRender` · `FiguraRenderer.cullRadius()` · `hasWorldParts()` · `RendererAPI.cullRadius` · `cullOff` · 설정 `avatar_culling` — ⚠ 넘겨받은 `culler` 를 쓴다(Iris 그림자 패스가 그림자 시야를 넘긴다) · WORLD 파츠는 엔티티 제출 때 그려지므로 그 아바타는 빼면 안 된다
+  - **공식 클라우드 연결 없음**(하네스 M82 · `0.1.6.25`) — 아바타 주고받기 · 핑은 FSB 로만. `backend2/` 에는 `FSB` 와 FSB 로 잇는 작은 `NetworkStuff` 만 남았다(이름은 업스트림 병합 때문에 그대로)
+    - 업로드 · 삭제는 `NetworkStuff.uploadAvatar(Avatar)` · `deleteAvatar()` 가 **안에서** FSB 연결을 검사한다(버튼 · 명령 · 애드온 · 하네스 링크 어느 길이든) — 없으면 ERROR 토스트 `backend.upload_fsb_offline` · `delete_fsb_offline`
+    - 남의 아바타는 FSB 해시로만 받는다(`AvatarSource.OFFICIAL` 없음) — FSB 없는 곳(싱글 · 리플레이 · FSB 없는 서버)에서는 남의 아바타가 안 보이고 핑은 자기 화면에서만 돈다
+    - 함께 지운 것: 인증 · HTTP · 웹소켓(nv-websocket 의존 · `SNIHelperMixin` · keystore) · `/figura backend2` · `/figura badge` · 런타임 리소스 받기(`FiguraRuntimeResources` · `ReloadableResourceManagerMixin` · `assets_version` — 이모지 · 번역 없음) · 옷장 motd · 새 판 링크 · 설정 `server_ip` · `update_channel` · `connection_toasts` · `local_assets` · `redownload_assets`
+    - `getVersionStatus` 는 코어 자기 판(`COMPARE_VERSION`)과만 견준다 · 옷장 Help 탭(`HelpScreen` · `DocsScreen`)도 지웠다 — 탭은 Wardrobe · Settings(디버그면 Profile · Browser 더)
+    - ⚠ SillyPlugin(main 전용)은 `NetworkStuff.Destination` · `tickSubscriptions` 믹스인에 기댄다 — 26.4 로 옮기면 그 둘을 걷어 낸다
   - 파츠 컬링: `FiguraModelPart` 상자(`localBounds` · `worldBounds` · `boxInView`) · `isOccluded`(`compat/SodiumCompat` 리플렉션 + 레이 9개) · 자동 컬링은 `ImmediateFiguraRenderer.renderPart` 의 행렬 직후 · 손 아이템 피벗은 `FiguraRenderer.culledPivots`
 - 빌드: **JDK 25** · `./gradlew :fabric:build` → `fabric/build/libs/figura-<판>+26.4-fabric-mc.jar` · ⚠ 판 꼬리 해시는 빌드 때 HEAD 다 — 커밋한 뒤 빌드한다
 - 배포 `projects/mc_repositories/tools/deploy_264.py`(26.4 프로필 · 시험 서버 · 하네스 링크 26.4 jar 도) · 푸시 `repos.py publish core_264` · 릴리스 `repos.py release core_264`(태그 `v<버전>+26.4` · «Latest» 아님 · 🎬 뒤)

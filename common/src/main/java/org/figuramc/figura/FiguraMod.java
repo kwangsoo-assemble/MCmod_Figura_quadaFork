@@ -23,7 +23,6 @@ import org.figuramc.figura.lua.FiguraLuaPrinter;
 import org.figuramc.figura.lua.docs.FiguraDocsManager;
 import org.figuramc.figura.mixin.MinecraftAccessor;
 import org.figuramc.figura.gui.widgets.DebugEntryFigura;
-import org.figuramc.figura.resources.FiguraRuntimeResources;
 import org.figuramc.figura.utils.*;
 import org.figuramc.figura.wizards.AvatarWizard;
 import org.slf4j.Logger;
@@ -39,7 +38,7 @@ public class FiguraMod {
     public static final FiguraModMetadata METADATA = FiguraModMetadata.getMetadataForMod(MOD_ID);
     public static final Version VERSION = new Version(PlatformUtils.getFiguraModVersionString());
     // 포크 판 번호 — 업스트림 버전 뒤 넷째 자리(`0.1.6.4`, 2026-10-23 M41 · 그 전엔 프리릴리스 꼬리 `0.1.6-but-ai-edited.3`).
-    // 표시(옷장 · F3 · client:getFiguraVersion)에는 VERSION(넷째 자리 포함)을 쓰고, 업스트림 · 백엔드 · 아바타 버전과 **비교**할 때는
+    // 표시(옷장 · F3 · client:getFiguraVersion)에는 VERSION(넷째 자리 포함)을 쓰고, 업스트림 · FSB · 아바타 버전과 **비교**할 때는
     // 넷째 자리를 뗀 COMPARE_VERSION 을 쓴다 — 안 그러면 0.1.6.4 > 0.1.6 이라 공식 0.1.6 아바타를 «옛 버전» 으로 본다
     public static final Version COMPARE_VERSION = stripForkNumber(VERSION);
     public static final Calendar CALENDAR = Calendar.getInstance();
@@ -67,7 +66,6 @@ public class FiguraMod {
         LocalAvatarFetcher.init();
         CacheAvatarLoader.init();
         FiguraDocsManager.init();
-        FiguraRuntimeResources.init();
 
         GeckoLibCompat.init();
         SimpleVCCompat.init();
@@ -123,7 +121,7 @@ public class FiguraMod {
 
     // mod cache directory
     public static Path getCacheDirectory() {
-        return IOUtils.getOrCreateDir(getFiguraDirectory(), Configs.LOCAL_ASSETS.value ? "local_cache" : "cache");
+        return IOUtils.getOrCreateDir(getFiguraDirectory(), "cache");
     }
 
     // get local player uuid
@@ -218,8 +216,7 @@ public class FiguraMod {
         Discord("https://discord.gg/weX4e9NC3T", ColorUtils.Colors.DISCORD.style),
         Github("https://github.com/FiguraMC/Figura", ColorUtils.Colors.GITHUB.style),
         Modrinth("https://modrinth.com/mod/figura", ColorUtils.Colors.MODRINTH.style),
-        Curseforge("https://www.curseforge.com/minecraft/mc-mods/figura", ColorUtils.Colors.CURSEFORGE.style),
-        LuaManual("https://www.lua.org/manual/5.2/manual.html", ColorUtils.Colors.LUA_LOG.style);
+        Curseforge("https://www.curseforge.com/minecraft/mc-mods/figura", ColorUtils.Colors.CURSEFORGE.style);
 
         public final String url;
         public final Style style;

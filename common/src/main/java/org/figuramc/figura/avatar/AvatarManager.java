@@ -272,7 +272,6 @@ public class AvatarManager {
         UserData user = LOADED_USERS.get(id);
         if (user != null) user.clear();
 
-        NetworkStuff.clear(id);
         FiguraMod.debug("Cleared avatars of " + id);
     }
 

@@ -41,7 +41,7 @@ public class StatusWidget implements FiguraWidget, FiguraTickable, GuiEventListe
     protected int texture;
     protected int script;
     protected int backend;
-    private Component scriptError, disconnectedReason;
+    private Component scriptError;
 
     private int x, y;
     private int width, height;
@@ -76,10 +76,7 @@ public class StatusWidget implements FiguraWidget, FiguraTickable, GuiEventListe
         script = empty ? 0 : avatar.scriptError ? 1 : avatar.luaRuntime == null ? 0 : avatar.versionStatus > 0 ? 2 : 3;
         scriptError = script == 1 ? avatar.errorText.copy() : null;
 
-        backend = FSB.instance().connected() ? 4 : NetworkStuff.backendStatus;
-
-        String dc = NetworkStuff.disconnectedReason;
-        disconnectedReason = backend == 1 && dc != null && !dc.isBlank() ? Component.literal(dc) : null;
+        backend = FSB.instance().connected() ? 4 : 1;
     }
 
     @Override
@@ -157,10 +154,6 @@ public class StatusWidget implements FiguraWidget, FiguraTickable, GuiEventListe
         // script error
         if (i == 2 && color == 1 && scriptError != null)
             text.append("\n\n").append(FiguraText.of("gui.status.reason")).append("\n• ").append(scriptError);
-
-        // get backend disconnect reason
-        if (i == 3 && disconnectedReason != null)
-            text.append("\n\n").append(FiguraText.of("gui.status.reason")).append("\n• ").append(disconnectedReason);
 
         return text;
     }

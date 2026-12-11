@@ -26,7 +26,6 @@ dependencies {
     // Libraries
     include(implementation("com.github.FiguraMC.luaj:luaj-core:$luaj-figura"))
     include(implementation("com.github.FiguraMC.luaj:luaj-jse:$luaj-figura"))
-    include(implementation("com.neovisionaries:nv-websocket-client:$nv_websocket"))
     include(implementation(annotationProcessor("io.github.llamalad7:mixinextras-fabric:0.3.6")))
 
     if(rootProject.run_on_quilt == "false") {
@@ -77,7 +76,6 @@ processResources {
     properties.put("version", project.jarVersion)
     properties.put("java_version", rootProject.java_version)
     properties.put("minecraft_version", rootProject.minecraft_version)
-    properties.put("assets_version", rootProject.assets_version)
 
     properties.forEach((k, v) -> inputs.property(k, v.toString()))
     filesMatching("fabric.mod.json") {

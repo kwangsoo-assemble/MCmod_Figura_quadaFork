@@ -15,9 +15,6 @@ description = '''
 Extensive customization of the Player model
 '''
 
-[modproperties.figura]
-assets_version="${assets_version}"
-
 [[dependencies.figura]]
 modId = "forge"
 mandatory = true
