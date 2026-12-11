@@ -40,23 +40,9 @@ public abstract class MinecraftMixin {
     @Final
     @Shadow public Gui gui;
     @Shadow public abstract Entity getCameraEntity();
-    @Shadow public net.minecraft.world.phys.HitResult hitResult;
 
     @Unique
     private boolean scriptMouseUnlock = false;
-
-    // 디버그 막대기로 다른 플레이어를 우클릭하면 남 세팅용 옷장 — 리플레이(Replay Viewer) · 싱글 · 멀티 · FSB 멀티.
-    // 상호작용 패킷은 보내지 않는다. 블록 · 공중 · 플레이어 아닌 엔티티 우클릭은 바닐라 그대로(디버그 막대기 원래 기능)
-    @Inject(at = @At("HEAD"), method = "startUseItem", cancellable = true)
-    private void figura$debugStickNonhostWardrobe(CallbackInfo ci) {
-        if (this.player == null || !this.player.getMainHandItem().is(net.minecraft.world.item.Items.DEBUG_STICK))
-            return;
-        if (!(this.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit) || !(hit.getEntity() instanceof Player target) || target == this.player)
-            return;
-
-        ci.cancel();
-        this.gui.setScreen(new org.figuramc.figura.gui.screens.NonhostWardrobeScreen(null, target));
-    }
 
     @Inject(at = @At("RETURN"), method = "handleKeybinds")
     private void handleKeybinds(CallbackInfo ci) {
@@ -102,20 +88,14 @@ public abstract class MinecraftMixin {
             }
         }
 
-        // popup menu button
-        if (Configs.POPUP_BUTTON.keyBind.isDown()) {
-            PopupMenu.setEnabled(true);
-
-            if (!PopupMenu.hasEntity()) {
-                Entity target = FiguraMod.extendedPickEntity;
-                if (this.player != null && target instanceof Player && !target.isInvisibleTo(this.player)) {
-                    PopupMenu.setEntity(target);
-                } else if (!this.options.getCameraType().isFirstPerson()) {
-                    PopupMenu.setEntity(this.getCameraEntity());
-                }
-            }
-        } else if (PopupMenu.isEnabled()) {
-            PopupMenu.run();
+        // 팝업 키 — 바라보는 다른 플레이어의 남 세팅용 옷장(M85 · 0.1.6.26). 팝업 메뉴(취소 · 다시 불러오기)는 진입만 끊었다:
+        // 다시 불러오기는 옷장의 «서버에서 다시 불러오기» 와 로컬 아바타 다시 고르기가 맡는다.
+        // 누르는 순간 한 번 · 아무도 안 보고 누르면 아무 일 없음(3인칭 내 몸에도 안 연다 — 내 아바타는 다시 불러오기 키 · 옷장)
+        // 상호작용 패킷은 보내지 않는다 — 리플레이(Replay Viewer) · 싱글 · 멀티 · FSB 멀티 모두. 옛 디버그 막대기 우클릭 진입은 지웠다(바닐라로)
+        if (Configs.POPUP_BUTTON.keyBind.consumeClick()) {
+            Entity target = FiguraMod.extendedPickEntity;
+            if (this.player != null && target instanceof Player p && p != this.player && !target.isInvisibleTo(this.player))
+                this.gui.setScreen(new org.figuramc.figura.gui.screens.NonhostWardrobeScreen(null, p));
         }
 
         // unlock cursor :p
