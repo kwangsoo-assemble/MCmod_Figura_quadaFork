@@ -167,6 +167,19 @@ public class AvatarAPI {
         return avatar.fileSize;
     }
 
+    // 같은 아바타면 누가 재든 같은 값 — getSize 는 올린 사람의 판 · 폴더 이름 · 키 순서에 따라 흔들린다
+    @LuaWhitelist
+    @LuaMethodDoc("avatar.get_content_hash")
+    public String getContentHash() {
+        return avatar.contentHash;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("avatar.get_content_size")
+    public double getContentSize() {
+        return avatar.contentSize;
+    }
+
     @LuaWhitelist
     @LuaMethodDoc("avatar.has_texture")
     public boolean hasTexture() {
