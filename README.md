@@ -37,7 +37,6 @@ It's meant for people who can analyze and understand the code — please use it 
 | Based on | A 1.21.8 port of Figura 0.1.5, plus the Figura 0.1.6 (MC 1.21.4) features ported over |
 | Companion server plugin | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **not wire-compatible with the official FSB** |
 | Companion state & signal plugin | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — server-owned states and signals (see 15) |
-| Minecraft 26.3 | A separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.3) (see "26.3 branch" below) |
 | Minecraft 26.4 | A separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) (see "26.4 branch" below) |
 
 ## Changes from upstream
@@ -348,7 +347,7 @@ Code: `gui/screens/NonhostWardrobeScreen.java` (new) · `gui/widgets/lists/Avata
 - No new Lua API. Hide the vanilla arms and held items with the existing `renderer:setRenderLeftArm`, `setRenderRightArm`, `vanilla_model.LEFT_ITEM`, `RIGHT_ITEM`.
   The Lua `render` event (context `FIRST_PERSON`) runs before drawing.
 - Faces are sorted within one render type. Translucent volumes that cut into each other, or into a translucent held item, lose some faces
-  (same as vanilla hands — 1.21.8, or OIT off). On the 26.3 branch with Improved Transparency (OIT) on, the hand pass is drawn with OIT too and blends correctly (no shader pack).
+  (same as vanilla hands — 1.21.8, or OIT off). On the 26.4 branch with Improved Transparency (OIT) on, the hand pass is drawn with OIT too and blends correctly (no shader pack).
   Under Iris shader packs, translucency behind translucency loses more.
 - ⚠ **Cores older than this release (official Figura included) do not know this parent name and draw those parts as normal body parts** — on other
   players' screens the first-person parts stick to the body. Use it only once every client that sees the avatar has this release.
@@ -465,63 +464,28 @@ Code: `serverdata/HeldChanges.java` (new) · `serverdata/ServerDataStore.java` (
 Registration of the new mixins, commands and Lua APIs, and their doc strings, live in `figura-common.mixins.json`,
 `commands/FiguraCommands.java`, `lua/FiguraAPIManager.java`, `lua/docs/` and `assets/figura/lang/en_us.json`.
 
-## 26.3 branch (test build)
-
-There is a separate test branch, [`26.3`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.3), for Minecraft **26.3**.
-`main` (1.21.8) is unchanged, and this README is kept identical on all three branches (`main`, `26.3` and `26.4`).
-
-| Item | Value |
-|---|---|
-| Minecraft | 26.3 (Fabric) |
-| Java | 25 |
-| Mod version | `0.1.6.12+26.3` — the fourth number is this branch's own release number (counted separately from `main`) |
-| Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura), with this fork's changes applied on top |
-| Companion plugins | The `26.3` branches of both plugin repositories (Paper / Purpur 26.3) |
-| Release | `v0.1.6.12+26.3` — not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
-
-- **Included** — the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
-  the fourth version number · the two upload choices in the Wardrobe · data pins · the folder compile cache · receiving Flashback packets · the new commands (8, 9, 12) · the `FirstPerson` parent type (18) · holding server state changes while the entity is unloaded (27 · `0.1.6.12+26.3`) ·
-  per-part glow, attached armor and held items included, also in first person (6) · the first-person rendering fixes (7) · the render tweaks, full vanilla hiding and name tag hiding for mob (CEM) avatars (12) ·
-  the Wardrobe screen for other players (17) · hand item pivots in first person and on the HUD (0.1.6.8).
-- **Not included yet** (only on `main` — they are on the `26.4` branch) —
-  the name condition and per-name avatars for mob (CEM) avatars (12 — `"name"` in `cem.json` is ignored) ·
-  what `main` added in 0.1.6.9 – 0.1.6.14 (19 – 25 — HUD part levels · drawn size of a text task · the lighter debug library · title of the open screen · leaving parts out of entity glow · screen position of a part in the first-person hand pass · small rigid body groups `physics`) · end portal with shaders on · hidden hand item pivots (26 · 0.1.6.17).
-- **Fixed on 26.3** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
-  the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
-  `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
-  text backgrounds, text shadows and the far side of parts being cut off on the HUD and in portraits (projection depth range) ·
-  translucent parts on the HUD being sorted in the wrong order with OIT on · World-parented parts (props included) not being drawn in first person ·
-  first-person arm parts barely rotating (radians passed as degrees) ·
-  translucency sorting being off in the first-person hand pass with OIT on (vanilla translucent held items included) ·
-  the first-person hand pass now uses OIT too — translucent parts that cut into each other, or into a held stained glass, blend correctly
-  (vanilla's hand pass has no OIT · only without a shader pack · runs only when translucent hand parts are present — measured about 0.08 ms per frame) ·
-  the blending render types Figura defines itself (`BLURRY`, `CUTOUT_EMISSIVE_SOLID`) losing translucency sorting with OIT on (they now have vanilla OIT counterparts) ·
-  glint (`GLINT`, `GLINT2`, `TEXTURED_GLINT`) not showing over a translucent base with OIT on
-  (an additive OIT counterpart — translucency in front still dims it · no measurable frame cost).
-- **Known issues** — with OIT on, glint lands on every overlapping translucent face, not just the front one, so it is brighter than with OIT off ·
-  a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) ·
-  `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
-  there is no 26.3 build of SillyPlugin yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.12+26.3-fabric-mc.jar`.
-
 ## 26.4 branch (test build)
 
 There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4), for Minecraft **26.4**.
-It is the `26.3` branch moved to 26.4, with everything `main` added since then ported over.
+`main` (1.21.8) is unchanged, and this README is kept identical on both branches (`main` and `26.4`).
+26.3 is not supported — the port first went to 26.3; that branch was moved to 26.4, and then the 26.3 branch was deleted (the old `+26.3` releases are still there).
 
 | Item | Value |
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.21+26.4` — the fourth number is this branch's own release number (counted separately from `main` and `26.3`) |
-| Based on | This fork's `26.3` branch, with the `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) merged in up to `ce0017d2` (its Vulkan rendering included) |
+| Mod version | `0.1.6.25+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| Release | Not yet — it will be `v0.1.6.21+26.4`, not marked as "Latest" |
+| Release | Not yet — it will be `v0.1.6.25+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
-- **Included** — everything on the `26.3` branch, plus everything `main` has up to 0.1.6.18:
-  the lighter debug library (21) · title of the open screen (22) · small rigid body groups `physics` (25) · the name condition and per-name avatars for mob (CEM) avatars (12) — `0.1.6.14+26.4` ·
-  drawn size of a text task (20) · screen position of a part in the first-person hand pass (24) · leaving parts out of entity glow (23) — `0.1.6.15+26.4` ·
-  HUD part levels (19) · end portal with shaders on · hidden hand item pivots (26) — `0.1.6.16+26.4`.
+- **Included** — everything `main` has up to 0.1.6.18:
+  the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
+  the fourth version number · data pins · the folder compile cache · receiving Flashback packets · the new commands (8, 9, 12) · the `FirstPerson` parent type (18) · holding server state changes while the entity is unloaded (27) ·
+  per-part glow, attached armor and held items included, also in first person (6) · the first-person rendering fixes (7) · the render tweaks, full vanilla hiding, name tag hiding, the name condition and per-name avatars for mob (CEM) avatars (12) ·
+  the Wardrobe screen for other players (17) · hand item pivots in first person and on the HUD · HUD part levels (19) · drawn size of a text task (20) · the lighter debug library (21) · title of the open screen (22) ·
+  leaving parts out of entity glow (23) · screen position of a part in the first-person hand pass (24) · small rigid body groups `physics` (25) · end portal with shaders on · hidden hand item pivots (26).
+  The two upload choices in the Wardrobe from `main` are not here — see "No official cloud connection" below.
 - **Differences from `main`**
   - HUD part levels follow the order in which 26.4 collects its GUI, so three things moved:
     inside the hotbar group the order is health → experience → hotbar → item name · the F3 debug screen is collected after screens and toasts ·
@@ -533,7 +497,7 @@ It is the `26.3` branch moved to 26.4, with everything `main` added since then p
     The cost: those levels are also above the vanilla elements VanillaHUD leaves alone, such as the chat lines.
     Without VanillaHUD nothing changes.
   - `setGlow(false)` is rebuilt on the 26.x glow (parts are sent again in the outline stage) — it behaves the same.
-- **Only on 26.4 — restructuring for filming (`0.1.6.18` – `0.1.6.21`)** — the picture on screen stays the same; drawing other players' avatars costs less. Not on `main` or `26.3`.
+- **Only on 26.4 — restructuring for filming (`0.1.6.18` – `0.1.6.21`)** — the picture on screen stays the same; drawing other players' avatars costs less. Not on `main`.
   - **Measuring tool** (`0.1.6.18`) — `/figura perf [seconds]` (1 – 120, default 10) collects, per avatar, the time spent in tick, world render Lua, render Lua, part traversal and vertex writing, and the counts of drawn parts, faces and skips.
     The result goes to `figura/perf/perf_<time>.txt` and the log, with one line in chat. `/figura perf size` lists faces, parts and textures per loaded avatar.
     Figura's sections in vanilla's profiler (F3 + L) are now behind the setting `profiler_sections` (off by default) — left on, they cost an open/close per part.
@@ -550,10 +514,36 @@ It is the `26.3` branch moved to 26.4, with everything `main` added since then p
     `setAutoCull(bool)` (off by default) — when on, the main pass skips the group (its vertices, tasks, children and part Lua) in frames where its box is out of view. `getAutoCull()` · `isCulled()`.
     The shadow pass, first person, HUD, portraits and skulls are never auto culled. A hidden part's matrix freezes, so ask a visible parent group.
   - Measured (test avatars, shaders off): an avatar behind you (24,000 faces) 7.24 → 0.63 ms per frame · auto culling with half of the groups out of view, Figura time 3.17 → 1.36 ms.
-- **Known issues** — the maintainer has not checked this branch in game yet ·
-  the two glint issues listed for `26.3` have not been checked again on 26.4 ·
+- **Only on 26.4 — avatar content fingerprint** (`0.1.6.23` · `0.1.6.24`) — `avatar:getContentHash()` (SHA-256 · 64 lower-case hex characters) · `avatar:getContentSize()` (bytes).
+    The same avatar gives the same values whoever uploaded it and whichever folder it was loaded from — use them to check whether everyone is wearing the same avatar.
+    They are measured over the bytes written out without compression, with the metadata's name, version, authors, id and uploader UUID left out and the keys sorted by name (the rules are in the header comment of `utils/AvatarFingerprint.java`).
+    `avatar:getSize()` is still the compressed size (it changes with the uploader, the version and the folder name).
+- **Only on 26.4 — no official cloud connection** (`0.1.6.25`) — the companion server plugin (FSB) is the only way avatars are sent and received and pings are carried. Nothing connects to the official Figura cloud.
+    - The Wardrobe's upload and delete buttons are enabled only while connected to an FSB server, and pressing upload sends straight to the server, with no menu.
+      An upload started some other way (add-ons, other mods) is not sent when there is no FSB — it shows "Not uploaded: this server has no Server Cloud" instead.
+    - ⚠ Where there is no FSB (single player, replays, servers without FSB) **other players' avatars are not shown**, and pings run only on your own screen. Your own avatar still shows, locally.
+    - Removed along with it: downloading emojis and translation files (emojis are empty and text is in English) · the Wardrobe notice (motd) · the "new version available" link · special badges and `/figura badge` · `/figura backend2` ·
+      the settings `Figura Cloud IP`, `Update Channel`, `Cloud Connection Toasts`, `Local Assets` and `Redownload Assets`.
+    - The fourth slot of the status bar (cloud) shows whether you are connected to an FSB server. The avatar version warning compares only with this mod's version (the fourth number of the uploader's version is dropped · `0.1.6.22`).
+    - The Wardrobe has no Help tab either — there are two tabs, Wardrobe and Settings.
+- **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
+  the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
+  `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
+  text backgrounds, text shadows and the far side of parts being cut off on the HUD and in portraits (projection depth range) ·
+  translucent parts on the HUD being sorted in the wrong order with OIT on · World-parented parts (props included) not being drawn in first person ·
+  first-person arm parts barely rotating (radians passed as degrees) ·
+  translucency sorting being off in the first-person hand pass with OIT on (vanilla translucent held items included) ·
+  the first-person hand pass now uses OIT too — translucent parts that cut into each other, or into a held stained glass, blend correctly
+  (vanilla's hand pass has no OIT · only without a shader pack · runs only when translucent hand parts are present — measured about 0.08 ms per frame) ·
+  the blending render types Figura defines itself (`BLURRY`, `CUTOUT_EMISSIVE_SOLID`) losing translucency sorting with OIT on (they now have vanilla OIT counterparts) ·
+  glint (`GLINT`, `GLINT2`, `TEXTURED_GLINT`) not showing over a translucent base with OIT on
+  (an additive OIT counterpart — translucency in front still dims it · no measurable frame cost).
+- **Known issues** — the maintainer has not fully checked this branch in game yet ·
+  with OIT on, glint lands on every overlapping translucent face, not just the front one, so it is brighter than with OIT off ·
+  a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
+  `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.21+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.25+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -622,7 +612,6 @@ ex)
 | 바탕 | Figura 0.1.5 의 1.21.8 이식본 + Figura 0.1.6 (MC 1.21.4) 기능 이식 |
 | 짝 서버 플러그인 | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **공식 FSB 와 통신 호환되지 않는다** |
 | 짝 상태 · 신호 플러그인 | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — 서버가 주인인 상태 · 신호 (아래 15) |
-| Minecraft 26.3 | 시험 가지 [`26.3`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.3) 이 따로 있다 (아래 «26.3 가지») |
 | Minecraft 26.4 | 시험 가지 [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) 이 따로 있다 (아래 «26.4 가지») |
 
 ## 원본 대비 변경 사항
@@ -913,7 +902,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 - 새 Lua API 는 없다. 바닐라 팔 · 손 아이템은 기존 `renderer:setRenderLeftArm` · `setRenderRightArm` · `vanilla_model.LEFT_ITEM` · `RIGHT_ITEM` 으로 가린다.
   Lua `render` 이벤트(맥락 `FIRST_PERSON`)는 그리기 전에 돈다.
 - 반투명은 한 렌더 타입 안에서 면을 정렬한다. 서로 파고든 반투명 부피 · 손에 든 반투명 아이템과 겹친 부피는 일부 면이 빠진다
-  (바닐라 손과 같다 — 1.21.8 · OIT 끔). 26.3 가지에서 Improved Transparency(OIT)를 켜면 손 패스도 OIT 로 그려 맞게 섞인다(셰이더팩이 없을 때).
+  (바닐라 손과 같다 — 1.21.8 · OIT 끔). 26.4 가지에서 Improved Transparency(OIT)를 켜면 손 패스도 OIT 로 그려 맞게 섞인다(셰이더팩이 없을 때).
   Iris 셰이더팩에서는 반투명 뒤 반투명이 더 빠진다.
 - ⚠ **이 판보다 옛 코어(공식 Figura 포함)는 이 부모 이름을 몰라 그 파츠를 일반 몸 파츠로 그린다** — 다른 사람 화면에서 1인칭 파츠가 몸에 붙어 보인다.
   그 아바타를 보는 모든 클라이언트에 이 판이 깔린 뒤에 쓴다.
@@ -1029,63 +1018,28 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 새 믹스인 · 명령 · Lua API 의 등록과 문서 문자열은 `figura-common.mixins.json` · `commands/FiguraCommands.java` ·
 `lua/FiguraAPIManager.java` · `lua/docs/` · `assets/figura/lang/en_us.json` 에 모여 있다.
 
-## 26.3 가지 (시험판)
-
-Minecraft **26.3** 용 시험 가지 [`26.3`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.3) 이 따로 있다.
-main(1.21.8)은 그대로이고, 이 README 는 세 가지(`main` · `26.3` · `26.4`)에 같은 글로 둔다.
-
-| 항목 | 값 |
-|---|---|
-| 게임 버전 | Minecraft 26.3 (Fabric) |
-| Java | 25 |
-| 모드 버전 | `0.1.6.12+26.3` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
-| 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식) 위에 이 포크의 변경을 얹었다 |
-| 짝 플러그인 | 두 플러그인 저장소의 `26.3` 가지 (Paper · Purpur 26.3) |
-| 릴리스 | `v0.1.6.12+26.3` — 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
-
-- **들어간 것** — FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
-  버전 넷째 자리 · 옷장 업로드 두 갈래 · 데이터 고정 · 폴더 컴파일 캐시 · Flashback 패킷 받기 · 새 명령(8 · 9 · 12) · `FirstPerson` 부모 타입(18) · 몸이 내려가 있던 동안 바뀐 서버 상태를 쥐었다가 주기(27 · `0.1.6.12+26.3`) ·
-  파츠별 발광(붙은 갑옷 · 든 아이템 포함 · 1인칭에서도 · 6) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 바닐라 통째 숨기기 · 이름표 숨기기(12) ·
-  남 세팅용 옷장 화면(17) · 손 아이템 피벗을 1인칭 · HUD 에서도(0.1.6.8).
-- **빠진 것** (main 에만 있다 · `26.4` 가지에는 들어 있다) —
-  몹(CEM) 아바타의 이름 조건 · 이름마다 아바타(12 — `cem.json` 의 `"name"` 은 안 본다) ·
-  main 0.1.6.9 ~ 0.1.6.14 에서 더한 것(19 ~ 25 — HUD 파츠 층 · 글 태스크 그린 폭 · 높이 · 가벼운 디버그 라이브러리 · 열린 화면 제목 · 엔티티 발광에서 파츠 빼기 · 1인칭 손 패스의 파츠 화면 위치 · 작은 강체 묶음 `physics`) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26 · 0.1.6.17).
-- **26.3 에서 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
-  Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
-  `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
-  HUD · 초상화에서 글 배경 · 글 그림자 · 파츠 뒤쪽이 잘리던 것(투영의 깊이 범위) ·
-  OIT 를 켜면 HUD 반투명 파츠의 앞뒤 정렬이 틀리던 것 · 1인칭에서 월드 부모 파츠(소품 포함)가 안 그려지던 것 ·
-  1인칭 팔 파츠의 회전이 거의 사라지던 것(라디안을 도로 넘김) ·
-  OIT 를 켜면 1인칭 손 패스의 반투명 정렬이 꺼지던 것(바닐라 반투명 손 아이템 포함) ·
-  1인칭 손 패스도 OIT 로 — 서로 파고든 반투명 파츠 · 손에 든 색유리와 겹친 부피가 맞게 섞인다
-  (바닐라 손 패스에는 OIT 가 없다 · 셰이더팩이 없을 때 · 반투명 손 파츠가 있을 때만 돈다 — 실측 약 0.08 ms/프레임) ·
-  OIT 를 켜면 Figura 가 만든 섞기 렌더 타입 `BLURRY` · `CUTOUT_EMISSIVE_SOLID` 가 반투명 정렬을 잃던 것(바닐라 OIT 짝을 붙였다) ·
-  OIT 를 켜면 반투명 바탕 위 반짝임(`GLINT` · `GLINT2` · `TEXTURED_GLINT`)이 안 보이던 것
-  («빛만 더하는» OIT 짝 — 앞의 반투명만큼 가려진다 · 반짝임 파츠가 있어도 프레임 비용은 측정 오차 안).
-- **알려진 문제** — OIT 를 켜면 반짝임이 맨 앞 면만이 아니라 겹친 반투명 면마다 얹혀 OIT 끔보다 밝다 ·
-  바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) ·
-  Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
-  SillyPlugin 의 26.3 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.12+26.3-fabric-mc.jar`.
-
 ## 26.4 가지 (시험판)
 
 Minecraft **26.4** 용 시험 가지 [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) 가 따로 있다.
-`26.3` 가지를 26.4 로 올리고, 그 뒤 main 에 더한 것을 모두 옮겼다.
+main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 같은 글로 둔다.
+26.3 은 지원하지 않는다 — 처음에 26.3 으로 옮겼고, 그 가지를 26.4 로 올린 뒤 26.3 가지는 지웠다(옛 `+26.3` 릴리스는 남아 있다).
 
 | 항목 | 값 |
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.21+26.4` — 넷째 자리는 이 가지의 판 번호다 (main · 26.3 과 따로 센다) |
-| 바탕 | 이 포크의 `26.3` 가지 위에 [NoFigura](https://github.com/Stranik2504/NoFigura) `26.3` 가지를 `ce0017d2` 까지 합쳤다 (그쪽 Vulkan 렌더 포함) |
+| 모드 버전 | `0.1.6.25+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.21+26.4` 로 낸다 · «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.25+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
-- **들어간 것** — `26.3` 가지의 모든 것에 더해, main 0.1.6.18 까지의 모든 것:
-  가벼운 디버그 라이브러리(21) · 열린 화면 제목(22) · 작은 강체 묶음 `physics`(25) · 몹(CEM) 아바타의 이름 조건 · 이름마다 아바타(12) — `0.1.6.14+26.4` ·
-  글 태스크 그린 폭 · 높이(20) · 1인칭 손 패스의 파츠 화면 위치(24) · 엔티티 발광에서 파츠 빼기(23) — `0.1.6.15+26.4` ·
-  HUD 파츠 층(19) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26) — `0.1.6.16+26.4`.
+- **들어간 것** — main 0.1.6.18 까지의 모든 것:
+  FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
+  버전 넷째 자리 · 데이터 고정 · 폴더 컴파일 캐시 · Flashback 패킷 받기 · 새 명령(8 · 9 · 12) · `FirstPerson` 부모 타입(18) · 몸이 내려가 있던 동안 바뀐 서버 상태를 쥐었다가 주기(27) ·
+  파츠별 발광(붙은 갑옷 · 든 아이템 포함 · 1인칭에서도 · 6) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 바닐라 통째 숨기기 · 이름표 숨기기 · 이름 조건 · 이름마다 아바타(12) ·
+  남 세팅용 옷장 화면(17) · 손 아이템 피벗을 1인칭 · HUD 에서도 · HUD 파츠 층(19) · 글 태스크 그린 폭 · 높이(20) · 가벼운 디버그 라이브러리(21) · 열린 화면 제목(22) ·
+  엔티티 발광에서 파츠 빼기(23) · 1인칭 손 패스의 파츠 화면 위치(24) · 작은 강체 묶음 `physics`(25) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26).
+  main 의 «옷장 업로드 두 갈래» 는 없다 — 아래 «공식 클라우드 연결 없음».
 - **main 과 다른 것**
   - HUD 파츠 층은 26.4 가 GUI 를 모으는 차례를 따른다. 셋이 바뀌었다:
     핫바 묶음 안은 하트 → 경험치 → 핫바 → 아이템 이름 차례다 · F3 디버그 화면은 화면 · 토스트 뒤에 모인다 ·
@@ -1097,7 +1051,7 @@ Minecraft **26.4** 용 시험 가지 [`26.4`](https://github.com/kwangsoo-assemb
     대신 그 층은 VanillaHUD 가 안 건드리는 바닐라 요소(채팅 글 등)보다도 위에 온다.
     VanillaHUD 가 없으면 달라지는 것이 없다.
   - `setGlow(false)` 는 26.x 발광(파츠를 바깥선 단계에 다시 보낸다) 위에 다시 짰다 — 동작은 같다.
-- **26.4 에만 있는 것 — 촬영용 구조 개편 (`0.1.6.18` ~ `0.1.6.21`)** — 촬영 화면은 그대로 두고, 남의 아바타를 그리는 값을 줄인다. main · 26.3 에는 없다.
+- **26.4 에만 있는 것 — 촬영용 구조 개편 (`0.1.6.18` ~ `0.1.6.21`)** — 촬영 화면은 그대로 두고, 남의 아바타를 그리는 값을 줄인다. main 에는 없다.
   - **실측 도구** (`0.1.6.18`) — `/figura perf [초]`(1 ~ 120 · 기본 10)는 그 동안 아바타마다 틱 · 월드 렌더 Lua · 렌더 Lua · 파츠 순회 · 정점 쓰기 시간과 그린 파츠 · 면 · 건너뜀 수를 모은다.
     결과는 `figura/perf/perf_<시각>.txt` 와 로그에 쓰고, 채팅에는 한 줄만 낸다. `/figura perf size` 는 불러온 아바타마다 면 · 파츠 · 텍스처 수를 보인다.
     바닐라 프로파일러(F3 + L)의 Figura 구간은 설정 `profiler_sections`(기본 끔)로 껐다 — 켜 두면 파츠마다 구간을 여닫는 값이 든다.
@@ -1114,10 +1068,36 @@ Minecraft **26.4** 용 시험 가지 [`26.4`](https://github.com/kwangsoo-assemb
     `setAutoCull(bool)`(기본 끔) — 켜면 주 패스에서 상자가 시야 밖인 프레임에 그 묶음(자기 · 태스크 · 자식 · 파츠 Lua)을 건너뛴다. `getAutoCull()` · `isCulled()`.
     그림자 패스 · 1인칭 · HUD · 초상화 · 머리 블록은 자동 컬링하지 않는다. 숨긴 파츠는 행렬이 멈추므로, 판정은 안 숨기는 부모 묶음에 부른다.
   - 실측(시험 아바타 · 셰이더 끔): 등 뒤 아바타(면 24,000) 7.24 → 0.63 ms/프레임 · 자동 컬링으로 묶음 절반이 시야 밖일 때 Figura 시간 3.17 → 1.36 ms.
-- **알려진 문제** — 관리자가 아직 이 가지를 게임에서 확인하지 않았다 ·
-  `26.3` 의 반짝임 문제 둘은 26.4 에서 다시 보지 않았다 ·
+- **26.4 에만 있는 것 — 아바타 내용 지문** (`0.1.6.23` · `0.1.6.24`) — `avatar:getContentHash()`(SHA-256 · 소문자 16진수 64자) · `avatar:getContentSize()`(바이트).
+    같은 아바타면 누가 올렸든 · 어느 폴더에서 불렀든 같은 값이다 — 모두가 같은 아바타를 입었는지 견줄 때 쓴다.
+    메타데이터의 이름 · 판 · 작가 · id · 올린 사람 UUID 를 빼고, 키를 이름순으로 정렬해 압축 없이 이어 쓴 바이트열로 잰다(규칙은 `utils/AvatarFingerprint.java` 머리 주석).
+    `avatar:getSize()` 는 그대로 압축 크기다(올린 사람 · 판 · 폴더 이름에 따라 흔들린다).
+- **26.4 에만 있는 것 — 공식 클라우드 연결 없음** (`0.1.6.25`) — 아바타를 주고받고 핑을 나르는 길은 짝 서버 플러그인(FSB) 하나뿐이다. 공식 Figura 클라우드에는 어떤 연결도 하지 않는다.
+    - 옷장 업로드 · 삭제 버튼은 FSB 서버에 붙어 있을 때만 켜지고, 누르면 메뉴 없이 바로 서버로 올린다.
+      버튼이 아닌 길(애드온 · 다른 모드)로 업로드를 불러도 FSB 가 없으면 올리지 않고 «Not uploaded: this server has no Server Cloud» 를 띄운다.
+    - ⚠ FSB 가 없는 곳(싱글 · 리플레이 · FSB 없는 서버)에서는 **남의 아바타가 보이지 않고**, 핑은 자기 화면에서만 돈다. 자기 아바타는 로컬로 그대로 보인다.
+    - 함께 없어진 것: 이모지 · 번역 파일 받기(이모지는 비어 있고 글은 영어) · 옷장 공지(motd) · «새 판 있음» 링크 · 특수 배지와 `/figura badge` · `/figura backend2` ·
+      설정 `Figura Cloud IP` · `Update Channel` · `Cloud Connection Toasts` · `Local Assets` · `Redownload Assets`.
+    - 상태 칸의 넷째(클라우드)는 FSB 서버 연결 여부다. 아바타 판 경고는 이 모드 판과만 견준다(올린 쪽 판의 넷째 자리는 뗀다 · `0.1.6.22`).
+    - 옷장 Help 탭도 없다 — 탭은 Wardrobe · Settings 둘이다.
+- **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
+  Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
+  `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
+  HUD · 초상화에서 글 배경 · 글 그림자 · 파츠 뒤쪽이 잘리던 것(투영의 깊이 범위) ·
+  OIT 를 켜면 HUD 반투명 파츠의 앞뒤 정렬이 틀리던 것 · 1인칭에서 월드 부모 파츠(소품 포함)가 안 그려지던 것 ·
+  1인칭 팔 파츠의 회전이 거의 사라지던 것(라디안을 도로 넘김) ·
+  OIT 를 켜면 1인칭 손 패스의 반투명 정렬이 꺼지던 것(바닐라 반투명 손 아이템 포함) ·
+  1인칭 손 패스도 OIT 로 — 서로 파고든 반투명 파츠 · 손에 든 색유리와 겹친 부피가 맞게 섞인다
+  (바닐라 손 패스에는 OIT 가 없다 · 셰이더팩이 없을 때 · 반투명 손 파츠가 있을 때만 돈다 — 실측 약 0.08 ms/프레임) ·
+  OIT 를 켜면 Figura 가 만든 섞기 렌더 타입 `BLURRY` · `CUTOUT_EMISSIVE_SOLID` 가 반투명 정렬을 잃던 것(바닐라 OIT 짝을 붙였다) ·
+  OIT 를 켜면 반투명 바탕 위 반짝임(`GLINT` · `GLINT2` · `TEXTURED_GLINT`)이 안 보이던 것
+  («빛만 더하는» OIT 짝 — 앞의 반투명만큼 가려진다 · 반짝임 파츠가 있어도 프레임 비용은 측정 오차 안).
+- **알려진 문제** — 관리자가 아직 이 가지를 게임에서 다 확인하지 않았다 ·
+  OIT 를 켜면 반짝임이 맨 앞 면만이 아니라 겹친 반투명 면마다 얹혀 OIT 끔보다 밝다 ·
+  바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
+  Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.21+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.25+26.4-fabric-mc.jar`.
 
 ## 빌드
 
