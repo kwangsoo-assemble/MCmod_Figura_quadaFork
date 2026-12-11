@@ -133,6 +133,11 @@ public abstract class FiguraRenderer {
         return 0;
     }
     protected final List<FiguraTextureSet> textureSets = new ArrayList<>();
+
+    public int textureSetCount() {
+        return textureSets.size();
+    }
+
     public final HashMap<String, FiguraTexture> textures = new HashMap<>();
     public final HashMap<String, FiguraTexture> customTextures = new HashMap<>();
     protected static int shouldRenderPivots;

@@ -126,6 +126,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
     protected int commonRender(double vertOffset) {
         // flag rendering state
         this.isRendering = true;
+        long perf = org.figuramc.figura.utils.PerfProbe.start();
 
         // clear last data
         this.vertexBuffer = new VertexBuffer();
@@ -205,6 +206,10 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
                 customizationStack.pop();
             }
 
+            // 순회 시간은 여기까지 — 아래 즉시 그리기 길의 정점 쓰기는 VERTEX 칸에 따로 잡힌다
+            org.figuramc.figura.utils.PerfProbe.stop(avatar, org.figuramc.figura.utils.PerfProbe.Slot.TRAVERSE, perf);
+            perf = 0L;
+
             // push vertices to vertex consumer
             FiguraMod.pushProfiler("draw");
             if (currentSubmitNodeCollector != null) {
@@ -227,6 +232,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
             checkEmpty();
         }
 
+        org.figuramc.figura.utils.PerfProbe.stop(avatar, org.figuramc.figura.utils.PerfProbe.Slot.TRAVERSE, perf);
         this.isRendering = false;
         if (this.dirty)
             clean();
@@ -292,6 +298,8 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
             hudSelf = (own != null ? own : part.getEffectiveHudLevel()) == hudLevelFilter;
         }
         boolean renderSelf = thisPassedPredicate && hudSelf;
+        if (org.figuramc.figura.utils.PerfProbe.active)
+            org.figuramc.figura.utils.PerfProbe.count(avatar, org.figuramc.figura.utils.PerfProbe.Count.PARTS, 1);
 
         // calculate part transforms
 
@@ -829,6 +837,8 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
     private static final FiguraVec3 uv = FiguraVec3.of(0, 0, 1);
     private void pushToBuffer(int faceCount, VertexData vertexData, PartCustomization customization, FiguraTextureSet textureSet, List<Vertex> vertices, int glowColor) {
         int vertCount = faceCount * 4;
+        if (org.figuramc.figura.utils.PerfProbe.active)
+            org.figuramc.figura.utils.PerfProbe.count(avatar, org.figuramc.figura.utils.PerfProbe.Count.FACES, faceCount);
 
         FiguraVec3 uvFixer = FiguraVec3.of();
         uvFixer.set(textureSet.getWidth(), textureSet.getHeight(), 1); // Dividing by this makes uv 0 to 1
@@ -836,7 +846,8 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         int overlay = customization.overlay;
         int light = vertexData.fullBright ? LightCoordsUtil.FULL_BRIGHT : customization.light;
 
-        Consumer<VertexConsumer> writer = vertexConsumer -> {
+        // 정점 쓰기는 대기열 람다라 나중 단계(바닐라 prepare)에서 돈다 — /figura perf 는 람다를 감싸 그 아바타 칸에 더한다
+        Consumer<VertexConsumer> writer = org.figuramc.figura.utils.PerfProbe.wrapVertex(avatar, vertexConsumer -> {
             // 26.3 선 형식(POSITION_COLOR_NORMAL_LINE_WIDTH)은 정점마다 굵기를 받는다 — 빠지면 «Missing elements in vertex» 크래시.
             // 1.21.8 lines() 의 기본 굵기(창 크기에 맞춘 값)와 같게 · 선 형식이 아니면 BufferBuilder 가 무시한다
             float lineWidth = Minecraft.getInstance().getWindow().getAppropriateLineWidth();
@@ -862,7 +873,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
                         .setLineWidth(lineWidth)
                         .setNormal((float) normal.x, (float) normal.y, (float) normal.z);
             }
-        };
+        });
 
         RenderType renderType = vertexData.renderType;
         // 투명 + 발광은 본 렌더 타입이 바깥선 타입이다 — 주 화면(solid)에 그리지 말고 outline 단계로만

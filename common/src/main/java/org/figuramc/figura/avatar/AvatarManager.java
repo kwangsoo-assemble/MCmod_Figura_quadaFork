@@ -92,7 +92,9 @@ public class AvatarManager {
             Avatar avatar = user.getMainAvatar();
             if (avatar != null) {
                 FiguraMod.pushProfiler(avatar);
+                long perf = org.figuramc.figura.utils.PerfProbe.start();
                 avatar.tick();
+                org.figuramc.figura.utils.PerfProbe.stop(avatar, org.figuramc.figura.utils.PerfProbe.Slot.TICK, perf);
                 FiguraMod.popProfiler();
             }
         }
@@ -126,7 +128,9 @@ public class AvatarManager {
         for (Avatar avatar : LOADED_CEM.values()) {
             if (avatar != null) {
                 FiguraMod.pushProfiler(avatar);
+                long perf = org.figuramc.figura.utils.PerfProbe.start();
                 avatar.tick();
+                org.figuramc.figura.utils.PerfProbe.stop(avatar, org.figuramc.figura.utils.PerfProbe.Slot.TICK, perf);
                 FiguraMod.popProfiler();
             }
         }

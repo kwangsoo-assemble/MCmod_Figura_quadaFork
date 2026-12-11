@@ -303,7 +303,8 @@ public class Configs {
             });
     public static final ConfigType.BoolConfig
             FORCE_SMOOTH_AVATAR = new ConfigType.BoolConfig("force_smooth_avatar", DEV, false),
-            GUI_FPS = new ConfigType.BoolConfig("gui_fps", DEV, false);
+            GUI_FPS = new ConfigType.BoolConfig("gui_fps", DEV, false),
+            PROFILER_SECTIONS = new ConfigType.BoolConfig("profiler_sections", DEV, false);
 
     public static final ConfigType.ButtonConfig REGENERATE_KEY =
             new ConfigType.ButtonConfig("regen_key", DEV, () -> FSB.instance().regenerateKey());

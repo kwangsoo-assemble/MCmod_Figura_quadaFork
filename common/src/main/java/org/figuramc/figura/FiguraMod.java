@@ -89,6 +89,7 @@ public class FiguraMod {
 
 
     public static void tick() {
+        org.figuramc.figura.utils.PerfProbe.tick();
         pushProfiler("network");
         NetworkStuff.tick();
         FSB.instance().tick();
@@ -172,29 +173,40 @@ public class FiguraMod {
     }
 
     // -- profiler -- //
+    // 바닐라 프로파일러 구간 — 설정 profiler_sections 가 켜졌을 때만(파츠마다 열 번 넘게 불려 꺼진 프로파일러에도 값이 든다)
+    // ⚠ 설정은 화면 입력 단계에서만 바뀐다 — 한 렌더 · 틱 안의 push 와 pop 은 같은 값을 본다
+    private static boolean profilerOff() {
+        return !Configs.PROFILER_SECTIONS.value;
+    }
 
     public static void pushProfiler(String name) {
+        if (profilerOff()) return;
         ((MinecraftAccessor)Minecraft.getInstance()).figura$invokeGetMetricsRecorder().getProfiler().push(name);
     }
 
     public static void pushProfiler(Avatar avatar) {
+        if (profilerOff()) return;
         ((MinecraftAccessor)Minecraft.getInstance()).figura$invokeGetMetricsRecorder().getProfiler().push(avatar.entityName.isBlank() ? avatar.owner.toString() : avatar.entityName);
     }
 
     public static void popPushProfiler(String name) {
+        if (profilerOff()) return;
         ((MinecraftAccessor)Minecraft.getInstance()).figura$invokeGetMetricsRecorder().getProfiler().popPush(name);
     }
 
     public static void popProfiler() {
+        if (profilerOff()) return;
         ((MinecraftAccessor)Minecraft.getInstance()).figura$invokeGetMetricsRecorder().getProfiler().pop();
     }
 
     public static <T> T popReturnProfiler(T var) {
+        if (profilerOff()) return var;
         ((MinecraftAccessor)Minecraft.getInstance()).figura$invokeGetMetricsRecorder().getProfiler().pop();
         return var;
     }
 
     public static void popProfiler(int times) {
+        if (profilerOff()) return;
         var profiler = ((MinecraftAccessor)Minecraft.getInstance()).figura$invokeGetMetricsRecorder().getProfiler();
         for (int i = 0; i < times; i++)
             profiler.pop();

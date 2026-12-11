@@ -309,7 +309,9 @@ public class Avatar {
 
         render.reset(permissions.get(Permissions.RENDER_INST));
         worldRender.reset(permissions.get(Permissions.WORLD_RENDER_INST));
+        long perf = org.figuramc.figura.utils.PerfProbe.start();
         run("WORLD_RENDER", worldRender, delta);
+        org.figuramc.figura.utils.PerfProbe.stop(this, org.figuramc.figura.utils.PerfProbe.Slot.WORLD_RENDER_LUA, perf);
     }
 
     public void runPing(int id, byte[] data) {
@@ -400,13 +402,19 @@ public class Avatar {
     }
 
     public void renderEvent(float delta, FiguraMat4 poseMatrix) {
-        if (loaded && luaRuntime != null && luaRuntime.getUser() != null)
+        if (loaded && luaRuntime != null && luaRuntime.getUser() != null) {
+            long perf = org.figuramc.figura.utils.PerfProbe.start();
             run("RENDER", render, delta, renderMode.name(), poseMatrix);
+            org.figuramc.figura.utils.PerfProbe.stop(this, org.figuramc.figura.utils.PerfProbe.Slot.RENDER_LUA, perf);
+        }
     }
 
     public void postRenderEvent(float delta, FiguraMat4 poseMatrix) {
-        if (loaded && luaRuntime != null && luaRuntime.getUser() != null)
+        if (loaded && luaRuntime != null && luaRuntime.getUser() != null) {
+            long perf = org.figuramc.figura.utils.PerfProbe.start();
             run("POST_RENDER", render.post(), delta, renderMode.name(), poseMatrix);
+            org.figuramc.figura.utils.PerfProbe.stop(this, org.figuramc.figura.utils.PerfProbe.Slot.RENDER_LUA, perf);
+        }
         renderMode = EntityRenderMode.OTHER;
     }
 
@@ -417,7 +425,9 @@ public class Avatar {
         if (renderer != null)
             renderer.allowMatrixUpdate = false;
 
+        long perf = org.figuramc.figura.utils.PerfProbe.start();
         run("POST_WORLD_RENDER", worldRender.post(), delta);
+        org.figuramc.figura.utils.PerfProbe.stop(this, org.figuramc.figura.utils.PerfProbe.Slot.WORLD_RENDER_LUA, perf);
     }
 
     public boolean skullRenderEvent(float delta, BlockStateAPI block, ItemStackAPI item, EntityAPI<?> entity, String mode) {

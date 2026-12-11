@@ -600,6 +600,8 @@
     "figura.config.force_smooth_avatar.tooltip": "Force Avatars to always use smooth shading normals",
     "figura.config.gui_fps": "GUI FPS",
     "figura.config.gui_fps.tooltip": "Displays the FPS count in the top left of Figura GUIs",
+    "figura.config.profiler_sections": "Profiler Sections",
+    "figura.config.profiler_sections.tooltip": "Adds per-avatar and per-part sections to the vanilla profiler (F3 + L). Off by default: the sections cost time on every part even when the profiler is idle. For a light per-avatar measurement use /figura perf",
     "figura.config.networking": "Networking",
     "figura.config.networking.tooltip": "Section related to Networking features of Figura.\nEverything in this section is dangerous, which is why everything related to it is under 2 switches and a filter.\nFigura does not take any responsibility for the usage of these features.",
     "figura.config.allow_networking": "Allow Networking",

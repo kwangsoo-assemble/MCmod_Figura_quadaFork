@@ -46,6 +46,9 @@ public class FiguraCommands {
         // debug
         root.then(DebugCommand.getCommand());
 
+        // perf — 아바타별 렌더 비용 재기 (하네스 M79 구조개편 T1)
+        root.then(PerfCommand.getCommand());
+
         // export
         root.then(ExportCommand.getCommand());
 
