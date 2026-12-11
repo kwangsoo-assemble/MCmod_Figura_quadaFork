@@ -427,7 +427,12 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
 ## 26.4 가지 (시험 · 하네스 M79)
 
 - Minecraft 26.4 용 시험 가지 `26.4` 는 **별도 작업 폴더** `../figura_core_internal_26.4`(git worktree)에 있다 — `26.3` 가지를 올린 것 · main · 26.3 폴더와 따로 논다
-- 들어간 것: `26.3` 가지 전부 + main 0.1.6.18 까지 전부(위 이력 30 ~ 35 · README «26.4 가지») · 판 `0.1.6.17+26.4`
+- 들어간 것: `26.3` 가지 전부 + main 0.1.6.18 까지 전부(위 이력 30 ~ 35 · README «26.4 가지») · 판 `0.1.6.21+26.4`
+- **26.4 에만 있는 것 — 촬영용 구조 개편**(하네스 M79 · 설계 `projects/mc_repositories/design/Figura_촬영용_구조개편/plan.md` · 판 `0.1.6.18` ~ `0.1.6.21` · README «26.4 가지»)
+  - 실측: `utils/PerfProbe.java`(꺼져 있으면 `start()` 가 0 — 재는 자리 값 없음) · `commands/PerfCommand.java`(`/figura perf [초]` · `size`) · 프로파일러 구간은 `FiguraMod` 의 `profilerOff()` 로 설정 `profiler_sections` 를 본다
+  - 권한: `permissions/PermissionPack.MAX` 하나 · 권한 화면 · 목록 · 저장(`PermissionManager`)은 지웠다 · `Permissions` 열거형과 호출 자리의 `permissions.get(X)` 는 그대로(값만 MAX) — 새 기능에 권한 검사를 더하지 않는다
+  - 반경 컬링: `EntityRendererMixin.shouldRender` · `FiguraRenderer.cullRadius()` · `hasWorldParts()` · `RendererAPI.cullRadius` · `cullOff` · 설정 `avatar_culling` — ⚠ 넘겨받은 `culler` 를 쓴다(Iris 그림자 패스가 그림자 시야를 넘긴다) · WORLD 파츠는 엔티티 제출 때 그려지므로 그 아바타는 빼면 안 된다
+  - 파츠 컬링: `FiguraModelPart` 상자(`localBounds` · `worldBounds` · `boxInView`) · `isOccluded`(`compat/SodiumCompat` 리플렉션 + 레이 9개) · 자동 컬링은 `ImmediateFiguraRenderer.renderPart` 의 행렬 직후 · 손 아이템 피벗은 `FiguraRenderer.culledPivots`
 - 빌드: **JDK 25** · `./gradlew :fabric:build` → `fabric/build/libs/figura-<판>+26.4-fabric-mc.jar` · ⚠ 판 꼬리 해시는 빌드 때 HEAD 다 — 커밋한 뒤 빌드한다
 - 배포 `projects/mc_repositories/tools/deploy_264.py`(26.4 프로필 · 시험 서버 · 하네스 링크 26.4 jar 도) · 푸시 `repos.py publish core_264` · 릴리스 `repos.py release core_264`(태그 `v<버전>+26.4` · «Latest» 아님 · 🎬 뒤)
 - 26.x 렌더 규칙은 위 «26.3 가지» 절과 같다 · 26.4 GUI 는 «모으기(`extract…`) → `GuiRenderer.render`» · 믹스인 자리는 하네스 scratchpad 점검기(`mixin_audit` · `mixin_at`)로 26.3 기준선과 견준다

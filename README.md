@@ -513,10 +513,10 @@ It is the `26.3` branch moved to 26.4, with everything `main` added since then p
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.17+26.4` — the fourth number is this branch's own release number (counted separately from `main` and `26.3`) |
+| Mod version | `0.1.6.21+26.4` — the fourth number is this branch's own release number (counted separately from `main` and `26.3`) |
 | Based on | This fork's `26.3` branch, with the `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) merged in up to `ce0017d2` (its Vulkan rendering included) |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| Release | Not yet — it will be `v0.1.6.17+26.4`, not marked as "Latest" |
+| Release | Not yet — it will be `v0.1.6.21+26.4`, not marked as "Latest" |
 
 - **Included** — everything on the `26.3` branch, plus everything `main` has up to 0.1.6.18:
   the lighter debug library (21) · title of the open screen (22) · small rigid body groups `physics` (25) · the name condition and per-name avatars for mob (CEM) avatars (12) — `0.1.6.14+26.4` ·
@@ -533,10 +533,27 @@ It is the `26.3` branch moved to 26.4, with everything `main` added since then p
     The cost: those levels are also above the vanilla elements VanillaHUD leaves alone, such as the chat lines.
     Without VanillaHUD nothing changes.
   - `setGlow(false)` is rebuilt on the 26.x glow (parts are sent again in the outline stage) — it behaves the same.
+- **Only on 26.4 — restructuring for filming (`0.1.6.18` – `0.1.6.21`)** — the picture on screen stays the same; drawing other players' avatars costs less. Not on `main` or `26.3`.
+  - **Measuring tool** (`0.1.6.18`) — `/figura perf [seconds]` (1 – 120, default 10) collects, per avatar, the time spent in tick, world render Lua, render Lua, part traversal and vertex writing, and the counts of drawn parts, faces and skips.
+    The result goes to `figura/perf/perf_<time>.txt` and the log, with one line in chat. `/figura perf size` lists faces, parts and textures per loaded avatar.
+    Figura's sections in vanilla's profiler (F3 + L) are now behind the setting `profiler_sections` (off by default) — left on, they cost an open/close per part.
+  - **Permissions removed** (`0.1.6.19`) — every avatar always runs at MAX. There is no permissions screen, no trust buttons in the popup menu and no saved permissions file.
+    `avatar:getPermissionLevel()` always returns `"MAX"`. The permission getters in Lua (`getMax…`, `canRenderOffscreen`, …) keep their names and return the MAX values.
+    The "Reload all" button of section 9 went away with the permissions screen — use the command `/figura reload all`.
+  - **Avatar radius culling** (`0.1.6.20`) — instead of the old "render offscreen" (at MAX it drew avatars behind you and behind walls too), an entity with an avatar is drawn only while a sphere around its model (farthest vertex × 2, at least 2 blocks) touches the view.
+    Distance and Sodium occlusion still do not hide it (far avatars do not disappear). The Iris shadow pass checks its own shadow view, so shadows of avatars off screen stay.
+    `renderer:setCullRadius(blocks | nil | false)` — nil = automatic · false = always draw. `renderer:getCullRadius()` returns the value in use.
+    Avatars with WORLD parts are never culled. Turning the setting `avatar_culling` (on by default) off draws everything as before.
+    Avatars whose scripts move parts far away (tens of blocks with `setPos`) should set `setCullRadius(n)` or `false`.
+  - **Part boxes, view checks and auto culling** (`0.1.6.21`) — `part:getBounds()` (rest-pose box in the part's pixel coordinates) · `setBounds(min, max | nil)` · `getWorldBounds()` (enlarged 1.5× and moved by the last world matrix).
+    `isInView([margin 0.5])` · `isOccluded()` (true only when surely hidden by opaque full blocks · glass, slabs and leaves do not hide · false beyond 64 blocks).
+    `setAutoCull(bool)` (off by default) — when on, the main pass skips the group (its vertices, tasks, children and part Lua) in frames where its box is out of view. `getAutoCull()` · `isCulled()`.
+    The shadow pass, first person, HUD, portraits and skulls are never auto culled. A hidden part's matrix freezes, so ask a visible parent group.
+  - Measured (test avatars, shaders off): an avatar behind you (24,000 faces) 7.24 → 0.63 ms per frame · auto culling with half of the groups out of view, Figura time 3.17 → 1.36 ms.
 - **Known issues** — the maintainer has not checked this branch in game yet ·
   the two glint issues listed for `26.3` have not been checked again on 26.4 ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.17+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.21+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -1060,10 +1077,10 @@ Minecraft **26.4** 용 시험 가지 [`26.4`](https://github.com/kwangsoo-assemb
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.17+26.4` — 넷째 자리는 이 가지의 판 번호다 (main · 26.3 과 따로 센다) |
+| 모드 버전 | `0.1.6.21+26.4` — 넷째 자리는 이 가지의 판 번호다 (main · 26.3 과 따로 센다) |
 | 바탕 | 이 포크의 `26.3` 가지 위에 [NoFigura](https://github.com/Stranik2504/NoFigura) `26.3` 가지를 `ce0017d2` 까지 합쳤다 (그쪽 Vulkan 렌더 포함) |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.17+26.4` 로 낸다 · «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.21+26.4` 로 낸다 · «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — `26.3` 가지의 모든 것에 더해, main 0.1.6.18 까지의 모든 것:
   가벼운 디버그 라이브러리(21) · 열린 화면 제목(22) · 작은 강체 묶음 `physics`(25) · 몹(CEM) 아바타의 이름 조건 · 이름마다 아바타(12) — `0.1.6.14+26.4` ·
@@ -1080,10 +1097,27 @@ Minecraft **26.4** 용 시험 가지 [`26.4`](https://github.com/kwangsoo-assemb
     대신 그 층은 VanillaHUD 가 안 건드리는 바닐라 요소(채팅 글 등)보다도 위에 온다.
     VanillaHUD 가 없으면 달라지는 것이 없다.
   - `setGlow(false)` 는 26.x 발광(파츠를 바깥선 단계에 다시 보낸다) 위에 다시 짰다 — 동작은 같다.
+- **26.4 에만 있는 것 — 촬영용 구조 개편 (`0.1.6.18` ~ `0.1.6.21`)** — 촬영 화면은 그대로 두고, 남의 아바타를 그리는 값을 줄인다. main · 26.3 에는 없다.
+  - **실측 도구** (`0.1.6.18`) — `/figura perf [초]`(1 ~ 120 · 기본 10)는 그 동안 아바타마다 틱 · 월드 렌더 Lua · 렌더 Lua · 파츠 순회 · 정점 쓰기 시간과 그린 파츠 · 면 · 건너뜀 수를 모은다.
+    결과는 `figura/perf/perf_<시각>.txt` 와 로그에 쓰고, 채팅에는 한 줄만 낸다. `/figura perf size` 는 불러온 아바타마다 면 · 파츠 · 텍스처 수를 보인다.
+    바닐라 프로파일러(F3 + L)의 Figura 구간은 설정 `profiler_sections`(기본 끔)로 껐다 — 켜 두면 파츠마다 구간을 여닫는 값이 든다.
+  - **권한 걷기** (`0.1.6.19`) — 모든 아바타가 늘 MAX 로 돈다. 권한 화면 · 팝업 메뉴의 등급 버튼 · 권한 저장 파일이 없다.
+    `avatar:getPermissionLevel()` 은 늘 `"MAX"` 다. 권한 조회 Lua(`getMax…` · `canRenderOffscreen` …)는 이름 그대로 두고 값만 MAX 다.
+    9 의 «모두 다시 불러오기» 버튼은 권한 화면과 함께 없어졌다 — 명령 `/figura reload all` 을 쓴다.
+  - **아바타 반경 컬링** (`0.1.6.20`) — 옛 «화면 밖 렌더»(MAX 에서 등 뒤 · 벽 뒤 아바타까지 다 그렸다) 대신, 모델 둘레 구(가장 먼 정점 × 2 · 최소 2블록)가 시야에 걸칠 때만 그 엔티티를 그린다.
+    거리 · Sodium 가림으로는 여전히 빼지 않는다(먼 아바타가 사라지지 않는다). Iris 그림자 패스는 그림자 시야로 따로 가르므로, 화면 밖 아바타의 그림자는 남는다.
+    `renderer:setCullRadius(블록 | nil | false)` — nil = 자동 · false = 늘 그림. `renderer:getCullRadius()` 로 지금 값을 본다.
+    WORLD 파츠가 있는 아바타는 컬링하지 않는다. 설정 `avatar_culling`(기본 켬)을 끄면 예전처럼 늘 그린다.
+    스크립트로 파츠를 멀리 보내는 아바타(`setPos` 로 수십 블록)는 `setCullRadius(n)` 이나 `false` 를 준다.
+  - **파츠 상자 · 시야 판정 · 자동 컬링** (`0.1.6.21`) — `part:getBounds()`(쉬는 자세 상자 · 파츠 좌표 픽셀) · `setBounds(min, max | nil)` · `getWorldBounds()`(1.5배로 키워 마지막 월드 행렬로 옮긴 상자).
+    `isInView([여유 0.5])` · `isOccluded()`(불투명 꽉 찬 블록에 확실히 가렸을 때만 true · 유리 · 반블록 · 잎은 가림이 아니다 · 64블록 너머는 false).
+    `setAutoCull(bool)`(기본 끔) — 켜면 주 패스에서 상자가 시야 밖인 프레임에 그 묶음(자기 · 태스크 · 자식 · 파츠 Lua)을 건너뛴다. `getAutoCull()` · `isCulled()`.
+    그림자 패스 · 1인칭 · HUD · 초상화 · 머리 블록은 자동 컬링하지 않는다. 숨긴 파츠는 행렬이 멈추므로, 판정은 안 숨기는 부모 묶음에 부른다.
+  - 실측(시험 아바타 · 셰이더 끔): 등 뒤 아바타(면 24,000) 7.24 → 0.63 ms/프레임 · 자동 컬링으로 묶음 절반이 시야 밖일 때 Figura 시간 3.17 → 1.36 ms.
 - **알려진 문제** — 관리자가 아직 이 가지를 게임에서 확인하지 않았다 ·
   `26.3` 의 반짝임 문제 둘은 26.4 에서 다시 보지 않았다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.17+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.21+26.4-fabric-mc.jar`.
 
 ## 빌드
 
