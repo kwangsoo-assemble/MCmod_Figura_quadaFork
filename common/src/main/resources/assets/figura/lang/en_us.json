@@ -869,6 +869,8 @@
     "figura.docs.avatar.get_name": "Gets the name string of this avatar",
     "figura.docs.avatar.get_entity_name": "Attempts to get the entity name of this avatar, defaulting to the avatar name",
     "figura.docs.avatar.get_size": "Gets the file size of this avatar in bytes",
+    "figura.docs.avatar.get_content_hash": "Gets a fingerprint (SHA-256, lowercase hex) of this avatar's content: models, textures, animations, scripts, sounds, resources and metadata except name, version, authors and id\nThe same avatar gives the same value for every player, no matter who uploaded it or from which folder - use it to check that players wear the same avatar",
+    "figura.docs.avatar.get_content_size": "Gets the size in bytes of the content measured by getContentHash, uncompressed\nA rough value - two different avatars can have the same size, so compare getContentHash to check integrity",
     "figura.docs.avatar.has_texture": "Gets whether or not this avatar has a texture",
     "figura.docs.avatar.has_script_error": "Gets whether this script currently has stopped due to an error (kinda useless lol)",
     "figura.docs.avatar.get_permission_level": "Returns this avatar's current permission level",

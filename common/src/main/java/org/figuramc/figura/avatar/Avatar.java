@@ -109,6 +109,9 @@ public class Avatar {
     public Version version;
     public String id;
     public int fileSize;
+    // 내용 지문 — 메타의 이름 · 판 · 작가 · id 를 빼고 키를 정렬해 압축 없이 잰다(utils/AvatarFingerprint) · 못 재면 null · 0
+    public String contentHash;
+    public int contentSize;
     public String color;
     public Map<String, String> badgeToColor = new HashMap<>();
     public Map<String, byte[]> resources = new HashMap<>();
@@ -220,6 +223,7 @@ public class Avatar {
                     }
                 }
                 fileSize = getFileSize();
+                computeContentFingerprint();
                 versionStatus = getVersionStatus();
                 if (entityName.isBlank())
                     entityName = name;
@@ -1304,6 +1308,16 @@ public class Avatar {
 
     public void clearParticles() {
         ParticleAPI.getParticleEngine().figura$clearParticles(owner);
+    }
+
+    private void computeContentFingerprint() {
+        try {
+            org.figuramc.figura.utils.AvatarFingerprint fp = org.figuramc.figura.utils.AvatarFingerprint.of(nbt);
+            contentHash = fp.hash;
+            contentSize = fp.size;
+        } catch (Exception e) {
+            FiguraMod.LOGGER.warn("Failed to generate content fingerprint for model " + this.name, e);
+        }
     }
 
     private int getFileSize() {
