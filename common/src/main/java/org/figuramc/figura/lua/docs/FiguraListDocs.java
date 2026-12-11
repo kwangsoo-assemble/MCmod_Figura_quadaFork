@@ -52,6 +52,11 @@ public class FiguraListDocs {
         put("ascii", List.of());
         put("iso88591", List.of("iso_8859_1"));
     }};
+    // 차례 = 아래에서 위(HudLevel 순서 그대로)
+    private static final LinkedHashSet<String> HUD_LEVELS = new LinkedHashSet<>() {{
+        for (org.figuramc.figura.model.HudLevel value : org.figuramc.figura.model.HudLevel.values())
+            add(value.name());
+    }};
     private static final LinkedHashSet<String> RENDER_TYPES = new LinkedHashSet<>() {{
         for (FiguraRenderTypes value : FiguraRenderTypes.values())
             add(value.name());
@@ -121,6 +126,7 @@ public class FiguraListDocs {
     private enum ListDoc {
         KEYBINDS(() -> FiguraListDocs.KEYBINDS, "Keybinds", "keybinds", 2),
         PARENT_TYPES(() -> FiguraListDocs.PARENT_TYPES, "ParentTypes", "parent_types", 1),
+        HUD_LEVELS(() -> FiguraListDocs.HUD_LEVELS, "HudLevels", "hud_levels", 1),
         RENDER_TYPES(() -> FiguraListDocs.RENDER_TYPES, "FiguraRenderTypes", "render_types", 1),
         TEXTURE_TYPES(() -> FiguraListDocs.TEXTURE_TYPES, "TextureTypes", "texture_types", 1),
         KEY_IDS(() -> new LinkedHashSet<>() {{this.addAll(KeyMappingAccessor.getAll().keySet());}}, "KeyIDs", "key_ids", 2),

@@ -782,6 +782,18 @@ public class Avatar {
         FiguraMod.popProfiler(3);
     }
 
+    /** HUD 부모 파츠 중 그 층(HudLevel)만 그린다 — FiguraHudRenderer 가 층마다 부른다 */
+    public void hudRender(PoseStack stack, SubmitNodeCollector collector, Entity entity, float tickDelta, org.figuramc.figura.model.HudLevel level) {
+        if (renderer == null || !loaded)
+            return;
+        renderer.hudLevelFilter = level;
+        try {
+            hudRender(stack, collector, entity, tickDelta);
+        } finally {
+            renderer.hudLevelFilter = null;
+        }
+    }
+
     public void hudRender(PoseStack stack, SubmitNodeCollector collector, Entity entity, float tickDelta) {
         if (renderer == null || !loaded)
             return;

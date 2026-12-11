@@ -6,7 +6,6 @@ import net.minecraft.world.entity.Entity;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
-import org.figuramc.figura.mixin.gui.GuiGraphicsExtractorAccessor;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 public class FiguraGui {
@@ -28,14 +27,13 @@ public class FiguraGui {
         Entity entity = Minecraft.getInstance().getCameraEntity();
         Avatar avatar = entity == null ? null : AvatarManager.getAvatar(entity);
 
+        // hud parent type — 층마다 그림 속 그림으로 넣는다(FiguraHudLayers) · 여기는 BOTTOM
+        FiguraHudLayers.begin(guiGraphics, avatar, entity, tickDelta);
+
         if (avatar != null) {
-            int width = guiGraphics.guiWidth();
-            int height = guiGraphics.guiHeight();
-
-            FiguraHudRenderState state = new FiguraHudRenderState(avatar, entity, tickDelta, 0, 0, width, height, 1f, null);
-            ((GuiGraphicsExtractorAccessor) guiGraphics).figura$getRenderState().addPicturesInPictureState(state);
-
             if (avatar.luaRuntime != null && !avatar.luaRuntime.renderer.renderHUD) {
+                // 바닐라 HUD 를 건너뛰니 HUD 층은 여기서 다 넣는다(파츠는 지금처럼 보인다)
+                FiguraHudLayers.upTo(guiGraphics, org.figuramc.figura.model.HudLevel.LAST_HUD);
                 if (renderOverlays)
                     renderOverlays(guiGraphics);
 

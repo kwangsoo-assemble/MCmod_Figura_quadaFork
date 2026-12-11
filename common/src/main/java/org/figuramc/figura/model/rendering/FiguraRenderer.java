@@ -67,6 +67,39 @@ public abstract class FiguraRenderer {
     public VanillaModelData vanillaModelData = new VanillaModelData();
 
     public PartFilterScheme currentFilterScheme;
+
+    // -- HUD 층(HudLevel) -- //
+    // hudLevelFilter 가 null 이 아니면 그 층 파츠만 그린다 · 표는 프레임마다 prepareHudLevels 가 채운다
+    public org.figuramc.figura.model.HudLevel hudLevelFilter;
+    public final Map<FiguraModelPart, Integer> hudLevelMasks = new java.util.IdentityHashMap<>(); // 파츠 → 그 파츠 · 자손이 쓰는 층(비트)
+    public final Map<FiguraModelPart, org.figuramc.figura.model.HudLevel> hudLevelOf = new java.util.IdentityHashMap<>(); // 파츠 → 실제 층
+
+    /** HUD 부모 파츠마다 실제 층을 계산해 두고, 이번 프레임에 쓰이는 층(비트)을 돌려준다 — 보이는 파츠만 */
+    public int prepareHudLevels() {
+        hudLevelMasks.clear();
+        hudLevelOf.clear();
+        List<FiguraModelPart> parts = separatedParts.get(ParentType.Hud);
+        if (parts == null || root == null || !root.customization.visible)
+            return 0;
+        int all = 0;
+        for (FiguraModelPart part : parts) {
+            org.figuramc.figura.model.HudLevel inherited = part.parent == null ? org.figuramc.figura.model.HudLevel.BOTTOM : part.parent.getEffectiveHudLevel();
+            all |= collectHudLevels(part, inherited);
+        }
+        return all;
+    }
+
+    private int collectHudLevels(FiguraModelPart part, org.figuramc.figura.model.HudLevel inherited) {
+        if (!part.customization.visible)
+            return 0;
+        org.figuramc.figura.model.HudLevel level = part.hudLevel != null ? part.hudLevel : inherited;
+        hudLevelOf.put(part, level);
+        int mask = 1 << level.ordinal();
+        for (FiguraModelPart child : part.children)
+            mask |= collectHudLevels(child, level);
+        hudLevelMasks.put(part, mask);
+        return mask;
+    }
     public final HashMap<ParentType, ConcurrentLinkedQueue<PivotTransform>> pivotCustomizations = new HashMap<>(ParentType.values().length);
 
     // -- 숨은 피벗 -- //
