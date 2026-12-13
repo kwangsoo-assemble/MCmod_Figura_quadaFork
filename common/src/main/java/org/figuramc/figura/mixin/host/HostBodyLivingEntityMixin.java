@@ -1,6 +1,9 @@
 package org.figuramc.figura.mixin.host;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.core.Holder;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +31,14 @@ public abstract class HostBodyLivingEntityMixin {
         if (host == null || host.friction == null)
             return original;
         return !host.friction;
+    }
+
+    // ★ host:setAttributeOverride (0.1.6.33 · M91 S4) — 내 클라의 내 몸에서 읽을 때만 덮는다(서버 값 · 속성 패킷 · 리스폰은 그대로).
+    //   AttributeInstance 를 바로 읽는 자리(이름표 거리 · scale 등)는 덮이지 않는다.
+    @ModifyReturnValue(method = "getAttributeValue", at = @At("RETURN"))
+    private double figura$attributeOverride(double original, @Local(argsOnly = true) Holder<Attribute> attribute) {
+        Double value = HostBody.attributeOverride((LivingEntity) (Object) this, attribute);
+        return value == null ? original : value;
     }
 
     @Inject(method = "getDimensions", at = @At("RETURN"), cancellable = true)

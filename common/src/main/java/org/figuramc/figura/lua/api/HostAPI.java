@@ -722,6 +722,8 @@ public class HostAPI {
     public final HostBody.Channel cameraBob = new HostBody.Channel();
     public final HostBody.Channel hurtShake = new HostBody.Channel();
     public final HostBody.Channel fovEffect = new HostBody.Channel();
+    /** 내 클라에서 내 몸에만 거는 속성 덮개(0.1.6.33 · M91 S4) — 서버 값은 그대로 · 예측 · 연출용 */
+    public final java.util.Map<net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>, Double> attributeOverrides = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static boolean isVectorOkay(FiguraVec3 vec) {
         return vec.notNaN() && Double.isFinite(vec.x) && Double.isFinite(vec.y) && Double.isFinite(vec.z);
@@ -1076,6 +1078,58 @@ public class HostAPI {
         // 자기 몸 표시 — 보는 모든 클라에서 · nil = 켬(0.1.6.32 · M91 S3)
         if (enabled == null || enabled) HostBody.NO_STEP_SOUNDS.remove(owner.owner);
         else HostBody.NO_STEP_SOUNDS.add(owner.owner);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = String.class, argumentNames = "attribute"),
+                    @LuaMethodOverload(argumentTypes = {String.class, Double.class}, argumentNames = {"attribute", "value"})
+            },
+            value = "host.set_attribute_override"
+    )
+    public HostAPI setAttributeOverride(@LuaNotNil String id, Double value) {
+        // 호스트만 · 내 클라의 내 몸 · LivingEntity.getAttributeValue 에 얹는다(0.1.6.33 · M91 S4)
+        net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute = HostBody.attribute(id);
+        if (attribute == null)
+            throw new LuaError("Unknown attribute: " + id);
+        if (!isHost()) return this;
+        if (value == null) attributeOverrides.remove(attribute);
+        else attributeOverrides.put(attribute, attribute.value().sanitizeValue(value));
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(argumentTypes = String.class, argumentNames = "attribute"),
+            value = "host.get_attribute_override"
+    )
+    public Double getAttributeOverride(@LuaNotNil String id) {
+        net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute = HostBody.attribute(id);
+        if (attribute == null)
+            throw new LuaError("Unknown attribute: " + id);
+        return attributeOverrides.get(attribute);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload,
+                    @LuaMethodOverload(argumentTypes = Double.class, argumentNames = "distance"),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class}, argumentNames = {"distance", "belowNameDistance"})
+            },
+            value = "host.set_name_tag_distance"
+    )
+    public HostAPI setNameTagDistance(Double distance, Double below) {
+        // 자기 몸 표시 — 보는 모든 클라에서 · nil 칸은 바닐라 속성 값 · 0 이면 안 보인다(0.1.6.33 · M91 S4)
+        if (distance == null && below == null) {
+            HostBody.NAME_TAG_DISTANCE.remove(owner.owner);
+        } else {
+            HostBody.NAME_TAG_DISTANCE.put(owner.owner, new double[]{
+                    distance == null ? Double.NaN : Math.max(0, distance),
+                    below == null ? Double.NaN : Math.max(0, below)});
+        }
         return this;
     }
 

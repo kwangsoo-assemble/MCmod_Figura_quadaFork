@@ -21,6 +21,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
+import org.figuramc.figura.lua.LuaNotNil;
 import org.figuramc.figura.lua.LuaWhitelist;
 import org.figuramc.figura.lua.NbtToLua;
 import org.figuramc.figura.lua.ReadOnlyLuaView;
@@ -142,6 +143,23 @@ public class EntityAPI<T extends Entity> {
     @LuaMethodDoc("entity.get_uuid")
     public String getUUID() {
         return entityUUID.toString();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(argumentTypes = String.class, argumentNames = "attribute"),
+            value = "entity.get_attribute"
+    )
+    public Double getAttribute(@LuaNotNil String id) {
+        // 서버가 보낸 값 — AttributeInstance 를 바로 읽어 호스트 덮개(getAttributeValue)를 지나지 않는다(0.1.6.33 · M91 S4)
+        checkEntity();
+        net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute = org.figuramc.figura.utils.HostBody.attribute(id);
+        if (attribute == null)
+            throw new LuaError("Unknown attribute: " + id);
+        if (!(entity instanceof LivingEntity living))
+            return null;
+        net.minecraft.world.entity.ai.attributes.AttributeInstance instance = living.getAttribute(attribute);
+        return instance == null ? null : instance.getValue();
     }
 
     @LuaWhitelist

@@ -3,8 +3,13 @@ package org.figuramc.figura.utils;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
@@ -42,6 +47,8 @@ public final class HostBody {
     public static final Set<UUID> NO_WATER_EFFECTS = ConcurrentHashMap.newKeySet();
     /** 걸음 · 착지 · 헤엄 소리를 끈 엔티티 UUID(0.1.6.32) */
     public static final Set<UUID> NO_STEP_SOUNDS = ConcurrentHashMap.newKeySet();
+    /** 이름표 보이는 거리 — 엔티티 UUID → {이름표, 아래 줄} · NaN 칸은 바닐라 속성 값(0.1.6.33) */
+    public static final Map<UUID, double[]> NAME_TAG_DISTANCE = new ConcurrentHashMap<>();
 
     /** GameRenderer.renderLevel 이 카메라(월드 투영)용으로 bobView 를 부르는 동안 true — 그 호출에는 손 흔들림 배율을 안 건다 */
     public static boolean cameraPass = false;
@@ -144,10 +151,37 @@ public final class HostBody {
         NO_SPRINT_PARTICLES.remove(avatar.owner);
         NO_WATER_EFFECTS.remove(avatar.owner);
         NO_STEP_SOUNDS.remove(avatar.owner);
+        NAME_TAG_DISTANCE.remove(avatar.owner);
         if (BOX_SCALES.remove(avatar.owner) != null) {
             Entity entity = EntityUtils.getEntityByUUID(avatar.owner);
             if (entity != null) entity.refreshDimensions();
         }
+    }
+
+    /** 속성 이름 → 등록된 속성 · `minecraft:` 는 생략 가능 · 모르는 이름이면 null */
+    public static Holder<Attribute> attribute(String id) {
+        Identifier key = id == null ? null : Identifier.tryParse(id);
+        if (key == null)
+            return null;
+        return BuiltInRegistries.ATTRIBUTE.get(key).<Holder<Attribute>>map(h -> h).orElse(null);
+    }
+
+    /** 내 클라의 내 몸에 걸린 속성 덮개 · 없으면 null(아바타 없음 · 오류 · 패닉 포함) */
+    public static Double attributeOverride(LivingEntity entity, Holder<Attribute> attribute) {
+        if (!isLocalPlayer(entity))
+            return null;
+        HostAPI host = host();
+        if (host == null || host.attributeOverrides.isEmpty())
+            return null;
+        return host.attributeOverrides.get(attribute);
+    }
+
+    /** 이 엔티티의 이름표 거리(0 이름표 · 1 아래 줄) · 덮개가 없으면 바닐라 값 그대로 */
+    public static double nameTagDistance(Entity entity, int slot, double vanilla) {
+        if (NAME_TAG_DISTANCE.isEmpty() || AvatarManager.panic || entity == null)
+            return vanilla;
+        double[] d = NAME_TAG_DISTANCE.get(entity.getUUID());
+        return d == null || Double.isNaN(d[slot]) ? vanilla : d[slot];
     }
 
     /** 1인칭 손 흔들림 배율 — 호스트 아바타의 값 · 없으면 1(바닐라) */

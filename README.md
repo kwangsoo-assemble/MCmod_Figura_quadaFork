@@ -558,7 +558,13 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - Scales (host only · `(scale, [ticks])` · `nil` is 1 · with ticks it eases over that time): `host:setCameraBobScale` (camera bobbing while walking) · `setHurtShakeScale` (tilt when hurt) · `setFovEffectScale` (sprint · speed · underwater FOV effects).
       Getters: `getCameraBobScale()` · `getHurtShakeScale()` · `getFovEffectScale()`.
     - Own body, shown on every client: `host:setWaterEffects(bool)` (water splash · drowning bubbles · their sounds) · `host:setStepSounds(bool)` (step · landing · swim sounds) · `nil` is on.
-      With the footstep engine mod (block_custom_rules), steps out of water come from that mod, so `setStepSounds` does not turn them off.
+      The footstep engine mod (block_custom_rules) follows `setStepSounds` from 3.2.2 (with older versions, steps out of water still come from that mod).
+- **Only on 26.4 — reading attributes · overrides · name tag distance** (`0.1.6.33`)
+    - Read: `entity:getAttribute(id)` — the value the server sent (no override) · `minecraft:` may be omitted · `nil` if not a living entity · an unknown id is an error.
+    - Override (host only · your own entity on your own client): `host:setAttributeOverride(id, value | nil)` · `host:getAttributeOverride(id)` — the server value stays, so the server may correct movement that disagrees (for prediction and effects).
+      Only attributes read through `LivingEntity.getAttributeValue` are affected (`gravity` · `friction_modifier` · `air_drag_modifier` · `bounciness` …) · ones read directly, such as `scale`, are not.
+      A `camera_distance` override also wins while riding (vanilla uses the larger of your distance and the vehicle's).
+    - Own body, shown on every client: `host:setNameTagDistance(distance, belowNameDistance)` — how far the name tag and the line below it (scoreboard) can be seen · 0 hides them · a `nil` slot uses the vanilla attribute · no arguments resets both.
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -1145,7 +1151,13 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - 배율(호스트만 · `(배율, [틱])` · `nil` 은 1 · 틱을 주면 그동안 옮겨 간다): `host:setCameraBobScale`(걸을 때 카메라 흔들림) · `setHurtShakeScale`(맞을 때 기울기) · `setFovEffectScale`(달리기 · 속도 · 물속 시야각 효과).
       읽기: `getCameraBobScale()` · `getHurtShakeScale()` · `getFovEffectScale()`.
     - 자기 몸 표시(보는 모든 클라에서 · `nil` 은 켬): `host:setWaterEffects(불)`(물 튐 · 익사 거품 · 그 소리) · `host:setStepSounds(불)`(걸음 · 착지 · 헤엄 소리).
-      발소리 엔진 모드(block_custom_rules)가 있으면 물 밖 걸음은 그 모드가 내서 `setStepSounds` 로 꺼지지 않는다.
+      발소리 엔진 모드(block_custom_rules)는 3.2.2 부터 `setStepSounds` 를 따른다(그 앞 판에서는 물 밖 걸음이 그 모드에서 난다).
+- **26.4 에만 있는 것 — 속성 읽기 · 덮개 · 이름표 거리** (`0.1.6.33`)
+    - 읽기: `entity:getAttribute(이름)` — 서버가 보낸 값(덮개 없음) · `minecraft:` 생략 가능 · 살아 있는 엔티티가 아니면 `nil` · 모르는 이름은 오류.
+    - 덮개(호스트만 · 내 클라의 내 몸만): `host:setAttributeOverride(이름, 값 | nil)` · `host:getAttributeOverride(이름)` — 서버 값은 그대로라 움직임이 어긋나면 서버가 되돌릴 수 있다(예측 · 연출용).
+      `LivingEntity.getAttributeValue` 로 읽는 속성만 먹는다(`gravity` · `friction_modifier` · `air_drag_modifier` · `bounciness` …) · `scale` 처럼 바로 읽는 것은 안 먹는다.
+      `camera_distance` 덮개는 탑승 중에도 이긴다(바닐라는 «내 거리 · 탈것 거리 중 큰 것»).
+    - 자기 몸 표시(보는 모든 클라에서): `host:setNameTagDistance(거리, 아래줄거리)` — 이름표 · 아래 줄(점수판)이 보이는 거리 · 0 이면 숨김 · `nil` 칸은 바닐라 속성 · 인자 없이 부르면 둘 다 바닐라.
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
