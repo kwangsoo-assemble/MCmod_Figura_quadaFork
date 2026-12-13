@@ -1181,6 +1181,8 @@
     "figura.docs.host.set_attribute_override": "Overrides an attribute of your own entity on your own client only (host only)\nThe server value stays the same, so the server may correct movement that disagrees with it\nThe attribute id may omit \"minecraft:\" · nil removes the override\nFor \"camera_distance\" it also wins over the vehicle's distance while riding",
     "figura.docs.host.get_attribute_override": "Returns the attribute override set with setAttributeOverride, or nil",
     "figura.docs.host.set_name_tag_distance": "Sets how far away the avatar's name tag and the line below it (scoreboard) can be seen, on every client that sees it\n0 hides them · nil uses the vanilla attribute · calling it without arguments resets both",
+    "figura.docs.host.set_forced_prone": "Forces your own body into the swimming pose (host only): crawling on land, swimming in water\nNot applied while riding, sleeping or spectating · other players see the pose the server sets\nnil or false turns it off",
+    "figura.docs.host.set_pushable": "Makes the avatar's own entity neither push nor get pushed by other entities, on every client that sees it\nnil makes it vanilla",
     "figura.docs.host.set_step_sounds": "Plays or mutes the step, landing and swimming sounds of the avatar's own entity, on every client that sees it\nnil plays them",
     "figura.docs.host.set_swim_allowed": "Allows or blocks swimming (sprinting underwater)\nnil allows it\nOnly works on the host",
     "figura.docs.host.set_movement_allowed": "Allows or blocks walking (forward · back · sideways input and the move vector)\nnil allows it\nNot applied while spectating or viewing through another entity\nOnly works on the host",

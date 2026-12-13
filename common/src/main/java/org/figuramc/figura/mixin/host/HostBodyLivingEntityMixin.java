@@ -41,6 +41,12 @@ public abstract class HostBodyLivingEntityMixin {
         return value == null ? original : value;
     }
 
+    // host:setPushable(false) — 밀 수 있는 엔티티 목록(getPushableEntities)에서도 빠진다(0.1.6.34)
+    @ModifyReturnValue(method = "isPushable", at = @At("RETURN"))
+    private boolean figura$noPush(boolean original) {
+        return original && !HostBody.muted(HostBody.NO_PUSH, (Entity) (Object) this);
+    }
+
     @Inject(method = "getDimensions", at = @At("RETURN"), cancellable = true)
     private void figura$scaleBoundingBox(Pose pose, CallbackInfoReturnable<EntityDimensions> cir) {
         if (HostBody.BOX_SCALES.isEmpty() || pose == Pose.SLEEPING || AvatarManager.panic)

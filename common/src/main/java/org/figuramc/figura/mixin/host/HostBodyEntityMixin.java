@@ -28,6 +28,11 @@ public abstract class HostBodyEntityMixin {
     @Inject(method = "push(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)
     private void figura$noEntityPush(Entity other, CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
+        // host:setPushable(false) — 보는 모든 클라에서 그 사람이 끼면 끊는다(0.1.6.34)
+        if (HostBody.muted(HostBody.NO_PUSH, self) || HostBody.muted(HostBody.NO_PUSH, other)) {
+            ci.cancel();
+            return;
+        }
         if (!HostBody.isLocalPlayer(self) && !HostBody.isLocalPlayer(other))
             return;
         HostAPI host = HostBody.host();

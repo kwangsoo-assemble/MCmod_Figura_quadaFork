@@ -565,6 +565,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
       Only attributes read through `LivingEntity.getAttributeValue` are affected (`gravity` · `friction_modifier` · `air_drag_modifier` · `bounciness` …) · ones read directly, such as `scale`, are not.
       A `camera_distance` override also wins while riding (vanilla uses the larger of your distance and the vehicle's).
     - Own body, shown on every client: `host:setNameTagDistance(distance, belowNameDistance)` — how far the name tag and the line below it (scoreboard) can be seen · 0 hides them · a `nil` slot uses the vanilla attribute · no arguments resets both.
+- **Only on 26.4 — turning off pushing · forced prone** (`0.1.6.34`)
+    - Own body, shown on every client (`nil` is vanilla): `host:setPushable(bool)` — when false, the entity neither pushes nor gets pushed (players · mobs · mannequins).
+    - Host only: `host:setForcedProne(bool)` — puts your own body in the swimming pose (on land you crawl and fit through 1-block gaps · in water you swim without sprinting) · ignored while riding, sleeping or spectating.
+      Other players see the pose the server sets, so set the player's pose on the server too (for example CommandHelper `set_entity_pose(uuid, 'SWIMMING', true)`).
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -1158,6 +1162,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
       `LivingEntity.getAttributeValue` 로 읽는 속성만 먹는다(`gravity` · `friction_modifier` · `air_drag_modifier` · `bounciness` …) · `scale` 처럼 바로 읽는 것은 안 먹는다.
       `camera_distance` 덮개는 탑승 중에도 이긴다(바닐라는 «내 거리 · 탈것 거리 중 큰 것»).
     - 자기 몸 표시(보는 모든 클라에서): `host:setNameTagDistance(거리, 아래줄거리)` — 이름표 · 아래 줄(점수판)이 보이는 거리 · 0 이면 숨김 · `nil` 칸은 바닐라 속성 · 인자 없이 부르면 둘 다 바닐라.
+- **26.4 에만 있는 것 — 밀림 끄기 · 엎드리기 강제** (`0.1.6.34`)
+    - 자기 몸 표시(보는 모든 클라에서 · `nil` 은 바닐라): `host:setPushable(불)` — 거짓이면 남을 밀지도 남에게 밀리지도 않는다(사람 · 몹 · 마네킹).
+    - 호스트만: `host:setForcedProne(불)` — 내 몸 자세를 수영 자세로(땅 = 기어가기 · 1칸 틈을 지나간다 · 물속 = 달리지 않아도 수영) · 탈것 · 잠 · 관전 중에는 안 먹는다.
+      남의 화면 자세는 서버가 정한다 — 서버에서 그 플레이어 자세를 같이 고정해야 남에게도 엎드린 모습이 보인다(예: CommandHelper `set_entity_pose(uuid, 'SWIMMING', true)`).
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·

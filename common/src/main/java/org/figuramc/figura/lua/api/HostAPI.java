@@ -712,6 +712,8 @@ public class HostAPI {
     public boolean jumpAllowed = true;
     public boolean glideAllowed = true;
     public boolean forcedSneak = false;
+    /** 엎드리기 강제(0.1.6.34 · M91 S5) — 땅 = 기어가기 자세 · 물 = 수영 */
+    public boolean forcedProne = false;
     public boolean hotbarAllowed = true;
     public boolean offhandSwapAllowed = true;
     /** 시점 강제 — null = 바닐라(F5 로 바꿀 수 있다) */
@@ -1266,6 +1268,35 @@ public class HostAPI {
     )
     public HostAPI setForcedSneak(Boolean allowed) {
         if (isHost()) this.forcedSneak = allowed == null ? false : allowed;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "forced"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_forced_prone"
+    )
+    public HostAPI setForcedProne(Boolean forced) {
+        // 호스트만 · 남 화면 자세는 서버가 정한다(CH _pose_force 의 set_entity_pose) — 둘을 같이 쓴다(0.1.6.34 · M91 S5)
+        if (isHost()) this.forcedProne = forced != null && forced;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "pushable"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_pushable"
+    )
+    public HostAPI setPushable(Boolean pushable) {
+        // 자기 몸 표시 — 보는 모든 클라에서 · nil = 바닐라(0.1.6.34 · M91 S5)
+        if (pushable == null || pushable) HostBody.NO_PUSH.remove(owner.owner);
+        else HostBody.NO_PUSH.add(owner.owner);
         return this;
     }
 

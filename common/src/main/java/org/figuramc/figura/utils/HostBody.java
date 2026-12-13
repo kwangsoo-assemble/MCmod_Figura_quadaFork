@@ -47,6 +47,8 @@ public final class HostBody {
     public static final Set<UUID> NO_WATER_EFFECTS = ConcurrentHashMap.newKeySet();
     /** 걸음 · 착지 · 헤엄 소리를 끈 엔티티 UUID(0.1.6.32) */
     public static final Set<UUID> NO_STEP_SOUNDS = ConcurrentHashMap.newKeySet();
+    /** 남을 밀지도 남에게 밀리지도 않는 엔티티 UUID(0.1.6.34) */
+    public static final Set<UUID> NO_PUSH = ConcurrentHashMap.newKeySet();
     /** 이름표 보이는 거리 — 엔티티 UUID → {이름표, 아래 줄} · NaN 칸은 바닐라 속성 값(0.1.6.33) */
     public static final Map<UUID, double[]> NAME_TAG_DISTANCE = new ConcurrentHashMap<>();
 
@@ -152,10 +154,19 @@ public final class HostBody {
         NO_WATER_EFFECTS.remove(avatar.owner);
         NO_STEP_SOUNDS.remove(avatar.owner);
         NAME_TAG_DISTANCE.remove(avatar.owner);
+        NO_PUSH.remove(avatar.owner);
         if (BOX_SCALES.remove(avatar.owner) != null) {
             Entity entity = EntityUtils.getEntityByUUID(avatar.owner);
             if (entity != null) entity.refreshDimensions();
         }
+    }
+
+    /** 엎드리기 강제 — 호스트 아바타가 걸었나(관전 보호 · 탈것 · 잠 제외) */
+    public static boolean forcedProne(Player player) {
+        if (!(player instanceof LocalPlayer local) || !isLocalPlayer(player) || player.isPassenger() || player.isSleeping())
+            return false;
+        HostAPI host = controlHost(local);
+        return host != null && host.forcedProne;
     }
 
     /** 속성 이름 → 등록된 속성 · `minecraft:` 는 생략 가능 · 모르는 이름이면 null */
