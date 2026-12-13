@@ -474,10 +474,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.26+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.27+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| Release | Not yet — it will be `v0.1.6.26+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | Not yet — it will be `v0.1.6.27+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -530,6 +530,14 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - The popup menu (Cancel · Reload Avatar) is no longer opened. Pressing the key while not looking at another player does nothing.
     - Right-clicking a player with a debug stick no longer opens the wardrobe — the debug stick is vanilla again.
     - The wardrobe has a **Reload from Server** button: it removes the pin and loads the player's own avatar again (in a replay, the recorded one). If nothing was pinned, it just reloads their avatar — the job of the old popup "Reload Avatar".
+- **Only on 26.4 — body control and skins (the SillyPlugin features we use, moved into the core)** (`0.1.6.27`) — no SillyPlugin needed. The names are SillyPlugin's, on `host:` and `client:` instead of `silly:`. There is no cheat setting and no server opt-out check.
+    - Host only (does nothing when someone else's avatar calls it): `host:setVelocity(vec)` · `setPos(vec, [packet only])` · `setRot(vec2)` · `setGravity` · `setFriction(bool | number)` · `setFly` · `setCanFly` · `setNoclip` · `setEntityCollisions` · `setSwimAllowed` · `setBindPressed("key.jump", bool)` · `setHandBobScale(scale, [ticks])` · `setHandSwayScale`.
+      `nil` restores vanilla for the body states. When the avatar is removed or its script stops, everything is vanilla again.
+    - Display on the avatar's own entity (on every client that sees it): `host:setBoundingBoxScale(n | w, h)` (0.05 to 16 · the eye height and the server hitbox stay vanilla) · mob (CEM) avatars use `user:setBoundingBoxScale` · `host:setSprintParticles(bool)` · `host:setBodyRot(n)`.
+      Reading: `host:getDeltaMovement()` · `getHandBobScale()` · `getHandSwayScale()`.
+    - `client:getSkin(name | UUID | player)` → the skin texture id (give it to `setPrimaryTexture("RESOURCE", id)`) · `client:getSkinModel(…)` → `"SLIM"` or `"WIDE"`.
+      Players who are not in the tab list return `nil` while they are fetched, and the value on a later call. `nil` if not found.
+    - Unlike SillyPlugin: no `silly` global, no `setVel` alias, no skin callback (it registered an avatar texture), and the block slipperiness override only applies on the client thread.
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -547,7 +555,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.26+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.27+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -1032,10 +1040,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.26+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.27+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.26+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.27+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
@@ -1088,6 +1096,14 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - 팝업 메뉴(취소 · 다시 불러오기)는 더 열리지 않는다. 다른 플레이어를 안 보고 누르면 아무 일도 없다.
     - 디버그 막대기로 플레이어를 우클릭해도 옷장이 안 열린다 — 디버그 막대기는 바닐라로 돌아갔다.
     - 옷장에 **«서버에서 다시 불러오기»**(Reload from Server) 단추가 있다 — 고정을 풀고 그 사람 아바타를 다시 받는다(리플레이면 녹화 당시 아바타). 고정이 없었으면 그 아바타를 다시 불러온다 — 옛 팝업 «다시 불러오기» 몫이다.
+- **26.4 에만 있는 것 — 몸 조종 · 스킨 (SillyPlugin 쓰임 기능을 코어로)** (`0.1.6.27`) — SillyPlugin 없이 쓴다. 이름은 SillyPlugin 그대로이고 `silly:` 대신 `host:` · `client:` 다. 치트 설정 · 서버 옵트아웃 검사는 없다.
+    - 호스트만(남의 아바타에서 부르면 아무 일도 안 한다): `host:setVelocity(vec)` · `setPos(vec, [패킷만])` · `setRot(vec2)` · `setGravity` · `setFriction(불 | 숫자)` · `setFly` · `setCanFly` · `setNoclip` · `setEntityCollisions` · `setSwimAllowed` · `setBindPressed("key.jump", 불)` · `setHandBobScale(배율, [틱])` · `setHandSwayScale`.
+      몸 상태의 `nil` 은 바닐라로 되돌린다. 아바타가 내려가거나 스크립트가 멈추면 저절로 바닐라다.
+    - 자기 몸 표시(보는 모든 클라에서): `host:setBoundingBoxScale(n | w, h)`(0.05 ~ 16 · 눈높이 · 서버 상자는 바닐라) · 몹(CEM) 아바타는 `user:setBoundingBoxScale` · `host:setSprintParticles(불)` · `host:setBodyRot(n)`.
+      읽기: `host:getDeltaMovement()` · `getHandBobScale()` · `getHandSwayScale()`.
+    - `client:getSkin(이름 | UUID | 플레이어)` → 스킨 텍스처 id(`setPrimaryTexture("RESOURCE", id)` 에 준다) · `client:getSkinModel(…)` → `"SLIM"` · `"WIDE"`.
+      탭 목록에 없는 사람은 받아 오는 동안 `nil` 이고 다음 호출부터 값이다. 못 찾으면 `nil`.
+    - SillyPlugin 과 다른 것: `silly` 전역 · `setVel` 별칭 · 스킨 콜백(아바타 텍스처 등록)은 없다 · 블록 미끄럼 값은 내 클라 스레드만 덮는다.
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
@@ -1105,7 +1121,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.26+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.27+26.4-fabric-mc.jar`.
 
 ## 빌드
 
