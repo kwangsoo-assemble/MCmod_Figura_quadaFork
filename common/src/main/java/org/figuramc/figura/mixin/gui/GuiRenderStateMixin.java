@@ -33,6 +33,12 @@ public abstract class GuiRenderStateMixin implements GuiRenderStateExtension {
         return true;
     }
 
+    @Override
+    public void figura$moveBlurToNewStratum() {
+        nextStratum();
+        firstStratumAfterBlur = strata.size() - 1;
+    }
+
     // 우리가 HUD 끝에 자리를 이미 정했으면 화면(ESC 등)의 흐림 요청은 «바닐라 흐림도 돌려라» 표시만 남긴다 — 자리는 우리 것(바로 앞 빈 층)
     @Inject(method = "blurBeforeThisStratum", at = @At("HEAD"), cancellable = true)
     private void figura$sharedBlurStratum(CallbackInfo ci) {

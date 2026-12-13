@@ -53,6 +53,7 @@ import java.util.Optional;
  *   `Gui.extractRenderState` 가 HUD 를 다 모은 직후 새 층을 열고 그 앞을 흐림 자리로 정한다(GuiHudPostMixin · GuiRenderStateMixin)
  *   → `GuiRenderer.draw` 가 흐림 앞 칸(월드 · HUD)을 main 에 그린 뒤 `processBlurEffect` 를 부르는 그 자리에서 우리 체인 → 바닐라 흐림(요청됐으면) 차례(GuiRendererMixin)
  *   흐림 자리 뒤에 그릴 칸이 없으면 바닐라가 그 자리를 건너뛴다 — 그때는 draw 끝에서 돌린다(뒤에 그린 것이 없으니 같은 자리)
+ *   OneConfig(VanillaHUD)는 같은 자리에서 HUD 요소를 다시 그린다 — 그 끝(`submitHud` RETURN)에서 자리를 한 층 뒤로 옮긴다(afterOneConfigHud)
  *   = HUD(파츠 층 `PLAYER_LIST` 까지) 위 · 화면(인벤토리 판 · 열린 채팅 · ESC 흐림) · 토스트 · F3 · 자막 · 파츠 층 `SCREEN_BACKGROUND` ~ `TOP` 밑
  * ★ 카메라 주인 아바타 것만 돈다(`setPostEffect` 와 같은 주인 규칙)
  *
@@ -65,7 +66,7 @@ public final class FiguraHudPostEffect {
 
     private static GuiRenderState markedState;
     private static RendererAPI renderer;
-    private static boolean vanillaBlur, done;
+    private static boolean vanillaBlur, done, ownStratum;
 
     private static PostChain ringChain;
     private static final Map<String, MappableRingBuffer> RINGS = new HashMap<>();
@@ -86,8 +87,16 @@ public final class FiguraHudPostEffect {
         renderer = avatar.luaRuntime.renderer;
         markedState = state;
         // 누가 이미 더 앞에 흐림 자리를 정했다 — 그 자리에서 우리 체인 → 그 흐림
-        if (!((GuiRenderStateExtension) state).figura$blurAtNewStratum())
+        ownStratum = ((GuiRenderStateExtension) state).figura$blurAtNewStratum();
+        if (!ownStratum)
             vanillaBlur = true;
+    }
+
+    /** OneConfig.submitHud RETURN — VanillaHUD 가 가로챈 HUD 요소 · 미룬 파츠 층이 방금 흐림 자리 뒤에 들어갔다 → 자리를 그 뒤로 옮긴다
+     *  우리가 연 자리일 때만(누가 더 앞에 정한 자리는 그대로) · OneConfig 가 우리보다 먼저 불렸으면 markedState 가 없어 아무것도 안 한다 */
+    public static void afterOneConfigHud(GuiRenderState state) {
+        if (state == markedState && ownStratum)
+            ((GuiRenderStateExtension) state).figura$moveBlurToNewStratum();
     }
 
     /** GuiRenderState.blurBeforeThisStratum HEAD — true 면 바닐라 호출을 막는다(자리는 이미 우리 것 · 흐림은 그 뒤에 돈다) */
@@ -125,6 +134,7 @@ public final class FiguraHudPostEffect {
         renderer = null;
         vanillaBlur = false;
         done = false;
+        ownStratum = false;
     }
 
     // -- 돌리기 -- //
