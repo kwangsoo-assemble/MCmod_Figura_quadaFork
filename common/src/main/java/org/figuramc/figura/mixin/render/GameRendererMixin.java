@@ -165,6 +165,11 @@ public abstract class GameRendererMixin implements GameRendererAccessor {
         return hudProjection;
     }
 
+    @Override
+    public CrossFrameResourcePool figura$getResourcePool() {
+        return resourcePool;
+    }
+
     // HUD 부모 파츠 층 — GUI 를 실제로 그리기 직전에 TOP 을 넣고 프레임을 닫는다(FiguraHudLayers)
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V"))
     private void figura$beforeGuiDraw(CallbackInfo ci) {

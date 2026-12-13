@@ -445,6 +445,9 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     믹스인 `mixin/host/`(Entity · LivingEntity · Player · LocalPlayer · Block · GameRenderer.bobView · FirstPersonHandsAndItemsRenderer)는 `utils/HostBody.host()` 로 «살아 있는 호스트 아바타» 의 값만 읽는다 — 엔티티 값(`setNoGravity` 등)을 바꾸지 않아 아바타가 내려가면 저절로 바닐라(날기만 `mayFlyWasForced` 로 한 번 내린다) ·
     자기 몸 표시(충돌 상자 `HostBody.BOX_SCALES` · 달리기 먼지 `NO_SPRINT_PARTICLES` · `setBodyRot`)는 보는 모든 클라에서 돌고 `Avatar.clean()` · 런타임 오류 때 `HostBody.release` · 몹(CEM)은 `user:setBoundingBoxScale`(`EntityAPI.wearer` — 그 아바타의 user 객체에서만) ·
     충돌 상자는 플레이어 · 몹 모두 `LivingEntity.getDimensions` RETURN 한 자리(SillyPlugin 은 둘로 갈랐다) · `client:getSkin` · `getSkinModel` 은 엔티티 → 탭 목록 → `services().profileResolver()` + `SkinManager.get`(비동기 · 처음엔 nil · 10초 뒤 다시)
+  - **HUD 후처리 층 `renderer:setHudPostEffect` · `setHudPostUniform`**(하네스 M90 S6 · `0.1.6.28` · 설계 `projects/mc_repositories/design/아바타_26.4/plan.md` §2-2) — `gui/FiguraHudPostEffect` · 자리는 바닐라 메뉴 흐림 자리 한 곳:
+    `GuiHudPostMixin`(`Gui.extractRenderState` 의 HUD 직후 새 층 + 흐림 표시) · `GuiRenderStateMixin`(화면의 `blurBeforeThisStratum` 은 «바닐라 흐림도» 표시만 · `reset`) · `GuiRendererMixin`(`draw` 의 `processBlurEffect` 를 감싸 우리 체인 → 바닐라 흐림 · 그 자리를 건너뛴 프레임은 `draw` RETURN) ·
+    uniform 은 PostPass 블록 버퍼가 `USAGE_UNIFORM` 뿐이라 바꾼 블록만 우리 `MappableRingBuffer` 를 `process` 동안 `customUniforms` 에 끼웠다 되돌린다(이름은 JSON `name` 을 따로 읽는다) · 시험 효과 `figura:hud_test_wave`(jar `assets/figura/post_effect` · `shaders/post`)
 - 빌드: **JDK 25** · `./gradlew :fabric:build` → `fabric/build/libs/figura-<판>+26.4-fabric-mc.jar` · ⚠ 판 꼬리 해시는 빌드 때 HEAD 다 — 커밋한 뒤 빌드한다
 - 배포 `projects/mc_repositories/tools/deploy_264.py`(26.4 프로필 · 시험 서버 · 하네스 링크 26.4 jar 도) · 푸시 `repos.py publish core_264` · 릴리스 `repos.py release core_264`(태그 `v<버전>+26.4` · «Latest» 아님 · 🎬 뒤)
 - 26.x 렌더 규칙은 위 «26.3 가지» 절과 같다 · 26.4 GUI 는 «모으기(`extract…`) → `GuiRenderer.render`» · 믹스인 자리는 하네스 scratchpad 점검기(`mixin_audit` · `mixin_at`)로 26.3 기준선과 견준다

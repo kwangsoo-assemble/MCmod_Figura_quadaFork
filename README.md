@@ -474,10 +474,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.27+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.28+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| Release | Not yet — it will be `v0.1.6.27+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | Not yet — it will be `v0.1.6.28+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -538,6 +538,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - `client:getSkin(name | UUID | player)` → the skin texture id (give it to `setPrimaryTexture("RESOURCE", id)`) · `client:getSkinModel(…)` → `"SLIM"` or `"WIDE"`.
       Players who are not in the tab list return `nil` while they are fetched, and the value on a later call. `nil` if not found.
     - Unlike SillyPlugin: no `silly` global, no `setVel` alias, no skin callback (it registered an avatar texture), and the block slipperiness override only applies on the client thread.
+- **Only on 26.4 — HUD post effect layer** (`0.1.6.28`) — `renderer:setHudPostEffect(id | nil)` runs a post effect (`post_effect/<id>.json`, namespace defaults to `minecraft`) above the HUD and below screens (the inventory panel, the open chat, the menu blur). Only the camera owner's avatar runs it, like `setPostEffect`.
+    - It sits in one place — where vanilla runs the menu blur. When the menu blur is on in the same frame, this effect runs first and the blur comes after it. Toasts, F3, subtitles and HUD part levels from `SCREEN_BACKGROUND` up are drawn above it. The effect may only use the `minecraft:main` target.
+    - `renderer:setHudPostUniform(name, value)` changes a uniform every frame until changed: the `name` of an entry in the effect's `uniforms` (every pass with that name changes) · a number, `vec2` / `vec3` / `vec4` or `matrix4x4` · `nil` goes back to the value in the file · values are cleared when a different effect is set.
+    - Test effect in the jar: `figura:hud_test_wave` (wave distortion · uniform `Progress` 0 to 1). The vanilla `minecraft:blur` works too (uniform `Radius`).
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -555,7 +559,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.27+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.28+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -1040,10 +1044,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.27+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.28+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.27+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.28+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
@@ -1104,6 +1108,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - `client:getSkin(이름 | UUID | 플레이어)` → 스킨 텍스처 id(`setPrimaryTexture("RESOURCE", id)` 에 준다) · `client:getSkinModel(…)` → `"SLIM"` · `"WIDE"`.
       탭 목록에 없는 사람은 받아 오는 동안 `nil` 이고 다음 호출부터 값이다. 못 찾으면 `nil`.
     - SillyPlugin 과 다른 것: `silly` 전역 · `setVel` 별칭 · 스킨 콜백(아바타 텍스처 등록)은 없다 · 블록 미끄럼 값은 내 클라 스레드만 덮는다.
+- **26.4 에만 있는 것 — HUD 후처리 층** (`0.1.6.28`) — `renderer:setHudPostEffect(id | nil)` 은 post effect(`post_effect/<id>.json` · 네임스페이스가 없으면 `minecraft`)를 HUD 위 · 화면(인벤토리 판 · 열린 채팅 · 메뉴 흐림) 밑에서 돌린다. 카메라 주인 아바타 것만 돈다(`setPostEffect` 와 같다).
+    - 자리는 한 곳 — 바닐라가 메뉴 흐림을 돌리는 자리다. 같은 프레임에 메뉴 흐림이 있으면 이 효과가 먼저고 흐림이 그 뒤다. 토스트 · F3 · 자막 · HUD 파츠 층 `SCREEN_BACKGROUND` 부터는 그 위에 그려진다. 효과는 `minecraft:main` 타깃만 쓸 수 있다.
+    - `renderer:setHudPostUniform(이름, 값)` 은 uniform 을 바꿀 때까지 매 프레임 넣는다 — 이름은 효과 `uniforms` 항목의 `name`(그 이름이 있는 패스가 모두 바뀐다) · 숫자 · `vec2` / `vec3` / `vec4` · `matrix4x4` · `nil` 은 파일 값으로 · 다른 효과를 걸면 값이 지워진다.
+    - jar 안 시험 효과 `figura:hud_test_wave`(물결 비틀기 · uniform `Progress` 0 ~ 1) · 바닐라 `minecraft:blur` 도 된다(uniform `Radius`).
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
@@ -1121,7 +1129,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.27+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.28+26.4-fabric-mc.jar`.
 
 ## 빌드
 

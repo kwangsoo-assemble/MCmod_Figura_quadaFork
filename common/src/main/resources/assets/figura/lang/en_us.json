@@ -1559,6 +1559,8 @@
     "figura.docs.renderer.get_camera_normal": "Returns the modified camera normal matrix",
     "figura.docs.renderer.set_camera_normal": "Sets the camera normal matrix with the given matrix",
     "figura.docs.renderer.set_post_effect": "Sets the current rendering effect\nSame as the discontinued Super Secret Settings",
+    "figura.docs.renderer.set_hud_post_effect": "Runs a post effect (post_effect/<id>.json, namespace defaults to minecraft) above the HUD and below screens (the inventory panel, the open chat, the menu blur)\nOnly the camera owner's avatar runs it · nil turns it off\nThe effect may only use the minecraft:main target · when the menu blur is on in the same frame, this effect runs first\nTry figura:hud_test_wave (uniform Progress, 0 to 1)",
+    "figura.docs.renderer.set_hud_post_uniform": "Sets a uniform of the HUD post effect, every frame until changed\nThe name is the \"name\" of an entry in the effect's uniforms (all passes with that name change)\nGive a number (float, int), a vector (vec2, vec3, ivec3, vec4) or a matrix (matrix4x4) · nil goes back to the value in the file\nValues are cleared when a different effect is set",
     "figura.docs.renderer.get_fov": "Gets the multiplier of your fov",
     "figura.docs.renderer.set_fov": "Sets the multiplier of your fov\nThe default value is nil, which means no changes will be applied to your fov",
     "figura.docs.renderer.get_crosshair_offset": "Gets the offset of your crosshair",

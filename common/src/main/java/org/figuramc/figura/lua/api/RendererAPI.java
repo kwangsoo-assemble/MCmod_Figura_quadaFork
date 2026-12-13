@@ -2,10 +2,12 @@ package org.figuramc.figura.lua.api;
 
 import org.figuramc.figura.utils.MathUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.UniformValue;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.figuramc.figura.avatar.Avatar;
+import org.figuramc.figura.gui.FiguraHudPostEffect;
 import org.figuramc.figura.lua.LuaNotNil;
 import org.figuramc.figura.lua.LuaWhitelist;
 import org.figuramc.figura.lua.docs.LuaFieldDoc;
@@ -21,6 +23,10 @@ import org.figuramc.figura.utils.FiguraIdentifier;
 import org.figuramc.figura.utils.LuaUtils;
 import org.luaj.vm2.LuaError;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @LuaWhitelist
@@ -445,6 +451,92 @@ public class RendererAPI {
     @LuaWhitelist
     public RendererAPI postEffect(String effect) {
         return setPostEffect(effect);
+    }
+
+    // HUD 후처리 층 — HUD 위 · 화면(인벤토리 판 · 열린 채팅) 밑 한 곳 · 카메라 주인 것만 돈다(gui/FiguraHudPostEffect · 하네스 M90 S6)
+    public Identifier hudPostEffect;
+    public FiguraHudPostEffect.Layout hudPostLayout;
+    public final Map<FiguraHudPostEffect.Layout.Slot, UniformValue> hudPostUniforms = new HashMap<>();
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(
+                    argumentTypes = String.class,
+                    argumentNames = "effect"
+            ),
+            aliases = "hudPostEffect",
+            value = "renderer.set_hud_post_effect"
+    )
+    public RendererAPI setHudPostEffect(String effect) {
+        if (effect == null || effect.isBlank()) {
+            hudPostEffect = null;
+            hudPostLayout = null;
+            hudPostUniforms.clear();
+            return this;
+        }
+        Identifier id = LuaUtils.parsePath(effect);
+        if (id.equals(hudPostEffect))
+            return this;
+        FiguraHudPostEffect.Layout layout = FiguraHudPostEffect.Layout.load(id);
+        hudPostEffect = id;
+        hudPostLayout = layout;
+        hudPostUniforms.clear();
+        return this;
+    }
+
+    @LuaWhitelist
+    public RendererAPI hudPostEffect(String effect) {
+        return setHudPostEffect(effect);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(
+                            argumentTypes = {String.class, Double.class},
+                            argumentNames = {"name", "value"}
+                    ),
+                    @LuaMethodOverload(
+                            argumentTypes = {String.class, FiguraVec2.class},
+                            argumentNames = {"name", "value"}
+                    ),
+                    @LuaMethodOverload(
+                            argumentTypes = {String.class, FiguraVec3.class},
+                            argumentNames = {"name", "value"}
+                    ),
+                    @LuaMethodOverload(
+                            argumentTypes = {String.class, FiguraVec4.class},
+                            argumentNames = {"name", "value"}
+                    ),
+                    @LuaMethodOverload(
+                            argumentTypes = {String.class, FiguraMat4.class},
+                            argumentNames = {"name", "value"}
+                    )
+            },
+            aliases = "hudPostUniform",
+            value = "renderer.set_hud_post_uniform"
+    )
+    public RendererAPI setHudPostUniform(@LuaNotNil String name, Object value) {
+        if (hudPostLayout == null)
+            throw new LuaError("No HUD post effect is set, call setHudPostEffect first");
+        List<FiguraHudPostEffect.Layout.Slot> slots = hudPostLayout.slots(name);
+        if (slots == null)
+            throw new LuaError("HUD post effect %s has no uniform named \"%s\" (has: %s)".formatted(hudPostEffect.toString(), name, hudPostLayout.names()));
+        if (value == null) {
+            slots.forEach(hudPostUniforms::remove);
+            return this;
+        }
+        List<UniformValue> converted = new ArrayList<>(slots.size());
+        for (FiguraHudPostEffect.Layout.Slot slot : slots)
+            converted.add(FiguraHudPostEffect.toUniform(slot, name, value));
+        for (int i = 0; i < slots.size(); i++)
+            hudPostUniforms.put(slots.get(i), converted.get(i));
+        return this;
+    }
+
+    @LuaWhitelist
+    public RendererAPI hudPostUniform(@LuaNotNil String name, Object value) {
+        return setHudPostUniform(name, value);
     }
 
     @LuaWhitelist
