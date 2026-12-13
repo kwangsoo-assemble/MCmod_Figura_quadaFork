@@ -420,6 +420,7 @@ Code: `mixin/render/OutlineBufferSourceAccessor.java` (new) · `model/rendering/
 - This returns where the part's pivot was drawn in that pass, in **GUI pixels** from the screen center (+x right, +y down) — the same units as `renderer:setCrosshairOffset`. It uses the same projection as the hand pass (`getFov(…, false)`).
 - `nil` when the part was not drawn in the last first-person hand pass (third person, hidden, another parent type), that pass is over 0.1 s old, or the point is behind the camera.
 - `post_render` (context `FIRST_PERSON`) runs where the hand pass ends — read it there and the same frame's GUI (the crosshair, say) can use it.
+- Fixed on the 26.4 branch in `0.1.6.36` — on 26.4 it returned `nil` even for drawn parts (the saved hand-pass matrix was turned 180° around Y from camera space, so every point counted as behind the camera). With the fix, a crosshair put on the pivot follows the hurt tilt and walking bob.
 
 Code: `model/FiguraModelPart.java` (`savedFirstPersonMat` · `getFirstPersonScreenPos`) · `model/rendering/ImmediateAvatarRenderer.java` (records in the FIRST_PERSON pass) · `avatar/Avatar.java` (`fpRenderStamp` · `fpProjection`)
 
@@ -474,10 +475,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.35+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.36+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| Release | Not yet — it will be `v0.1.6.35+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | Not yet — it will be `v0.1.6.36+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -591,7 +592,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.35+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.36+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -1022,6 +1023,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 - 이제 그 패스에서 그린 파츠 피벗의 화면 자리를 돌려준다 — 화면 가운데 기준 **GUI 픽셀**(+x 오른쪽 · +y 아래) · `renderer:setCrosshairOffset` 과 같은 단위다. 손 패스와 같은 투영(`getFov(…, false)`)으로 바꾼다.
 - 마지막 1인칭 손 패스에서 그 파츠가 안 그려졌거나(3인칭 · 숨김 · 다른 부모) 그 패스가 0.1초 넘게 지났거나 카메라 뒤면 `nil`.
 - 손 패스가 끝나는 자리에서 `post_render`(컨텍스트 `FIRST_PERSON`)가 불린다 — 거기서 읽으면 같은 프레임의 GUI(십자선 등)에 쓸 수 있다.
+- 26.4 가지 `0.1.6.36` 고침 — 26.4 에서는 그려진 파츠도 늘 `nil` 이었다(저장한 손 패스 행렬이 카메라 공간과 Y축 180° 어긋나 «카메라 뒤» 로 판정) · 고친 뒤 십자선을 피벗에 두면 피격 기울기 · 걸음 흔들림을 따라간다.
 
 코드: `model/FiguraModelPart.java`(`savedFirstPersonMat` · `getFirstPersonScreenPos`) · `model/rendering/ImmediateAvatarRenderer.java`(FIRST_PERSON 패스 기록) · `avatar/Avatar.java`(`fpRenderStamp` · `fpProjection`)
 
@@ -1076,10 +1078,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.35+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.36+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.35+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.36+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
@@ -1193,7 +1195,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.35+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.36+26.4-fabric-mc.jar`.
 
 ## 빌드
 
