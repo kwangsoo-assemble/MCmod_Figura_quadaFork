@@ -163,6 +163,14 @@ public class EntityAPI<T extends Entity> {
     }
 
     @LuaWhitelist
+    @LuaMethodDoc("entity.get_vanilla_pose")
+    public java.util.Map<String, FiguraVec3> getVanillaPose() {
+        // 플레이어 · 마네킹의 바닐라 3인칭 파츠 회전(도) — 틱 캐시 · 아니면 nil(0.1.6.35 · M91 S6)
+        checkEntity();
+        return org.figuramc.figura.utils.VanillaPose.read(entity);
+    }
+
+    @LuaWhitelist
     @LuaMethodDoc("entity.get_type")
     public String getType() {
         checkEntity();

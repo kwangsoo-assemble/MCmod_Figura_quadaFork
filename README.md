@@ -569,6 +569,11 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - Own body, shown on every client (`nil` is vanilla): `host:setPushable(bool)` — when false, the entity neither pushes nor gets pushed (players · mobs · mannequins).
     - Host only: `host:setForcedProne(bool)` — puts your own body in the swimming pose (on land you crawl and fit through 1-block gaps · in water you swim without sprinting) · ignored while riding, sleeping or spectating.
       Other players see the pose the server sets, so set the player's pose on the server too (for example CommandHelper `set_entity_pose(uuid, 'SWIMMING', true)`).
+- **Only on 26.4 — reading the vanilla pose · driving vehicles** (`0.1.6.35`)
+    - Read: `entity:getVanillaPose()` — the vanilla third-person part rotations of a player or mannequin (`head` · `body` · `leftArm` · `rightArm` · `leftLeg` · `rightLeg` · degrees · same signs as `vanilla_model` `getOriginRot`) · cached for the tick · `nil` for other entities.
+      Calling it inside a render event does not disturb the body being drawn (the model pose is put back afterwards).
+    - Host only: `host:setVehicleVelocity(v)` · `host:setVehiclePos(v)` · `host:setVehicleRot(v)` — only the vehicle you control (boats · horses · pigs …) · `false` otherwise.
+      Boats and horses recompute their velocity every tick, so call it every tick · the server moves the vehicle back if it moves more than 10 blocks in one tick · vehicles that follow the rider's look, such as horses, overwrite the rotation on the next tick.
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -1166,6 +1171,11 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - 자기 몸 표시(보는 모든 클라에서 · `nil` 은 바닐라): `host:setPushable(불)` — 거짓이면 남을 밀지도 남에게 밀리지도 않는다(사람 · 몹 · 마네킹).
     - 호스트만: `host:setForcedProne(불)` — 내 몸 자세를 수영 자세로(땅 = 기어가기 · 1칸 틈을 지나간다 · 물속 = 달리지 않아도 수영) · 탈것 · 잠 · 관전 중에는 안 먹는다.
       남의 화면 자세는 서버가 정한다 — 서버에서 그 플레이어 자세를 같이 고정해야 남에게도 엎드린 모습이 보인다(예: CommandHelper `set_entity_pose(uuid, 'SWIMMING', true)`).
+- **26.4 에만 있는 것 — 바닐라 자세 읽기 · 탈것 쓰기** (`0.1.6.35`)
+    - 읽기: `entity:getVanillaPose()` — 플레이어 · 마네킹의 바닐라 3인칭 파츠 회전 표(`head` · `body` · `leftArm` · `rightArm` · `leftLeg` · `rightLeg` · 도 · `vanilla_model` 의 `getOriginRot` 과 같은 부호) · 같은 틱은 캐시 · 다른 엔티티는 `nil`.
+      렌더 이벤트 안에서 불러도 그려지던 몸이 흐트러지지 않는다(모델 자세를 부르기 전으로 되돌린다).
+    - 호스트만: `host:setVehicleVelocity(v)` · `host:setVehiclePos(v)` · `host:setVehicleRot(v)` — 내가 조종하는 탈것(배 · 말 · 돼지 …)만 · 아니면 `false`.
+      배 · 말은 자기 틱이 속도를 다시 셈하니 매 틱 부른다 · 한 틱에 10칸 넘게 옮기면 서버가 되돌린다 · 말처럼 탄 사람 시선을 따르는 탈것은 회전이 다음 틱에 덮인다.
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·

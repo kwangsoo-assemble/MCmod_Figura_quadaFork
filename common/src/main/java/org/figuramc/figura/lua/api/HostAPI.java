@@ -811,6 +811,72 @@ public class HostAPI {
         return this;
     }
 
+    /** 내가 조종하는 탈것(맨 아래 탈것 · 이 클라가 움직임을 정함) · 아니면 null */
+    private Entity controlledVehicle() {
+        LocalPlayer player = this.minecraft.player;
+        if (!isHost() || player == null)
+            return null;
+        Entity root = player.getRootVehicle();
+        return root == player || !root.isLocalInstanceAuthoritative() ? null : root;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = FiguraVec3.class, argumentNames = "velocity"),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class, Double.class}, argumentNames = {"x", "y", "z"})
+            },
+            value = "host.set_vehicle_velocity"
+    )
+    public boolean setVehicleVelocity(Object x, Double y, Double z) {
+        // 0.1.6.35 · M91 S6 — 배 · 말은 자기 tick 이 속도를 다시 셈한다 → 매 틱 부른다
+        Entity vehicle = controlledVehicle();
+        if (vehicle == null) return false;
+        Vec3 cur = vehicle.getDeltaMovement();
+        FiguraVec3 vel = LuaUtils.parseVec3("setVehicleVelocity", x, y, z, cur.x, cur.y, cur.z);
+        if (!isVectorOkay(vel)) return false;
+        vehicle.setDeltaMovement(vel.asVec3());
+        return true;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = FiguraVec3.class, argumentNames = "pos"),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class, Double.class}, argumentNames = {"x", "y", "z"})
+            },
+            value = "host.set_vehicle_pos"
+    )
+    public boolean setVehiclePos(@LuaNotNil Object x, Double y, Double z) {
+        // ⚠ 한 틱에 10칸 넘게 옮기면 서버가 되돌린다(탈것 이동 패킷 검사) — 코어는 자르지 않는다
+        Entity vehicle = controlledVehicle();
+        if (vehicle == null) return false;
+        Vec3 cur = vehicle.position();
+        FiguraVec3 pos = LuaUtils.parseVec3("setVehiclePos", x, y, z, cur.x, cur.y, cur.z);
+        if (!isVectorOkay(pos)) return false;
+        vehicle.setPos(pos.x, pos.y, pos.z);
+        return true;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = FiguraVec2.class, argumentNames = "rot"),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class}, argumentNames = {"x", "y"})
+            },
+            value = "host.set_vehicle_rot"
+    )
+    public boolean setVehicleRot(@LuaNotNil Object x, Double y) {
+        // x = 위아래 · y = 좌우(setRot 과 같은 꼴) · 말처럼 탄 사람 시선을 따르는 탈것은 다음 틱에 덮인다
+        Entity vehicle = controlledVehicle();
+        if (vehicle == null) return false;
+        FiguraVec2 rot = LuaUtils.parseVec2("setVehicleRot", x, y, vehicle.getXRot(), vehicle.getYRot());
+        if (Double.isNaN(rot.x) || Double.isNaN(rot.y) || !Double.isFinite(rot.x) || !Double.isFinite(rot.y)) return false;
+        vehicle.setXRot((float) rot.x);
+        vehicle.setYRot((float) rot.y);
+        return true;
+    }
+
     @LuaWhitelist
     @LuaMethodDoc(
             overloads = @LuaMethodOverload(argumentTypes = Float.class, argumentNames = "rot"),
