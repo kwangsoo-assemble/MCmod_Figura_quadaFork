@@ -38,6 +38,10 @@ public final class HostBody {
     public static final Map<UUID, FiguraVec2> BOX_SCALES = new ConcurrentHashMap<>();
     /** 달리기 먼지를 끈 엔티티 UUID */
     public static final Set<UUID> NO_SPRINT_PARTICLES = ConcurrentHashMap.newKeySet();
+    /** 물 튐(거품 · 튐 · 소리) · 익사 거품을 끈 엔티티 UUID(0.1.6.32) */
+    public static final Set<UUID> NO_WATER_EFFECTS = ConcurrentHashMap.newKeySet();
+    /** 걸음 · 착지 · 헤엄 소리를 끈 엔티티 UUID(0.1.6.32) */
+    public static final Set<UUID> NO_STEP_SOUNDS = ConcurrentHashMap.newKeySet();
 
     /** GameRenderer.renderLevel 이 카메라(월드 투영)용으로 bobView 를 부르는 동안 true — 그 호출에는 손 흔들림 배율을 안 건다 */
     public static boolean cameraPass = false;
@@ -138,6 +142,8 @@ public final class HostBody {
         if (avatar == null || avatar.owner == null)
             return;
         NO_SPRINT_PARTICLES.remove(avatar.owner);
+        NO_WATER_EFFECTS.remove(avatar.owner);
+        NO_STEP_SOUNDS.remove(avatar.owner);
         if (BOX_SCALES.remove(avatar.owner) != null) {
             Entity entity = EntityUtils.getEntityByUUID(avatar.owner);
             if (entity != null) entity.refreshDimensions();
@@ -148,6 +154,31 @@ public final class HostBody {
     public static float bobScale() {
         HostAPI host = host();
         return host == null ? 1f : host.handBob.get();
+    }
+
+    /** 카메라(월드 투영) 걸음 흔들림 배율 · 없으면 1 */
+    public static float cameraBobScale() {
+        HostAPI host = host();
+        return host == null ? 1f : host.cameraBob.get();
+    }
+
+    /** 피격 기울기 배율(손 · 카메라 같은 값) · 없으면 1 */
+    public static float hurtShakeScale() {
+        HostAPI host = host();
+        return host == null ? 1f : host.hurtShake.get();
+    }
+
+    /** 시야각 효과 배율(설정 «시야각 효과» 에 곱한다) · 없으면 1 */
+    public static float fovEffectScale() {
+        HostAPI host = host();
+        return host == null ? 1f : host.fovEffect.get();
+    }
+
+    /** 클라 세계에서 이 엔티티의 물 효과 · 걸음 소리를 끌까 — 표가 비면 조회 없이 지나간다 */
+    public static boolean muted(Set<UUID> set, Entity entity) {
+        if (set.isEmpty() || AvatarManager.panic || entity.level() == null || !entity.level().isClientSide())
+            return false;
+        return set.contains(entity.getUUID());
     }
 
     public static float swayScale() {

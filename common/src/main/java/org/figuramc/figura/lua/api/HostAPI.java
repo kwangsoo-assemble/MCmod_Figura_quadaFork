@@ -718,6 +718,10 @@ public class HostAPI {
     public net.minecraft.client.CameraType forcedCamera;
     public final HostBody.Channel handBob = new HostBody.Channel();
     public final HostBody.Channel handSway = new HostBody.Channel();
+    // 카메라 걸음 흔들림 · 피격 기울기 · 시야각 효과 배율(0.1.6.32 · M91 S3)
+    public final HostBody.Channel cameraBob = new HostBody.Channel();
+    public final HostBody.Channel hurtShake = new HostBody.Channel();
+    public final HostBody.Channel fovEffect = new HostBody.Channel();
 
     private static boolean isVectorOkay(FiguraVec3 vec) {
         return vec.notNaN() && Double.isFinite(vec.x) && Double.isFinite(vec.y) && Double.isFinite(vec.z);
@@ -983,6 +987,96 @@ public class HostAPI {
     @LuaMethodDoc("host.get_hand_sway_scale")
     public float getHandSwayScale() {
         return handSway.get();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Float.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = {Float.class, Integer.class}, argumentNames = {"scale", "ticks"}),
+                    @LuaMethodOverload
+            },
+            value = "host.set_camera_bob_scale"
+    )
+    public HostAPI setCameraBobScale(Float scale, Integer ticks) {
+        if (isHost()) cameraBob.set(scale == null ? 1f : scale, ticks == null ? 0 : ticks);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("host.get_camera_bob_scale")
+    public float getCameraBobScale() {
+        return cameraBob.get();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Float.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = {Float.class, Integer.class}, argumentNames = {"scale", "ticks"}),
+                    @LuaMethodOverload
+            },
+            value = "host.set_hurt_shake_scale"
+    )
+    public HostAPI setHurtShakeScale(Float scale, Integer ticks) {
+        if (isHost()) hurtShake.set(scale == null ? 1f : scale, ticks == null ? 0 : ticks);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("host.get_hurt_shake_scale")
+    public float getHurtShakeScale() {
+        return hurtShake.get();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Float.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = {Float.class, Integer.class}, argumentNames = {"scale", "ticks"}),
+                    @LuaMethodOverload
+            },
+            value = "host.set_fov_effect_scale"
+    )
+    public HostAPI setFovEffectScale(Float scale, Integer ticks) {
+        if (isHost()) fovEffect.set(scale == null ? 1f : scale, ticks == null ? 0 : ticks);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("host.get_fov_effect_scale")
+    public float getFovEffectScale() {
+        return fovEffect.get();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "enabled"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_water_effects"
+    )
+    public HostAPI setWaterEffects(Boolean enabled) {
+        // 자기 몸 표시 — 보는 모든 클라에서 · nil = 켬(0.1.6.32 · M91 S3)
+        if (enabled == null || enabled) HostBody.NO_WATER_EFFECTS.remove(owner.owner);
+        else HostBody.NO_WATER_EFFECTS.add(owner.owner);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "enabled"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_step_sounds"
+    )
+    public HostAPI setStepSounds(Boolean enabled) {
+        // 자기 몸 표시 — 보는 모든 클라에서 · nil = 켬(0.1.6.32 · M91 S3)
+        if (enabled == null || enabled) HostBody.NO_STEP_SOUNDS.remove(owner.owner);
+        else HostBody.NO_STEP_SOUNDS.add(owner.owner);
+        return this;
     }
 
     @LuaWhitelist

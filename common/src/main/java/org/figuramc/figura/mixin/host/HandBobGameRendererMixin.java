@@ -20,11 +20,17 @@ public abstract class HandBobGameRendererMixin {
     @ModifyExpressionValue(method = "bobView", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/state/level/CameraEntityRenderState;bob:F", opcode = Opcodes.GETFIELD))
     private float figura$scaleHandBob(float bob) {
         if (HostBody.cameraPass)
-            return bob;
+            return bob * HostBody.cameraBobScale();
         return bob * HostBody.bobScale();
     }
 
-    // 카메라(월드 투영) 흔들림은 바닐라 그대로
+    // host:setHurtShakeScale (0.1.6.32) — 피격 기울기 세기. 손 패스 · 카메라 패스가 같은 bobHurt 를 부르므로 둘 다 같은 값이다
+    @ModifyExpressionValue(method = "bobHurt", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/state/OptionsRenderState;damageTiltStrength:D", opcode = Opcodes.GETFIELD))
+    private double figura$scaleHurtShake(double strength) {
+        return strength * HostBody.hurtShakeScale();
+    }
+
+    // 카메라(월드 투영) 흔들림은 손 배율 대신 카메라 배율(host:setCameraBobScale · 0.1.6.32)
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
     private void figura$cameraBob(GameRenderer instance, CameraRenderState cameraState, PoseStack poseStack, Operation<Void> original) {
         HostBody.cameraPass = true;
