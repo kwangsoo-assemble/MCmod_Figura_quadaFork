@@ -1,5 +1,6 @@
 package org.figuramc.figura.gui.widgets;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -112,13 +113,14 @@ public class KeybindWidgetHelper {
     public Component checkForAvatarConflicts(FiguraKeybind keybind, List<FiguraKeybind> keyBindings) {
         this.avatarConflict = false;
 
-        int id = keybind.getID();
-        if (id == -1)
+        // 26.4: «지정 안 됨» 은 SDL 0 이다(1.21.8 GLFW 는 -1) — 번호 대신 이름으로 가린다
+        if (isUnbound(keybind))
             return null;
+        int id = keybind.getID();
 
         MutableComponent message = Component.empty();
         for (FiguraKeybind keyBinding : keyBindings) {
-            if (keyBinding != keybind && keyBinding.getID() == id) {
+            if (keyBinding != keybind && !isUnbound(keyBinding) && keyBinding.getID() == id) {
                 this.avatarConflict = true;
                 message.append(Component.literal("\n• ").withStyle(ChatFormatting.YELLOW).append(keyBinding.getName()));
             }
@@ -128,12 +130,17 @@ public class KeybindWidgetHelper {
     }
 
 
+    private static boolean isUnbound(FiguraKeybind keybind) {
+        return InputConstants.UNKNOWN.getName().equals(keybind.getKey());
+    }
+
+
     // -- vanilla conflict -- // 
 
 
     public Component checkForVanillaConflicts(FiguraKeybind keybind) {
         this.vanillaConflict = false;
-        if (keybind.getID() == -1)
+        if (isUnbound(keybind))
             return null;
 
         String keyName = keybind.getKey();
