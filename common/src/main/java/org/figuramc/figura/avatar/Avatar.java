@@ -1256,6 +1256,9 @@ public class Avatar {
         if (renderer != null)
             renderer.invalidate();
 
+        // 자기 몸 표시(충돌 상자 · 달리기 먼지)를 바닐라로 — host:setBoundingBoxScale · setSprintParticles
+        org.figuramc.figura.utils.HostBody.release(this);
+
         clearSounds();
         customSoundData.clear();
         clearParticles();

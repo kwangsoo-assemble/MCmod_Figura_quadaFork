@@ -818,6 +818,101 @@ public class ClientAPI {
         }
     }
 
+    // ════ 스킨 (0.1.6.27 · 하네스 M90 S2 — SillyPlugin silly:getSkin · getSkinModel 을 코어로) ════
+    // 엔티티 없이 이름 · UUID 로 스킨을 찾는다. 26.x PlayerSkin(body · model) 을 읽는다.
+    // 찾는 차례: 플레이어 엔티티 → 탭 목록(PlayerInfo) → 프로필 받기(비동기 · 프로필 캐시 → 세션 서버).
+    // ⚠ 받기는 비동기다 — 처음 부르면 받기를 시작하고 nil · 받아 오면 다음 호출부터 값이다(틱마다 다시 불러 본다).
+    //   못 찾으면 nil 이고 10초 뒤에 다시 받아 본다. SillyPlugin 의 콜백 · 아바타 텍스처 등록은 옮기지 않았다(client 는 아바타를 모른다) —
+    //   돌려준 Identifier 를 그대로 `part:setPrimaryTexture("RESOURCE", id)` 에 준다.
+
+    private record SkinLookup(java.util.concurrent.CompletableFuture<Optional<net.minecraft.world.entity.player.PlayerSkin>> future, long startedAt) {}
+    private static final Map<String, SkinLookup> SKIN_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long SKIN_RETRY_MS = 10_000L;
+
+    private static net.minecraft.world.entity.player.PlayerSkin findSkin(String method, Object param) {
+        if (param instanceof EntityAPI<?> entityAPI) {
+            if (!entityAPI.isLoaded())
+                return null;
+            return entityAPI.getEntity() instanceof net.minecraft.client.player.AbstractClientPlayer player ? player.getSkin() : null;
+        }
+        if (!(param instanceof String text))
+            throw new LuaError(method + ": expected a player name, a UUID string or a player");
+
+        String key = text.trim();
+        if (key.isEmpty())
+            return null;
+        UUID uuid = null;
+        if (key.length() == 36 && key.indexOf('-') > 0) {
+            try {
+                uuid = UUID.fromString(key);
+            } catch (IllegalArgumentException ignored) {}
+        }
+
+        Minecraft minecraft = Minecraft.getInstance();
+        net.minecraft.client.multiplayer.ClientPacketListener connection = minecraft.getConnection();
+        if (connection != null) {
+            PlayerInfo info = uuid != null ? connection.getPlayerInfo(uuid) : connection.getPlayerInfoIgnoreCase(key);
+            if (info != null)
+                return info.getSkin();
+        }
+
+        // 탭 목록에 없다 — 프로필을 받아 온다
+        String cacheKey = uuid != null ? uuid.toString() : key.toLowerCase(Locale.ROOT);
+        long now = System.currentTimeMillis();
+        SkinLookup lookup = SKIN_LOOKUPS.get(cacheKey);
+        if (lookup != null) {
+            if (!lookup.future().isDone())
+                return null;
+            Optional<net.minecraft.world.entity.player.PlayerSkin> result = lookup.future().getNow(Optional.empty());
+            if (result.isPresent())
+                return result.get();
+            if (now - lookup.startedAt() < SKIN_RETRY_MS)
+                return null;
+        }
+
+        final UUID id = uuid;
+        var future = java.util.concurrent.CompletableFuture
+                .supplyAsync(() -> {
+                    var resolver = minecraft.services().profileResolver();
+                    return id != null ? resolver.fetchById(id) : resolver.fetchByName(key);
+                }, net.minecraft.util.Util.backgroundExecutor())
+                .thenCompose(profile -> profile.isPresent()
+                        ? minecraft.getSkinManager().get(profile.get())
+                        : java.util.concurrent.CompletableFuture.completedFuture(Optional.<net.minecraft.world.entity.player.PlayerSkin>empty()))
+                .exceptionally(e -> {
+                    FiguraMod.LOGGER.warn("Could not load the skin of {}", key, e);
+                    return Optional.empty();
+                });
+        SKIN_LOOKUPS.put(cacheKey, new SkinLookup(future, now));
+        return null;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = String.class, argumentNames = "nameOrUUID"),
+                    @LuaMethodOverload(argumentTypes = EntityAPI.class, argumentNames = "player")
+            },
+            value = "client.get_skin"
+    )
+    public static String getSkin(@LuaNotNil Object player) {
+        var skin = findSkin("getSkin", player);
+        return skin == null || skin.body() == null ? null : skin.body().texturePath().toString();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = String.class, argumentNames = "nameOrUUID"),
+                    @LuaMethodOverload(argumentTypes = EntityAPI.class, argumentNames = "player")
+            },
+            value = "client.get_skin_model"
+    )
+    public static String getSkinModel(@LuaNotNil Object player) {
+        var skin = findSkin("getSkinModel", player);
+        return skin == null || skin.model() == null ? null : skin.model().name().toUpperCase(Locale.US);
+    }
+
     @Override
     public String toString() {
         return "ClientAPI";

@@ -9,6 +9,7 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -16,14 +17,17 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.phys.Vec3;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
@@ -37,12 +41,16 @@ import org.figuramc.figura.lua.docs.LuaFieldDoc;
 import org.figuramc.figura.lua.docs.LuaMethodDoc;
 import org.figuramc.figura.lua.docs.LuaMethodOverload;
 import org.figuramc.figura.lua.docs.LuaTypeDoc;
+import org.figuramc.figura.math.vector.FiguraVec2;
 import org.figuramc.figura.math.vector.FiguraVec3;
 import org.figuramc.figura.mixin.LivingEntityAccessor;
+import org.figuramc.figura.mixin.input.KeyMappingAccessor;
 import org.figuramc.figura.mixin.gui.ChatComponentAccessor;
 import org.figuramc.figura.mixin.gui.ChatScreenAccessor;
 import org.figuramc.figura.model.rendering.texture.FiguraTexture;
 import org.figuramc.figura.utils.ColorUtils;
+import org.figuramc.figura.utils.EntityUtils;
+import org.figuramc.figura.utils.HostBody;
 import org.figuramc.figura.utils.LuaUtils;
 import org.figuramc.figura.utils.TextUtils;
 import org.luaj.vm2.LuaError;
@@ -678,6 +686,320 @@ public class HostAPI {
     public void warnToLog(@LuaNotNil String string) {
         if (!isHost()) return;
         FiguraMod.LOGGER.warn("[FIGURA/LUA] -- " + string);
+    }
+
+    // ════ 몸 조종 · 몸 상태 (0.1.6.27 · 하네스 M90 S2 — SillyPlugin 쓰임 기능을 코어로 · 이름은 SillyPlugin 그대로) ════
+    // 치트 게이트(설정 CHEATS · MOTD 옵트아웃)는 없다(🙋 결정). 호스트 아님은 막는다 — 남의 아바타가 내 몸을 움직이면 안 된다(아무 일도 안 한다).
+    // 몸 상태 값은 여기 두고 믹스인(mixin/host/)이 HostBody.host() 로 «살아 있는 호스트 아바타» 의 것만 읽는다 —
+    //   아바타가 내려가거나 오류 · 패닉이면 저절로 바닐라다. 엔티티 값을 직접 바꾸지 않아 되돌릴 일이 없다.
+    // 예외: 충돌 상자 · 달리기 먼지 · 몸 회전 · 속도 읽기는 «자기가 입힌 몸» 표시라 보는 모든 클라에서 돈다(SillyPlugin 그대로).
+
+    /** 중력 덮개 — null = 바닐라 · false = 중력 없음 */
+    public Boolean gravity;
+    /** 마찰 덮개 — null = 바닐라 · false = 마찰 버림(LivingEntity.shouldDiscardFriction) */
+    public Boolean friction;
+    /** 블록 미끄럼 값 덮개(Block.getFriction · 바닐라 기본 0.6 · 얼음 0.98) — null = 바닐라 */
+    public Float frictionValue;
+    /** 날기 허용 덮개 — null = 바닐라(능력치) */
+    public Boolean mayFly;
+    public boolean noclip = false;
+    public boolean entityCollisions = true;
+    public boolean swimAllowed = true;
+    public final HostBody.Channel handBob = new HostBody.Channel();
+    public final HostBody.Channel handSway = new HostBody.Channel();
+
+    private static boolean isVectorOkay(FiguraVec3 vec) {
+        return vec.notNaN() && Double.isFinite(vec.x) && Double.isFinite(vec.y) && Double.isFinite(vec.z);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = FiguraVec3.class, argumentNames = "velocity"),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class, Double.class}, argumentNames = {"x", "y", "z"})
+            },
+            value = "host.set_velocity"
+    )
+    public HostAPI setVelocity(Object x, Double y, Double z) {
+        LocalPlayer player = this.minecraft.player;
+        if (!isHost() || player == null) return this;
+        Vec3 cur = player.getDeltaMovement();
+        FiguraVec3 vel = LuaUtils.parseVec3("setVelocity", x, y, z, cur.x, cur.y, cur.z);
+        if (isVectorOkay(vel))
+            player.setDeltaMovement(vel.asVec3());
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("host.get_delta_movement")
+    public FiguraVec3 getDeltaMovement() {
+        // 자기 몸의 지금 속도 — 남의 아바타에서는 그 사람 엔티티(내 화면의 값 · 대개 0 근처)
+        Entity entity = isHost() ? this.minecraft.player : EntityUtils.getEntityByUUID(owner.owner);
+        return entity == null ? FiguraVec3.of() : FiguraVec3.fromVec3(entity.getDeltaMovement());
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = FiguraVec3.class, argumentNames = "pos"),
+                    @LuaMethodOverload(argumentTypes = {FiguraVec3.class, Boolean.class}, argumentNames = {"pos", "sendPacket"}),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class, Double.class}, argumentNames = {"x", "y", "z"}),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class, Double.class, Boolean.class}, argumentNames = {"x", "y", "z", "sendPacket"})
+            },
+            value = "host.set_pos"
+    )
+    public HostAPI setPos(@LuaNotNil Object x, Object y, Double z, Boolean w) {
+        LocalPlayer player = this.minecraft.player;
+        if (!isHost() || player == null) return this;
+        Vec3 cur = player.position();
+        FiguraVec3 pos;
+        boolean sendPacket;
+        if (x instanceof FiguraVec3 vec) {
+            pos = vec.copy();
+            sendPacket = Boolean.TRUE.equals(y);
+        } else {
+            pos = LuaUtils.parseVec3("setPos", x, y instanceof Number n ? n : null, z, cur.x, cur.y, cur.z);
+            sendPacket = Boolean.TRUE.equals(w);
+        }
+        if (!isVectorOkay(pos)) return this;
+        if (sendPacket) {
+            // 위치 패킷만 보낸다(내 화면의 몸은 서버 답을 기다린다) — ⚠ 서버 이동 검사에 걸리면 되돌려진다
+            ClientPacketListener connection = this.minecraft.getConnection();
+            if (connection != null)
+                connection.send(new ServerboundMovePlayerPacket.Pos(pos.x, pos.y, pos.z, player.onGround(), player.horizontalCollision));
+        } else {
+            player.setPos(pos.x, pos.y, pos.z);
+        }
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = FiguraVec2.class, argumentNames = "rot"),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class}, argumentNames = {"x", "y"})
+            },
+            value = "host.set_rot"
+    )
+    public HostAPI setRot(@LuaNotNil Object x, Double y) {
+        LocalPlayer player = this.minecraft.player;
+        if (!isHost() || player == null) return this;
+        FiguraVec2 rot = LuaUtils.parseVec2("setRot", x, y, player.getXRot(), player.getYRot());
+        if (!Double.isNaN(rot.x) && !Double.isNaN(rot.y) && Double.isFinite(rot.x) && Double.isFinite(rot.y)) {
+            player.setXRot((float) rot.x);
+            player.setYRot((float) rot.y);
+        }
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(argumentTypes = Float.class, argumentNames = "rot"),
+            value = "host.set_body_rot"
+    )
+    public HostAPI setBodyRot(@LuaNotNil Float rot) {
+        // 자기 몸의 몸통 회전 — 보는 모든 클라에서(SillyPlugin 그대로 · 다음 틱에 바닐라가 다시 돌린다)
+        Entity entity = isHost() ? this.minecraft.player : EntityUtils.getEntityByUUID(owner.owner);
+        if (entity instanceof Player player && Float.isFinite(rot))
+            player.setYBodyRot(rot);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "gravity"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_gravity"
+    )
+    public HostAPI setGravity(Boolean gravity) {
+        if (isHost()) this.gravity = gravity;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "friction"),
+                    @LuaMethodOverload(argumentTypes = Float.class, argumentNames = "friction"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_friction"
+    )
+    public HostAPI setFriction(Object friction) {
+        if (!isHost()) return this;
+        if (friction == null) {
+            this.friction = null;
+            this.frictionValue = null;
+        } else if (friction instanceof Boolean b) {
+            this.friction = b;
+        } else if (friction instanceof Number n) {
+            float f = n.floatValue();
+            if (!Float.isFinite(f)) throw new LuaError("setFriction: value must be finite");
+            this.frictionValue = f;
+        } else {
+            throw new LuaError("Illegal argument to setFriction(): " + friction.getClass().getSimpleName());
+        }
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "mayFly"),
+                    @LuaMethodOverload(argumentTypes = {Boolean.class, Boolean.class}, argumentNames = {"mayFly", "isFlying"}),
+                    @LuaMethodOverload
+            },
+            value = "host.set_fly"
+    )
+    public HostAPI setFly(Boolean mayFly, Boolean isFlying) {
+        LocalPlayer player = this.minecraft.player;
+        if (!isHost()) return this;
+        this.mayFly = mayFly;
+        if (isFlying != null && player != null)
+            player.getAbilities().flying = isFlying;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "canFly"),
+                    @LuaMethodOverload(argumentTypes = {Boolean.class, Boolean.class}, argumentNames = {"canFly", "isFlying"}),
+                    @LuaMethodOverload
+            },
+            value = "host.set_can_fly"
+    )
+    public HostAPI setCanFly(Boolean canFly, Boolean isFlying) {
+        return setFly(canFly, isFlying);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "noclip"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_noclip"
+    )
+    public HostAPI setNoclip(Boolean noclip) {
+        if (isHost()) this.noclip = noclip != null && noclip;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "collisions"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_entity_collisions"
+    )
+    public HostAPI setEntityCollisions(Boolean collisions) {
+        if (isHost()) this.entityCollisions = collisions == null || collisions;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(argumentTypes = {String.class, Boolean.class}, argumentNames = {"id", "pressed"}),
+            value = "host.set_bind_pressed"
+    )
+    public HostAPI setBindPressed(@LuaNotNil String id, Boolean pressed) {
+        if (!isHost()) return this;
+        KeyMapping key = KeyMappingAccessor.getAll().get(id);
+        if (key == null)
+            throw new LuaError("Failed to find key: \"" + id + "\"");
+        key.setDown(pressed != null && pressed);
+        // 누름 한 번으로도 세게 — consumeClick 을 보는 키(점프 말고 인벤토리 · 드롭 …)도 한 번 먹는다(SillyPlugin 그대로)
+        KeyMappingAccessor acc = (KeyMappingAccessor) key;
+        acc.figura$setClickCount(acc.figura$getClickCount() + 1);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Double.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = FiguraVec2.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class}, argumentNames = {"width", "height"}),
+                    @LuaMethodOverload
+            },
+            value = "host.set_bounding_box_scale"
+    )
+    public HostAPI setBoundingBoxScale(Object x, Double y) {
+        // 자기 몸 표시 — 보는 모든 클라에서(SillyPlugin 그대로) · 몹(CEM) 아바타는 user:setBoundingBoxScale
+        HostBody.setBoxScale(owner.owner, EntityAPI.parseBoxScale(x, y));
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Float.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = {Float.class, Integer.class}, argumentNames = {"scale", "ticks"}),
+                    @LuaMethodOverload
+            },
+            value = "host.set_hand_bob_scale"
+    )
+    public HostAPI setHandBobScale(Float scale, Integer ticks) {
+        if (isHost()) handBob.set(scale == null ? 1f : scale, ticks == null ? 0 : ticks);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Float.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = {Float.class, Integer.class}, argumentNames = {"scale", "ticks"}),
+                    @LuaMethodOverload
+            },
+            value = "host.set_hand_sway_scale"
+    )
+    public HostAPI setHandSwayScale(Float scale, Integer ticks) {
+        if (isHost()) handSway.set(scale == null ? 1f : scale, ticks == null ? 0 : ticks);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("host.get_hand_bob_scale")
+    public float getHandBobScale() {
+        return handBob.get();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("host.get_hand_sway_scale")
+    public float getHandSwayScale() {
+        return handSway.get();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "enabled"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_sprint_particles"
+    )
+    public HostAPI setSprintParticles(Boolean enabled) {
+        // 자기 몸 표시 — 보는 모든 클라에서(SillyPlugin 그대로 · 남 화면에서 꺼져야 쓸모가 있다) · nil = 켬
+        if (enabled == null || enabled) HostBody.NO_SPRINT_PARTICLES.remove(owner.owner);
+        else HostBody.NO_SPRINT_PARTICLES.add(owner.owner);
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "allowed"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_swim_allowed"
+    )
+    public HostAPI setSwimAllowed(Boolean allowed) {
+        if (isHost()) this.swimAllowed = allowed == null || allowed;
+        return this;
     }
 
     public Object __index(String arg) {

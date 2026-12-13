@@ -60,6 +60,9 @@ public class EntityAPI<T extends Entity> {
 
     private String cacheType;
 
+    /** 이 객체가 어느 아바타의 {@code user} 인가 — FiguraLuaRuntime.setUser 가 넣는다 · 그 밖의 길로 얻은 엔티티는 null */
+    public Avatar wearer;
+
     public EntityAPI(T entity) {
         this.entity = entity;
         entityUUID = entity.getUUID();
@@ -217,6 +220,35 @@ public class EntityAPI<T extends Entity> {
         checkEntity();
         EntityDimensions dim = entity.getDimensions(entity.getPose());
         return FiguraVec3.of(dim.width(), dim.height(), dim.width());
+    }
+
+    // ★ 몹(CEM) 아바타의 충돌 상자 배율(0.1.6.27 · SillyPlugin MOB_BOX_SCALES 꼴) — 몹 아바타는 호스트가 아니라 host: 를 못 쓴다.
+    //   자기가 입힌 몸(user)에서만 먹는다 — world:getEntities 등으로 얻은 남의 엔티티에 부르면 LuaError.
+    //   플레이어 아바타의 user 에서도 같다(host:setBoundingBoxScale 과 같은 표). 보는 모든 클라에서 먹는다 · 서버의 실제 상자는 그대로.
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Double.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = FiguraVec2.class, argumentNames = "scale"),
+                    @LuaMethodOverload(argumentTypes = {Double.class, Double.class}, argumentNames = {"width", "height"}),
+                    @LuaMethodOverload
+            },
+            value = "entity.set_bounding_box_scale"
+    )
+    public EntityAPI<T> setBoundingBoxScale(Object x, Double y) {
+        if (wearer == null || !wearer.owner.equals(entityUUID))
+            throw new LuaError("setBoundingBoxScale only works on the avatar's own entity (user)");
+        org.figuramc.figura.utils.HostBody.setBoxScale(entityUUID, parseBoxScale(x, y));
+        return this;
+    }
+
+    /** nil = 바닐라 · 숫자 하나 = 너비 · 높이 같은 배율 · vec2 또는 숫자 둘 = 너비 · 높이 */
+    public static FiguraVec2 parseBoxScale(Object x, Double y) {
+        if (x == null)
+            return null;
+        if (x instanceof Number n && y == null)
+            return FiguraVec2.of(n.doubleValue(), n.doubleValue());
+        return LuaUtils.parseVec2("setBoundingBoxScale", x, y, 1, 1);
     }
 
     @LuaWhitelist

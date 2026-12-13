@@ -121,6 +121,8 @@ public class FiguraLuaRuntime {
             val = NullEntity.INSTANCE;
         } else {
             val = entityAPI = EntityAPI.wrap(user);
+            // 이 아바타가 입힌 몸 — user:setBoundingBoxScale 은 이 객체에서만 먹는다(남의 엔티티는 못 바꾼다)
+            entityAPI.wearer = owner;
         }
 
         userGlobals.rawset("user", typeManager.javaToLua(val).arg1());
@@ -426,6 +428,7 @@ public class FiguraLuaRuntime {
         owner.clearSounds();
         owner.closeBuffers();
         owner.closeStreams();
+        org.figuramc.figura.utils.HostBody.release(owner);
     }
 
     public static LuaError parseError(Throwable e) {
