@@ -543,6 +543,13 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - `renderer:setHudPostUniform(name, value)` changes a uniform every frame until changed: the `name` of an entry in the effect's `uniforms` (every pass with that name changes) · a number, `vec2` / `vec3` / `vec4` or `matrix4x4` · `nil` goes back to the value in the file · values are cleared when a different effect is set.
     - Test effect in the jar: `figura:hud_test_wave` (wave distortion · uniform `Progress` 0 to 1). The vanilla `minecraft:blur` works too (uniform `Radius`).
     - With OneConfig and VanillaHUD, the HUD elements they draw again (hearts, hotbar and so on) are below the effect too (`0.1.6.29`).
+- **Only on 26.4 — input blocking, forced sneaking and a camera type lock** (`0.1.6.30`) — keys are not blocked; the input of the tick is overridden instead. The input sent to the server changes too, so other players see the same thing.
+  Host only · `nil` restores vanilla · not applied in spectator mode or while viewing through another entity. When the avatar is removed or its script stops, everything is released.
+    - Blocking: `host:setMovementAllowed(bool)` · `setSprintAllowed` (double-tap forward included) · `setSneakAllowed` (the sneak key still fires key events) · `setJumpAllowed` (auto-jump included) ·
+      `setGlideAllowed` (opening the elytra) · `setHotbarAllowed` (number keys and the scroll wheel — slots set by the server still apply) · `setOffhandSwapAllowed` (the swap-offhand key).
+    - Forcing: `host:setForcedSneak(bool)` — the server sees the sneak too · not applied while riding, because sneaking dismounts.
+    - Camera: `host:setForcedCameraType("FIRST_PERSON" | "THIRD_PERSON_BACK" | "THIRD_PERSON_FRONT" | nil)` locks it (the perspective key does nothing) · `nil` unlocks it and restores the camera type from before the lock ·
+      `host:setCameraType(…)` changes it once without locking (a lock wins while it is on) · `host:getCameraType()`.
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -1114,6 +1121,13 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - `renderer:setHudPostUniform(이름, 값)` 은 uniform 을 바꿀 때까지 매 프레임 넣는다 — 이름은 효과 `uniforms` 항목의 `name`(그 이름이 있는 패스가 모두 바뀐다) · 숫자 · `vec2` / `vec3` / `vec4` · `matrix4x4` · `nil` 은 파일 값으로 · 다른 효과를 걸면 값이 지워진다.
     - jar 안 시험 효과 `figura:hud_test_wave`(물결 비틀기 · uniform `Progress` 0 ~ 1) · 바닐라 `minecraft:blur` 도 된다(uniform `Radius`).
     - OneConfig · VanillaHUD 가 있을 때 그 모드가 다시 그리는 HUD 요소(하트 · 핫바 …)도 효과 밑이다(`0.1.6.29`).
+- **26.4 에만 있는 것 — 입력 막기 · 웅크리기 강제 · 시점 강제** (`0.1.6.30`) — 키를 막지 않고 «이번 틱 입력» 을 덮는다. 서버로 가는 입력도 같이 바뀌어 남 화면에서도 맞는다.
+  호스트만 · `nil` 은 바닐라 · 관전 모드이거나 다른 엔티티를 관전 카메라로 보는 동안은 걸리지 않는다. 아바타가 내려가거나 스크립트가 멈추면 저절로 풀린다.
+    - 막기: `host:setMovementAllowed(불)` · `setSprintAllowed`(앞키 두 번 포함) · `setSneakAllowed`(웅크리기 키의 키 이벤트는 그대로 온다) · `setJumpAllowed`(자동 점프 포함) ·
+      `setGlideAllowed`(겉날개 펴기) · `setHotbarAllowed`(숫자 키 · 휠 — 서버가 정한 슬롯은 그대로) · `setOffhandSwapAllowed`(손 바꾸기 키).
+    - 강제: `host:setForcedSneak(불)` — 서버에도 웅크림으로 간다 · 탈것에 탄 동안은 걸리지 않는다(웅크리기가 하차 키다).
+    - 시점: `host:setForcedCameraType("FIRST_PERSON" | "THIRD_PERSON_BACK" | "THIRD_PERSON_FRONT" | nil)` — 잠근다(F5 가 안 먹는다) · `nil` 로 풀면 잠그기 전 시점으로 ·
+      `host:setCameraType(…)` 은 한 번만 바꾼다(잠금 없음 · 잠긴 동안은 잠금이 이긴다) · `host:getCameraType()`.
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·

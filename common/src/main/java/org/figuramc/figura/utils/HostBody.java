@@ -1,6 +1,8 @@
 package org.figuramc.figura.utils;
 
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -42,6 +44,9 @@ public final class HostBody {
     /** 지난 틱에 날기 허용을 true 로 덮었나 — 덮개가 사라진 틱에 «허용 없이 나는 중» 을 내린다 */
     public static boolean mayFlyWasForced = false;
 
+    /** 시점 강제를 켤 때의 시점 — 강제가 풀린 틱에 되돌린다 · 강제 중이 아니면 null */
+    public static CameraType cameraBeforeForce = null;
+
     /** 지금 살아 있는 호스트 아바타의 HostAPI · 없으면(아바타 없음 · 오류 · 패닉 · 월드 밖) null */
     public static HostAPI host() {
         if (AvatarManager.panic)
@@ -50,6 +55,49 @@ public final class HostBody {
         if (avatar == null || !avatar.isHost || avatar.scriptError || avatar.luaRuntime == null)
             return null;
         return avatar.luaRuntime.host;
+    }
+
+    /**
+     * 입력 막기 · 강제(0.1.6.30 · M91)를 걸 호스트 — {@link #host()} 에 «관전 보호» 를 더한다.
+     * 관전 모드이거나 카메라가 다른 엔티티를 보고 있으면 null(관전 스태프 조작을 건드리지 않는다).
+     */
+    public static HostAPI controlHost(LocalPlayer player) {
+        if (player == null || player.isSpectator() || Minecraft.getInstance().getCameraEntity() != player)
+            return null;
+        return host();
+    }
+
+    /** 지금 걸린 시점 강제 · 없으면 null(관전 보호 포함) */
+    public static CameraType forcedCamera() {
+        HostAPI host = controlHost(Minecraft.getInstance().player);
+        return host == null ? null : host.forcedCamera;
+    }
+
+    /** 시점을 바꾸고, 1인칭 ↔ 3인칭이 갈리면 바닐라 F5 처럼 엔티티 후처리도 다시 고른다 */
+    public static void setCamera(Minecraft mc, CameraType type) {
+        CameraType previous = mc.options.getCameraType();
+        if (previous == type)
+            return;
+        mc.options.setCameraType(type);
+        if (previous.isFirstPerson() != type.isFirstPerson())
+            mc.gameRenderer.checkEntityPostEffect(type.isFirstPerson() ? mc.getCameraEntity() : null);
+    }
+
+    /**
+     * 매 틱(키 처리 앞) — 강제가 있으면 그 시점으로, 막 풀렸으면(nil · 아바타 내려감 · 오류 · 관전) 켤 때의 시점으로.
+     * cameraType 은 options.txt 에 저장되지 않는 값이라 게임을 껐다 켜면 원래 시점이다.
+     */
+    public static void tickForcedCamera(Minecraft mc) {
+        CameraType forced = forcedCamera();
+        if (forced != null) {
+            if (cameraBeforeForce == null)
+                cameraBeforeForce = mc.options.getCameraType();
+            setCamera(mc, forced);
+        } else if (cameraBeforeForce != null) {
+            CameraType back = cameraBeforeForce;
+            cameraBeforeForce = null;
+            setCamera(mc, back);
+        }
     }
 
     /** 이 엔티티가 내 클라의 내 몸(LocalPlayer)인가 */

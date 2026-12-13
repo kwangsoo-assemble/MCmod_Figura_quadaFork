@@ -705,6 +705,17 @@ public class HostAPI {
     public boolean noclip = false;
     public boolean entityCollisions = true;
     public boolean swimAllowed = true;
+    // 입력 막기 · 강제(0.1.6.30 · M91 S1) — 믹스인은 HostBody.controlHost() 로 읽는다(관전 보호 포함)
+    public boolean movementAllowed = true;
+    public boolean sprintAllowed = true;
+    public boolean sneakAllowed = true;
+    public boolean jumpAllowed = true;
+    public boolean glideAllowed = true;
+    public boolean forcedSneak = false;
+    public boolean hotbarAllowed = true;
+    public boolean offhandSwapAllowed = true;
+    /** 시점 강제 — null = 바닐라(F5 로 바꿀 수 있다) */
+    public net.minecraft.client.CameraType forcedCamera;
     public final HostBody.Channel handBob = new HostBody.Channel();
     public final HostBody.Channel handSway = new HostBody.Channel();
 
@@ -1000,6 +1011,152 @@ public class HostAPI {
     public HostAPI setSwimAllowed(Boolean allowed) {
         if (isHost()) this.swimAllowed = allowed == null || allowed;
         return this;
+    }
+
+    // ════ 입력 막기 · 강제 · 시점 (0.1.6.30 · 하네스 M91 S1) ════
+    // 키를 막지 않고 «이번 틱 입력» 을 덮는다(HostBodyLocalPlayerMixin) — 서버로 가는 입력도 같이 바뀐다.
+    // 관전 모드 · 다른 엔티티 관전 카메라에서는 걸지 않는다(HostBody.controlHost). nil = 바닐라.
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "allowed"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_movement_allowed"
+    )
+    public HostAPI setMovementAllowed(Boolean allowed) {
+        if (isHost()) this.movementAllowed = allowed == null ? true : allowed;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "allowed"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_sprint_allowed"
+    )
+    public HostAPI setSprintAllowed(Boolean allowed) {
+        if (isHost()) this.sprintAllowed = allowed == null ? true : allowed;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "allowed"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_sneak_allowed"
+    )
+    public HostAPI setSneakAllowed(Boolean allowed) {
+        if (isHost()) this.sneakAllowed = allowed == null ? true : allowed;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "allowed"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_jump_allowed"
+    )
+    public HostAPI setJumpAllowed(Boolean allowed) {
+        if (isHost()) this.jumpAllowed = allowed == null ? true : allowed;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "allowed"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_glide_allowed"
+    )
+    public HostAPI setGlideAllowed(Boolean allowed) {
+        if (isHost()) this.glideAllowed = allowed == null ? true : allowed;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "allowed"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_hotbar_allowed"
+    )
+    public HostAPI setHotbarAllowed(Boolean allowed) {
+        if (isHost()) this.hotbarAllowed = allowed == null ? true : allowed;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "allowed"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_offhand_swap_allowed"
+    )
+    public HostAPI setOffhandSwapAllowed(Boolean allowed) {
+        if (isHost()) this.offhandSwapAllowed = allowed == null ? true : allowed;
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = Boolean.class, argumentNames = "forced"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_forced_sneak"
+    )
+    public HostAPI setForcedSneak(Boolean allowed) {
+        if (isHost()) this.forcedSneak = allowed == null ? false : allowed;
+        return this;
+    }
+
+    private static net.minecraft.client.CameraType parseCameraType(String type, String fn) {
+        try {
+            return net.minecraft.client.CameraType.valueOf(type.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new LuaError(fn + ": unknown camera type \"" + type + "\" (FIRST_PERSON · THIRD_PERSON_BACK · THIRD_PERSON_FRONT)");
+        }
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = {
+                    @LuaMethodOverload(argumentTypes = String.class, argumentNames = "type"),
+                    @LuaMethodOverload
+            },
+            value = "host.set_forced_camera_type"
+    )
+    public HostAPI setForcedCameraType(String type) {
+        if (isHost()) this.forcedCamera = type == null ? null : parseCameraType(type, "setForcedCameraType");
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(argumentTypes = String.class, argumentNames = "type"),
+            value = "host.set_camera_type"
+    )
+    public HostAPI setCameraType(@LuaNotNil String type) {
+        // 한 번만 바꾼다(잠금 없음) — 강제 중이면 강제가 이긴다(다음 틱에 되돌린다)
+        if (isHost()) HostBody.setCamera(Minecraft.getInstance(), parseCameraType(type, "setCameraType"));
+        return this;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("host.get_camera_type")
+    public String getCameraType() {
+        return Minecraft.getInstance().options.getCameraType().name();
     }
 
     public Object __index(String arg) {
