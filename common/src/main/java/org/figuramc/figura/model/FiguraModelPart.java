@@ -1164,7 +1164,8 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
         if (System.nanoTime() - owner.fpRenderStamp > 100_000_000L)
             return null;
         FiguraVec3 view = savedFirstPersonMat.apply(0d, 0d, 0d);
-        org.joml.Vector4f clip = new org.joml.Vector4f((float) view.x, (float) view.y, (float) view.z, 1f);
+        // ⚠ 저장 행렬은 카메라 공간과 Y축 180° 어긋난다(x · z 반대 — 실측: 앞 왼쪽 큐브가 뒤 오른쪽으로 나왔다) → 투영 전에 되돌린다
+        org.joml.Vector4f clip = new org.joml.Vector4f((float) -view.x, (float) view.y, (float) -view.z, 1f);
         owner.fpProjection.transform(clip);
         if (clip.w() <= 1e-6f)
             return null;
