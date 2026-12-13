@@ -829,6 +829,13 @@ public class ClientAPI {
     private static final Map<String, SkinLookup> SKIN_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long SKIN_RETRY_MS = 10_000L;
 
+    // ⚠ 인자는 LuaValue 로 받는다 — Object 로 받으면 정적 메서드의 «client 자신 건너뛰기»(LuaTypeManager)가 안 돌아 client 가 인자로 들어온다
+    private static Object skinArg(LuaValue v) {
+        if (v.isuserdata())
+            return v.checkuserdata();
+        return v.isstring() ? v.checkjstring() : v;
+    }
+
     private static net.minecraft.world.entity.player.PlayerSkin findSkin(String method, Object param) {
         if (param instanceof EntityAPI<?> entityAPI) {
             if (!entityAPI.isLoaded())
@@ -895,8 +902,8 @@ public class ClientAPI {
             },
             value = "client.get_skin"
     )
-    public static String getSkin(@LuaNotNil Object player) {
-        var skin = findSkin("getSkin", player);
+    public static String getSkin(@LuaNotNil LuaValue player) {
+        var skin = findSkin("getSkin", skinArg(player));
         return skin == null || skin.body() == null ? null : skin.body().texturePath().toString();
     }
 
@@ -908,8 +915,8 @@ public class ClientAPI {
             },
             value = "client.get_skin_model"
     )
-    public static String getSkinModel(@LuaNotNil Object player) {
-        var skin = findSkin("getSkinModel", player);
+    public static String getSkinModel(@LuaNotNil LuaValue player) {
+        var skin = findSkin("getSkinModel", skinArg(player));
         return skin == null || skin.model() == null ? null : skin.model().name().toUpperCase(Locale.US);
     }
 
