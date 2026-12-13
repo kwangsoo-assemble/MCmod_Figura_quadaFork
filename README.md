@@ -474,10 +474,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.27+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.35+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| Release | Not yet — it will be `v0.1.6.27+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | Not yet — it will be `v0.1.6.35+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -538,6 +538,42 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - `client:getSkin(name | UUID | player)` → the skin texture id (give it to `setPrimaryTexture("RESOURCE", id)`) · `client:getSkinModel(…)` → `"SLIM"` or `"WIDE"`.
       Players who are not in the tab list return `nil` while they are fetched, and the value on a later call. `nil` if not found.
     - Unlike SillyPlugin: no `silly` global, no `setVel` alias, no skin callback (it registered an avatar texture), and the block slipperiness override only applies on the client thread.
+- **Only on 26.4 — HUD post effect layer** (`0.1.6.28`) — `renderer:setHudPostEffect(id | nil)` runs a post effect (`post_effect/<id>.json`, namespace defaults to `minecraft`) above the HUD and below screens (the inventory panel, the open chat, the menu blur). Only the camera owner's avatar runs it, like `setPostEffect`.
+    - It sits in one place — where vanilla runs the menu blur. When the menu blur is on in the same frame, this effect runs first and the blur comes after it. Toasts, F3, subtitles and HUD part levels from `SCREEN_BACKGROUND` up are drawn above it. The effect may only use the `minecraft:main` target.
+    - `renderer:setHudPostUniform(name, value)` changes a uniform every frame until changed: the `name` of an entry in the effect's `uniforms` (every pass with that name changes) · a number, `vec2` / `vec3` / `vec4` or `matrix4x4` · `nil` goes back to the value in the file · values are cleared when a different effect is set.
+    - Test effect in the jar: `figura:hud_test_wave` (wave distortion · uniform `Progress` 0 to 1). The vanilla `minecraft:blur` works too (uniform `Radius`).
+    - With OneConfig and VanillaHUD, the HUD elements they draw again (hearts, hotbar and so on) are below the effect too (`0.1.6.29`).
+- **Only on 26.4 — input blocking, forced sneaking and a camera type lock** (`0.1.6.30`) — keys are not blocked; the input of the tick is overridden instead. The input sent to the server changes too, so other players see the same thing.
+  Host only · `nil` restores vanilla · not applied in spectator mode or while viewing through another entity. When the avatar is removed or its script stops, everything is released.
+    - Blocking: `host:setMovementAllowed(bool)` · `setSprintAllowed` (double-tap forward included) · `setSneakAllowed` (the sneak key still fires key events) · `setJumpAllowed` (auto-jump included) ·
+      `setGlideAllowed` (opening the elytra) · `setHotbarAllowed` (number keys and the scroll wheel — slots set by the server still apply) · `setOffhandSwapAllowed` (the swap-offhand key).
+    - Forcing: `host:setForcedSneak(bool)` — the server sees the sneak too · not applied while riding, because sneaking dismounts.
+    - Camera: `host:setForcedCameraType("FIRST_PERSON" | "THIRD_PERSON_BACK" | "THIRD_PERSON_FRONT" | nil)` locks it (the perspective key does nothing) · `nil` unlocks it and restores the camera type from before the lock ·
+      `host:setCameraType(…)` changes it once without locking (a lock wins while it is on) · `host:getCameraType()`.
+    - Fix: in the Figura keybind screen, an unbound key no longer shows a conflict with every other unbound vanilla, mod or avatar key (on 26.4 the unbound key number is 0, not -1).
+- **Only on 26.4 — avatar keybinds in the vanilla Controls screen** (`0.1.6.31`) — if the fourth argument of `keybinds:newKeybind(name, key, gui, vanillaCategory)` is a string, the keybind also shows in Options › Controls › Key Binds under that category, with its Lua name.
+  Your own avatar only · one key (changing it in either screen changes the Figura keybind, saved on the avatar side) · not written to `options.txt` · removed when the avatar is unloaded · `keybind:getVanillaCategory()`.
+    - The vanilla name comes from the category and keybind name (`figura.<hash>.<hash>`), so Key Filter hide/lock and KeyBindProfiles profiles carry over when the avatar is loaded again · Key Filter "disable" does not affect Figura keybinds.
+- **Only on 26.4 — camera effect scales · turning off body effects** (`0.1.6.32`)
+    - Scales (host only · `(scale, [ticks])` · `nil` is 1 · with ticks it eases over that time): `host:setCameraBobScale` (camera bobbing while walking) · `setHurtShakeScale` (tilt when hurt) · `setFovEffectScale` (sprint · speed · underwater FOV effects).
+      Getters: `getCameraBobScale()` · `getHurtShakeScale()` · `getFovEffectScale()`.
+    - Own body, shown on every client: `host:setWaterEffects(bool)` (water splash · drowning bubbles · their sounds) · `host:setStepSounds(bool)` (step · landing · swim sounds) · `nil` is on.
+      The footstep engine mod (block_custom_rules) follows `setStepSounds` from 3.2.2 (with older versions, steps out of water still come from that mod).
+- **Only on 26.4 — reading attributes · overrides · name tag distance** (`0.1.6.33`)
+    - Read: `entity:getAttribute(id)` — the value the server sent (no override) · `minecraft:` may be omitted · `nil` if not a living entity · an unknown id is an error.
+    - Override (host only · your own entity on your own client): `host:setAttributeOverride(id, value | nil)` · `host:getAttributeOverride(id)` — the server value stays, so the server may correct movement that disagrees (for prediction and effects).
+      Only attributes read through `LivingEntity.getAttributeValue` are affected (`gravity` · `friction_modifier` · `air_drag_modifier` · `bounciness` …) · ones read directly, such as `scale`, are not.
+      A `camera_distance` override also wins while riding (vanilla uses the larger of your distance and the vehicle's).
+    - Own body, shown on every client: `host:setNameTagDistance(distance, belowNameDistance)` — how far the name tag and the line below it (scoreboard) can be seen · 0 hides them · a `nil` slot uses the vanilla attribute · no arguments resets both.
+- **Only on 26.4 — turning off pushing · forced prone** (`0.1.6.34`)
+    - Own body, shown on every client (`nil` is vanilla): `host:setPushable(bool)` — when false, the entity neither pushes nor gets pushed (players · mobs · mannequins).
+    - Host only: `host:setForcedProne(bool)` — puts your own body in the swimming pose (on land you crawl and fit through 1-block gaps · in water you swim without sprinting) · ignored while riding, sleeping or spectating.
+      Other players see the pose the server sets, so set the player's pose on the server too (for example CommandHelper `set_entity_pose(uuid, 'SWIMMING', true)`).
+- **Only on 26.4 — reading the vanilla pose · driving vehicles** (`0.1.6.35`)
+    - Read: `entity:getVanillaPose()` — the vanilla third-person part rotations of a player or mannequin (`head` · `body` · `leftArm` · `rightArm` · `leftLeg` · `rightLeg` · degrees · same signs as `vanilla_model` `getOriginRot`) · cached for the tick · `nil` for other entities.
+      Calling it inside a render event does not disturb the body being drawn (the model pose is put back afterwards).
+    - Host only: `host:setVehicleVelocity(v)` · `host:setVehiclePos(v)` · `host:setVehicleRot(v)` — only the vehicle you control (boats · horses · pigs …) · `false` otherwise.
+      Boats and horses recompute their velocity every tick, so call it every tick · the server moves the vehicle back if it moves more than 10 blocks in one tick · vehicles that follow the rider's look, such as horses, overwrite the rotation on the next tick.
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -555,7 +591,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.27+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.35+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -1040,10 +1076,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.27+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.35+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.27+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.35+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
@@ -1104,6 +1140,42 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - `client:getSkin(이름 | UUID | 플레이어)` → 스킨 텍스처 id(`setPrimaryTexture("RESOURCE", id)` 에 준다) · `client:getSkinModel(…)` → `"SLIM"` · `"WIDE"`.
       탭 목록에 없는 사람은 받아 오는 동안 `nil` 이고 다음 호출부터 값이다. 못 찾으면 `nil`.
     - SillyPlugin 과 다른 것: `silly` 전역 · `setVel` 별칭 · 스킨 콜백(아바타 텍스처 등록)은 없다 · 블록 미끄럼 값은 내 클라 스레드만 덮는다.
+- **26.4 에만 있는 것 — HUD 후처리 층** (`0.1.6.28`) — `renderer:setHudPostEffect(id | nil)` 은 post effect(`post_effect/<id>.json` · 네임스페이스가 없으면 `minecraft`)를 HUD 위 · 화면(인벤토리 판 · 열린 채팅 · 메뉴 흐림) 밑에서 돌린다. 카메라 주인 아바타 것만 돈다(`setPostEffect` 와 같다).
+    - 자리는 한 곳 — 바닐라가 메뉴 흐림을 돌리는 자리다. 같은 프레임에 메뉴 흐림이 있으면 이 효과가 먼저고 흐림이 그 뒤다. 토스트 · F3 · 자막 · HUD 파츠 층 `SCREEN_BACKGROUND` 부터는 그 위에 그려진다. 효과는 `minecraft:main` 타깃만 쓸 수 있다.
+    - `renderer:setHudPostUniform(이름, 값)` 은 uniform 을 바꿀 때까지 매 프레임 넣는다 — 이름은 효과 `uniforms` 항목의 `name`(그 이름이 있는 패스가 모두 바뀐다) · 숫자 · `vec2` / `vec3` / `vec4` · `matrix4x4` · `nil` 은 파일 값으로 · 다른 효과를 걸면 값이 지워진다.
+    - jar 안 시험 효과 `figura:hud_test_wave`(물결 비틀기 · uniform `Progress` 0 ~ 1) · 바닐라 `minecraft:blur` 도 된다(uniform `Radius`).
+    - OneConfig · VanillaHUD 가 있을 때 그 모드가 다시 그리는 HUD 요소(하트 · 핫바 …)도 효과 밑이다(`0.1.6.29`).
+- **26.4 에만 있는 것 — 입력 막기 · 웅크리기 강제 · 시점 강제** (`0.1.6.30`) — 키를 막지 않고 «이번 틱 입력» 을 덮는다. 서버로 가는 입력도 같이 바뀌어 남 화면에서도 맞는다.
+  호스트만 · `nil` 은 바닐라 · 관전 모드이거나 다른 엔티티를 관전 카메라로 보는 동안은 걸리지 않는다. 아바타가 내려가거나 스크립트가 멈추면 저절로 풀린다.
+    - 막기: `host:setMovementAllowed(불)` · `setSprintAllowed`(앞키 두 번 포함) · `setSneakAllowed`(웅크리기 키의 키 이벤트는 그대로 온다) · `setJumpAllowed`(자동 점프 포함) ·
+      `setGlideAllowed`(겉날개 펴기) · `setHotbarAllowed`(숫자 키 · 휠 — 서버가 정한 슬롯은 그대로) · `setOffhandSwapAllowed`(손 바꾸기 키).
+    - 강제: `host:setForcedSneak(불)` — 서버에도 웅크림으로 간다 · 탈것에 탄 동안은 걸리지 않는다(웅크리기가 하차 키다).
+    - 시점: `host:setForcedCameraType("FIRST_PERSON" | "THIRD_PERSON_BACK" | "THIRD_PERSON_FRONT" | nil)` — 잠근다(F5 가 안 먹는다) · `nil` 로 풀면 잠그기 전 시점으로 ·
+      `host:setCameraType(…)` 은 한 번만 바꾼다(잠금 없음 · 잠긴 동안은 잠금이 이긴다) · `host:getCameraType()`.
+    - 고침: Figura 키 설정 화면에서 «지정되지 않음» 키가 다른 지정 안 된 바닐라 · 모드 · 아바타 키와 «충돌» 로 나오던 것(26.4 는 지정 안 된 키 번호가 -1 이 아니라 0이다).
+- **26.4 에만 있는 것 — 아바타 키를 바닐라 조작 화면에** (`0.1.6.31`) — `keybinds:newKeybind(이름, 키, gui, 바닐라카테고리)` 넷째가 문자열이면 옵션 › 조작 › 키 설정에도 그 카테고리 머리글 아래 Lua 이름으로 나온다.
+  내 아바타만 · 키는 하나다(어느 화면에서 바꿔도 Figura 키 · 아바타 쪽 저장) · `options.txt` 에 안 남는다 · 아바타가 내려가면 목록에서 빠진다 · `keybind:getVanillaCategory()`.
+    - 바닐라 이름은 카테고리 · 키 이름에서 정해진다(`figura.<해시>.<해시>`) — Key Filter 숨기기 · 잠그기 · KeyBindProfiles 프로필이 아바타를 다시 입어도 이어진다 · Key Filter «끄기» 는 Figura 키에 안 먹는다.
+- **26.4 에만 있는 것 — 카메라 효과 배율 · 몸 효과 끄기** (`0.1.6.32`)
+    - 배율(호스트만 · `(배율, [틱])` · `nil` 은 1 · 틱을 주면 그동안 옮겨 간다): `host:setCameraBobScale`(걸을 때 카메라 흔들림) · `setHurtShakeScale`(맞을 때 기울기) · `setFovEffectScale`(달리기 · 속도 · 물속 시야각 효과).
+      읽기: `getCameraBobScale()` · `getHurtShakeScale()` · `getFovEffectScale()`.
+    - 자기 몸 표시(보는 모든 클라에서 · `nil` 은 켬): `host:setWaterEffects(불)`(물 튐 · 익사 거품 · 그 소리) · `host:setStepSounds(불)`(걸음 · 착지 · 헤엄 소리).
+      발소리 엔진 모드(block_custom_rules)는 3.2.2 부터 `setStepSounds` 를 따른다(그 앞 판에서는 물 밖 걸음이 그 모드에서 난다).
+- **26.4 에만 있는 것 — 속성 읽기 · 덮개 · 이름표 거리** (`0.1.6.33`)
+    - 읽기: `entity:getAttribute(이름)` — 서버가 보낸 값(덮개 없음) · `minecraft:` 생략 가능 · 살아 있는 엔티티가 아니면 `nil` · 모르는 이름은 오류.
+    - 덮개(호스트만 · 내 클라의 내 몸만): `host:setAttributeOverride(이름, 값 | nil)` · `host:getAttributeOverride(이름)` — 서버 값은 그대로라 움직임이 어긋나면 서버가 되돌릴 수 있다(예측 · 연출용).
+      `LivingEntity.getAttributeValue` 로 읽는 속성만 먹는다(`gravity` · `friction_modifier` · `air_drag_modifier` · `bounciness` …) · `scale` 처럼 바로 읽는 것은 안 먹는다.
+      `camera_distance` 덮개는 탑승 중에도 이긴다(바닐라는 «내 거리 · 탈것 거리 중 큰 것»).
+    - 자기 몸 표시(보는 모든 클라에서): `host:setNameTagDistance(거리, 아래줄거리)` — 이름표 · 아래 줄(점수판)이 보이는 거리 · 0 이면 숨김 · `nil` 칸은 바닐라 속성 · 인자 없이 부르면 둘 다 바닐라.
+- **26.4 에만 있는 것 — 밀림 끄기 · 엎드리기 강제** (`0.1.6.34`)
+    - 자기 몸 표시(보는 모든 클라에서 · `nil` 은 바닐라): `host:setPushable(불)` — 거짓이면 남을 밀지도 남에게 밀리지도 않는다(사람 · 몹 · 마네킹).
+    - 호스트만: `host:setForcedProne(불)` — 내 몸 자세를 수영 자세로(땅 = 기어가기 · 1칸 틈을 지나간다 · 물속 = 달리지 않아도 수영) · 탈것 · 잠 · 관전 중에는 안 먹는다.
+      남의 화면 자세는 서버가 정한다 — 서버에서 그 플레이어 자세를 같이 고정해야 남에게도 엎드린 모습이 보인다(예: CommandHelper `set_entity_pose(uuid, 'SWIMMING', true)`).
+- **26.4 에만 있는 것 — 바닐라 자세 읽기 · 탈것 쓰기** (`0.1.6.35`)
+    - 읽기: `entity:getVanillaPose()` — 플레이어 · 마네킹의 바닐라 3인칭 파츠 회전 표(`head` · `body` · `leftArm` · `rightArm` · `leftLeg` · `rightLeg` · 도 · `vanilla_model` 의 `getOriginRot` 과 같은 부호) · 같은 틱은 캐시 · 다른 엔티티는 `nil`.
+      렌더 이벤트 안에서 불러도 그려지던 몸이 흐트러지지 않는다(모델 자세를 부르기 전으로 되돌린다).
+    - 호스트만: `host:setVehicleVelocity(v)` · `host:setVehiclePos(v)` · `host:setVehicleRot(v)` — 내가 조종하는 탈것(배 · 말 · 돼지 …)만 · 아니면 `false`.
+      배 · 말은 자기 틱이 속도를 다시 셈하니 매 틱 부른다 · 한 틱에 10칸 넘게 옮기면 서버가 되돌린다 · 말처럼 탄 사람 시선을 따르는 탈것은 회전이 다음 틱에 덮인다.
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
@@ -1121,7 +1193,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.27+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.35+26.4-fabric-mc.jar`.
 
 ## 빌드
 
