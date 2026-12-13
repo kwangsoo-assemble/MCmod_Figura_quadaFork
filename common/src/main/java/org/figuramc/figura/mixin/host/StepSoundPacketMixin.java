@@ -3,7 +3,9 @@ package org.figuramc.figura.mixin.host;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.PacketUtils;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import org.figuramc.figura.avatar.AvatarManager;
@@ -45,6 +47,24 @@ public abstract class StepSoundPacketMixin {
                 return;
             }
         }
+    }
+
+    // 엔티티에 묶인 소리 패킷 — 낸 엔티티가 실려 오니 자리 대신 그 엔티티로 가린다
+    @Inject(method = "handleSoundEntityEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V", shift = At.Shift.AFTER), cancellable = true)
+    private void figura$filterBodyEntitySound(ClientboundSoundEntityPacket packet, CallbackInfo ci) {
+        if ((HostBody.NO_STEP_SOUNDS.isEmpty() && HostBody.NO_WATER_EFFECTS.isEmpty()) || AvatarManager.panic)
+            return;
+        if (packet.getSource() != SoundSource.PLAYERS)
+            return;
+        Set<UUID> set = figura$setFor(packet.getSound().value().location().getPath());
+        if (set == null || set.isEmpty())
+            return;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null)
+            return;
+        Entity entity = minecraft.level.getEntity(packet.getId());
+        if (entity != null && set.contains(entity.getUUID()))
+            ci.cancel();
     }
 
     private static Set<UUID> figura$setFor(String path) {

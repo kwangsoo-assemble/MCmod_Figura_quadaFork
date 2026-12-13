@@ -554,6 +554,11 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 - **Only on 26.4 — avatar keybinds in the vanilla Controls screen** (`0.1.6.31`) — if the fourth argument of `keybinds:newKeybind(name, key, gui, vanillaCategory)` is a string, the keybind also shows in Options › Controls › Key Binds under that category, with its Lua name.
   Your own avatar only · one key (changing it in either screen changes the Figura keybind, saved on the avatar side) · not written to `options.txt` · removed when the avatar is unloaded · `keybind:getVanillaCategory()`.
     - The vanilla name comes from the category and keybind name (`figura.<hash>.<hash>`), so Key Filter hide/lock and KeyBindProfiles profiles carry over when the avatar is loaded again · Key Filter "disable" does not affect Figura keybinds.
+- **Only on 26.4 — camera effect scales · turning off body effects** (`0.1.6.32`)
+    - Scales (host only · `(scale, [ticks])` · `nil` is 1 · with ticks it eases over that time): `host:setCameraBobScale` (camera bobbing while walking) · `setHurtShakeScale` (tilt when hurt) · `setFovEffectScale` (sprint · speed · underwater FOV effects).
+      Getters: `getCameraBobScale()` · `getHurtShakeScale()` · `getFovEffectScale()`.
+    - Own body, shown on every client: `host:setWaterEffects(bool)` (water splash · drowning bubbles · their sounds) · `host:setStepSounds(bool)` (step · landing · swim sounds) · `nil` is on.
+      With the footstep engine mod (block_custom_rules), steps out of water come from that mod, so `setStepSounds` does not turn them off.
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -1136,6 +1141,11 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 - **26.4 에만 있는 것 — 아바타 키를 바닐라 조작 화면에** (`0.1.6.31`) — `keybinds:newKeybind(이름, 키, gui, 바닐라카테고리)` 넷째가 문자열이면 옵션 › 조작 › 키 설정에도 그 카테고리 머리글 아래 Lua 이름으로 나온다.
   내 아바타만 · 키는 하나다(어느 화면에서 바꿔도 Figura 키 · 아바타 쪽 저장) · `options.txt` 에 안 남는다 · 아바타가 내려가면 목록에서 빠진다 · `keybind:getVanillaCategory()`.
     - 바닐라 이름은 카테고리 · 키 이름에서 정해진다(`figura.<해시>.<해시>`) — Key Filter 숨기기 · 잠그기 · KeyBindProfiles 프로필이 아바타를 다시 입어도 이어진다 · Key Filter «끄기» 는 Figura 키에 안 먹는다.
+- **26.4 에만 있는 것 — 카메라 효과 배율 · 몸 효과 끄기** (`0.1.6.32`)
+    - 배율(호스트만 · `(배율, [틱])` · `nil` 은 1 · 틱을 주면 그동안 옮겨 간다): `host:setCameraBobScale`(걸을 때 카메라 흔들림) · `setHurtShakeScale`(맞을 때 기울기) · `setFovEffectScale`(달리기 · 속도 · 물속 시야각 효과).
+      읽기: `getCameraBobScale()` · `getHurtShakeScale()` · `getFovEffectScale()`.
+    - 자기 몸 표시(보는 모든 클라에서 · `nil` 은 켬): `host:setWaterEffects(불)`(물 튐 · 익사 거품 · 그 소리) · `host:setStepSounds(불)`(걸음 · 착지 · 헤엄 소리).
+      발소리 엔진 모드(block_custom_rules)가 있으면 물 밖 걸음은 그 모드가 내서 `setStepSounds` 로 꺼지지 않는다.
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
