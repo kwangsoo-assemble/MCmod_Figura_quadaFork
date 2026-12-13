@@ -551,6 +551,9 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - Camera: `host:setForcedCameraType("FIRST_PERSON" | "THIRD_PERSON_BACK" | "THIRD_PERSON_FRONT" | nil)` locks it (the perspective key does nothing) · `nil` unlocks it and restores the camera type from before the lock ·
       `host:setCameraType(…)` changes it once without locking (a lock wins while it is on) · `host:getCameraType()`.
     - Fix: in the Figura keybind screen, an unbound key no longer shows a conflict with every other unbound vanilla, mod or avatar key (on 26.4 the unbound key number is 0, not -1).
+- **Only on 26.4 — avatar keybinds in the vanilla Controls screen** (`0.1.6.31`) — if the fourth argument of `keybinds:newKeybind(name, key, gui, vanillaCategory)` is a string, the keybind also shows in Options › Controls › Key Binds under that category, with its Lua name.
+  Your own avatar only · one key (changing it in either screen changes the Figura keybind, saved on the avatar side) · not written to `options.txt` · removed when the avatar is unloaded · `keybind:getVanillaCategory()`.
+    - The vanilla name comes from the category and keybind name (`figura.<hash>.<hash>`), so Key Filter hide/lock and KeyBindProfiles profiles carry over when the avatar is loaded again · Key Filter "disable" does not affect Figura keybinds.
 - **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -1130,6 +1133,9 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - 시점: `host:setForcedCameraType("FIRST_PERSON" | "THIRD_PERSON_BACK" | "THIRD_PERSON_FRONT" | nil)` — 잠근다(F5 가 안 먹는다) · `nil` 로 풀면 잠그기 전 시점으로 ·
       `host:setCameraType(…)` 은 한 번만 바꾼다(잠금 없음 · 잠긴 동안은 잠금이 이긴다) · `host:getCameraType()`.
     - 고침: Figura 키 설정 화면에서 «지정되지 않음» 키가 다른 지정 안 된 바닐라 · 모드 · 아바타 키와 «충돌» 로 나오던 것(26.4 는 지정 안 된 키 번호가 -1 이 아니라 0이다).
+- **26.4 에만 있는 것 — 아바타 키를 바닐라 조작 화면에** (`0.1.6.31`) — `keybinds:newKeybind(이름, 키, gui, 바닐라카테고리)` 넷째가 문자열이면 옵션 › 조작 › 키 설정에도 그 카테고리 머리글 아래 Lua 이름으로 나온다.
+  내 아바타만 · 키는 하나다(어느 화면에서 바꿔도 Figura 키 · 아바타 쪽 저장) · `options.txt` 에 안 남는다 · 아바타가 내려가면 목록에서 빠진다 · `keybind:getVanillaCategory()`.
+    - 바닐라 이름은 카테고리 · 키 이름에서 정해진다(`figura.<해시>.<해시>`) — Key Filter 숨기기 · 잠그기 · KeyBindProfiles 프로필이 아바타를 다시 입어도 이어진다 · Key Filter «끄기» 는 Figura 키에 안 먹는다.
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·

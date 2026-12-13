@@ -10,6 +10,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.lua.api.keybind.FiguraKeybind;
+import org.figuramc.figura.lua.api.keybind.VanillaMirrors;
 import org.figuramc.figura.utils.FiguraText;
 import org.figuramc.figura.utils.ui.UIHelper;
 
@@ -146,6 +147,8 @@ public class KeybindWidgetHelper {
         String keyName = keybind.getKey();
         MutableComponent message = Component.empty();
         for (KeyMapping key : Minecraft.getInstance().options.keyMappings) {
+            if (VanillaMirrors.isMirror(key))
+                continue; // 아바타 키를 비추는 키 — 자기와 충돌로 치지 않는다
             if (key.saveString().equals(keyName)) {
                 this.vanillaConflict = true;
                 message.append(Component.literal("\n• ").withStyle(ChatFormatting.RED)
@@ -167,6 +170,8 @@ public class KeybindWidgetHelper {
         String keyName = keybind.saveString();
         MutableComponent message = Component.empty();
         for (KeyMapping key : Minecraft.getInstance().options.keyMappings) {
+            if (VanillaMirrors.isMirror(key))
+                continue; // 아바타 키를 비추는 키 — 자기와 충돌로 치지 않는다
             if (key != keybind && key.saveString().equals(keyName)) {
                 this.vanillaConflict = true;
                 message.append(Component.literal("\n• ").withStyle(ChatFormatting.RED)

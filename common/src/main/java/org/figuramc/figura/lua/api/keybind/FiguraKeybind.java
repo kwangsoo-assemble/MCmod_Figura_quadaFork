@@ -32,6 +32,10 @@ public class FiguraKeybind {
     private boolean enabled = true;
     private boolean gui;
 
+    // 바닐라 조작 화면에 비추는 키(newKeybind 넷째 인자) — 없으면 null · 0.1.6.31
+    private VanillaMirrorKeyMapping mirror;
+    private String vanillaCategory;
+
     @LuaWhitelist
     @LuaFieldDoc("keybind.press")
     public LuaFunction press;
@@ -49,6 +53,7 @@ public class FiguraKeybind {
 
     public void resetDefaultKey() {
         this.key = this.defaultKey;
+        followMirror();
     }
 
     public boolean setDown(boolean pressed, int modifiers) {
@@ -72,6 +77,34 @@ public class FiguraKeybind {
 
     public void setKey(InputConstants.Key key) {
         this.key = key;
+        followMirror();
+    }
+
+    // 비추는 키에서 온 바꾸기 — 비추는 키는 이미 그 값이다
+    void setKeyFromMirror(InputConstants.Key key) {
+        this.key = key;
+    }
+
+    private void followMirror() {
+        if (mirror != null)
+            mirror.follow(this.key);
+    }
+
+    VanillaMirrorKeyMapping getMirror() {
+        return mirror;
+    }
+
+    void setMirror(VanillaMirrorKeyMapping mirror, String category) {
+        this.mirror = mirror;
+        this.vanillaCategory = category;
+    }
+
+    InputConstants.Key getDefaultKeyValue() {
+        return defaultKey;
+    }
+
+    InputConstants.Key getKeyValue() {
+        return key;
     }
 
     public Component getTranslatedKeyMessage() {
@@ -170,6 +203,7 @@ public class FiguraKeybind {
     )
     public FiguraKeybind setKey(@LuaNotNil String key) {
         this.key = parseStringKey(key);
+        followMirror();
         return this;
     }
 
@@ -212,6 +246,12 @@ public class FiguraKeybind {
     @LuaMethodDoc("keybind.is_pressed")
     public boolean isPressed() {
         return (this.gui || Minecraft.getInstance().gui.screen() == null) && this.isDown;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("keybind.get_vanilla_category")
+    public String getVanillaCategory() {
+        return this.vanillaCategory;
     }
 
     @LuaWhitelist

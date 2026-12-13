@@ -1258,6 +1258,8 @@ public class Avatar {
 
         // 자기 몸 표시(충돌 상자 · 달리기 먼지)를 바닐라로 — host:setBoundingBoxScale · setSprintParticles
         org.figuramc.figura.utils.HostBody.release(this);
+        // 바닐라 조작 화면에 비춘 키를 뗀다(newKeybind 넷째 인자 · 0.1.6.31)
+        org.figuramc.figura.lua.api.keybind.VanillaMirrors.detachAll(this);
 
         clearSounds();
         customSoundData.clear();

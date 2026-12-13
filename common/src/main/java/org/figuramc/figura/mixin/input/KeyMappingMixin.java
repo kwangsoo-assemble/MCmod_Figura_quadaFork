@@ -7,6 +7,7 @@ import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
 import org.figuramc.figura.lua.api.keybind.FiguraKeybind;
+import org.figuramc.figura.lua.api.keybind.VanillaMirrorKeyMapping;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,6 +42,13 @@ public class KeyMappingMixin {
             return pressed;
 
         return pressed && !FiguraKeybind.overridesKey(avatar.luaRuntime.keybinds.keyBindings, this.key);
+    }
+
+    // 아바타 키를 비추는 키는 바닐라 눌림 지도에 안 넣는다 — 눌림은 Figura 가 따로 받는다(0.1.6.31 · 하네스 M92)
+    @Inject(method = "registerMapping", at = @At("HEAD"), cancellable = true)
+    private void figura$skipMirror(InputConstants.Key key, CallbackInfo ci) {
+        if ((Object) this instanceof VanillaMirrorKeyMapping)
+            ci.cancel();
     }
 
     @Inject(method = "matches", at = @At("HEAD"), cancellable = true)
