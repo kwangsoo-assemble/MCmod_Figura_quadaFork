@@ -58,10 +58,13 @@ public abstract class CapeLayerMixin extends RenderLayer<AvatarRenderState, Play
         fakeCloak.loadPose(realCloak.storePose());
 
         // REFERENCED FROM CODE IN CapeLayer (CapeFeatureRenderer for Yarn), logic now in ClientAvatarState
-        AbstractClientPlayer entity = (AbstractClientPlayer) (Minecraft.getInstance().level.getEntity(playerRenderState.id));
+        // 26.4 마네킹(ClientMannequin)도 플레이어 모델 · 망토 층을 쓴다 — 플레이어로 형변환하면 크래시
+        net.minecraft.world.entity.Entity raw = Minecraft.getInstance().level.getEntity(playerRenderState.id);
+        if (!(raw instanceof net.minecraft.client.entity.ClientAvatarEntity avatarEntity) || !(raw instanceof net.minecraft.world.entity.LivingEntity entity))
+            return;
         float tickDelta = ((FiguraEntityRenderStateExtension)playerRenderState).figura$getTickDelta();
 
-        ClientAvatarStateAccessor entityState = (ClientAvatarStateAccessor) entity.avatarState();
+        ClientAvatarStateAccessor entityState = (ClientAvatarStateAccessor) avatarEntity.avatarState();
         double d = Mth.lerp(tickDelta, entityState.figura$xCloakO(), entityState.figura$xCloak()) - Mth.lerp(tickDelta, entity.xo, entity.getX());
         double e = Mth.lerp(tickDelta, entityState.figura$yCloakO(), entityState.figura$yCloak()) - Mth.lerp(tickDelta, entity.yo, entity.getY());
         double m = Mth.lerp(tickDelta, entityState.figura$zCloakO(), entityState.figura$zCloak()) - Mth.lerp(tickDelta, entity.zo, entity.getZ());
