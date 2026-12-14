@@ -475,10 +475,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.38+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.39+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| Release | Not yet — it will be `v0.1.6.38+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | Not yet — it will be `v0.1.6.39+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -502,6 +502,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 - **Only on 26.4 — restructuring for filming (`0.1.6.18` – `0.1.6.21`)** — the picture on screen stays the same; drawing other players' avatars costs less. Not on `main`.
   - **Measuring tool** (`0.1.6.18`) — `/figura perf [seconds]` (1 – 120, default 10) collects, per avatar, the time spent in tick, world render Lua, render Lua, part traversal and vertex writing, and the counts of drawn parts, faces and skips.
     The result goes to `figura/perf/perf_<time>.txt` and the log, with one line in chat. `/figura perf size` lists faces, parts and textures per loaded avatar.
+    From `0.1.6.39` there are three more columns — animation apply (ms/frame) · queued events (pings etc. · ms/s and count/s) · main-thread allocation (KB/frame · vertex writing excluded).
     Figura's sections in vanilla's profiler (F3 + L) are now behind the setting `profiler_sections` (off by default) — left on, they cost an open/close per part.
   - **Permissions removed** (`0.1.6.19`) — every avatar always runs at MAX. There is no permissions screen, no trust buttons in the popup menu and no saved permissions file.
     `avatar:getPermissionLevel()` always returns `"MAX"`. The permission getters in Lua (`getMax…`, `canRenderOffscreen`, …) keep their names and return the MAX values.
@@ -576,7 +577,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
       Calling it inside a render event does not disturb the body being drawn (the model pose is put back afterwards).
     - Host only: `host:setVehicleVelocity(v)` · `host:setVehiclePos(v)` · `host:setVehicleRot(v)` — only the vehicle you control (boats · horses · pigs …) · `false` otherwise.
       Boats and horses recompute their velocity every tick, so call it every tick · the server moves the vehicle back if it moves more than 10 blocks in one tick · vehicles that follow the rider's look, such as horses, overwrite the rotation on the next tick.
-- **Fixed while moving to 26.x** — HUD parts not being drawn · text task backgrounds and outlines now drawn with vanilla's text feature ·
+- **Fixed while moving to 26.x** — HUD parts not being drawn · a crash in the cape stage when an avatar is put on a mannequin (`0.1.6.39`) · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
   text backgrounds, text shadows and the far side of parts being cut off on the HUD and in portraits (projection depth range) ·
@@ -593,7 +594,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.38+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.39+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -1079,10 +1080,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.38+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.39+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.38+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.39+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
@@ -1106,6 +1107,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 - **26.4 에만 있는 것 — 촬영용 구조 개편 (`0.1.6.18` ~ `0.1.6.21`)** — 촬영 화면은 그대로 두고, 남의 아바타를 그리는 값을 줄인다. main 에는 없다.
   - **실측 도구** (`0.1.6.18`) — `/figura perf [초]`(1 ~ 120 · 기본 10)는 그 동안 아바타마다 틱 · 월드 렌더 Lua · 렌더 Lua · 파츠 순회 · 정점 쓰기 시간과 그린 파츠 · 면 · 건너뜀 수를 모은다.
     결과는 `figura/perf/perf_<시각>.txt` 와 로그에 쓰고, 채팅에는 한 줄만 낸다. `/figura perf size` 는 불러온 아바타마다 면 · 파츠 · 텍스처 수를 보인다.
+    `0.1.6.39` 부터 칸이 셋 더 있다 — 애니 적용(ms/프레임) · 대기열 이벤트(핑 등 · ms/초와 개수/초) · 메인 스레드 할당(KB/프레임 · 정점 쓰기는 빠짐).
     바닐라 프로파일러(F3 + L)의 Figura 구간은 설정 `profiler_sections`(기본 끔)로 껐다 — 켜 두면 파츠마다 구간을 여닫는 값이 든다.
   - **권한 걷기** (`0.1.6.19`) — 모든 아바타가 늘 MAX 로 돈다. 권한 화면 · 팝업 메뉴의 등급 버튼 · 권한 저장 파일이 없다.
     `avatar:getPermissionLevel()` 은 늘 `"MAX"` 다. 권한 조회 Lua(`getMax…` · `canRenderOffscreen` …)는 이름 그대로 두고 값만 MAX 다.
@@ -1180,7 +1182,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
       렌더 이벤트 안에서 불러도 그려지던 몸이 흐트러지지 않는다(모델 자세를 부르기 전으로 되돌린다).
     - 호스트만: `host:setVehicleVelocity(v)` · `host:setVehiclePos(v)` · `host:setVehicleRot(v)` — 내가 조종하는 탈것(배 · 말 · 돼지 …)만 · 아니면 `false`.
       배 · 말은 자기 틱이 속도를 다시 셈하니 매 틱 부른다 · 한 틱에 10칸 넘게 옮기면 서버가 되돌린다 · 말처럼 탄 사람 시선을 따르는 탈것은 회전이 다음 틱에 덮인다.
-- **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
+- **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 마네킹에 아바타를 입히면 망토 단계에서 나던 크래시(`0.1.6.39`) · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
   HUD · 초상화에서 글 배경 · 글 그림자 · 파츠 뒤쪽이 잘리던 것(투영의 깊이 범위) ·
@@ -1197,7 +1199,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.38+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.39+26.4-fabric-mc.jar`.
 
 ## 빌드
 
