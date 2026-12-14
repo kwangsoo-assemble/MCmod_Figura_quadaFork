@@ -132,7 +132,13 @@ public abstract class MinecraftMixin {
 
     @Inject(at = @At("HEAD"), method = "runTick")
     private void preTick(boolean tick, CallbackInfo ci) {
-        AvatarManager.executeAll("applyBBAnimations", Avatar::applyAnimations);
+        AvatarManager.executeAll("applyBBAnimations", avatar -> {
+            long perf = org.figuramc.figura.utils.PerfProbe.start();
+            long alloc = org.figuramc.figura.utils.PerfProbe.allocStart();
+            avatar.applyAnimations();
+            org.figuramc.figura.utils.PerfProbe.allocStop(avatar, alloc);
+            org.figuramc.figura.utils.PerfProbe.stop(avatar, org.figuramc.figura.utils.PerfProbe.Slot.ANIM, perf);
+        });
     }
 
     @Inject(at = @At("RETURN"), method = "runTick")

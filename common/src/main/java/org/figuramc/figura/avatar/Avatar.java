@@ -348,13 +348,20 @@ public class Avatar {
     private void flushQueuedEvents() {
         // run all queued events
         Runnable e;
+        long perf = org.figuramc.figura.utils.PerfProbe.start();
+        int ran = 0;
         while ((e = events.poll()) != null) {
+            ran++;
             try {
                 e.run();
             } catch (Exception | StackOverflowError ex) {
                 if (luaRuntime != null)
                     luaRuntime.error(ex);
             }
+        }
+        if (ran > 0) {
+            org.figuramc.figura.utils.PerfProbe.stop(this, org.figuramc.figura.utils.PerfProbe.Slot.EVENTS, perf);
+            org.figuramc.figura.utils.PerfProbe.count(this, org.figuramc.figura.utils.PerfProbe.Count.EVENTS, ran);
         }
     }
 

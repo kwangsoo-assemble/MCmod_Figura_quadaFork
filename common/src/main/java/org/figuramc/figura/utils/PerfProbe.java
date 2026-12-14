@@ -22,12 +22,17 @@ import java.util.function.Consumer;
  * 아바타별 시간 재기 — {@code /figura perf}. 바닐라 프로파일러(F3 + L)는 파츠마다 구간을 찍어 켜는 동안 몇 배 느려진다.
  * 여기는 아바타 · 패스 단위 몇 칸만 재므로 재는 값이 결과를 안 바꾼다. 꺼져 있으면 {@link #active} 검사 하나뿐이다.
  *
- * <p>칸: 틱 Lua · 월드 렌더 Lua · 렌더 Lua · 순회(파츠 Lua 포함 · 정점 쓰기 제외) · 정점 쓰기(대기열 람다 — 바닐라 prepare 단계에서 돈다).
+ * <p>칸: 틱 Lua · 월드 렌더 Lua · 렌더 Lua · 순회(파츠 Lua 포함 · 정점 쓰기 제외) · 정점 쓰기(대기열 람다 — 바닐라 prepare 단계에서 돈다)
+ * · 애니(프레임마다 BB 애니 적용) · 대기열 이벤트(핑 등 — 틱 · 렌더 Lua 안에서 돌므로 그 칸과 겹친다)
+ * · 할당(메인 스레드 바이트 — 틱 · 애니 · 아바타 렌더 둘레 · 정점 쓰기는 빠짐).
  */
 public final class PerfProbe {
 
-    public enum Slot { TICK, WORLD_RENDER_LUA, RENDER_LUA, TRAVERSE, VERTEX }
-    public enum Count { PARTS, FACES, CULLED_PARTS, CULLED_FRAMES }
+    public enum Slot { TICK, WORLD_RENDER_LUA, RENDER_LUA, TRAVERSE, VERTEX, ANIM, EVENTS }
+    public enum Count { PARTS, FACES, CULLED_PARTS, CULLED_FRAMES, EVENTS, ALLOC_BYTES }
+
+    /** 스레드 할당 바이트 — HotSpot 이 아니거나 꺼져 있으면 null(할당 칸이 비고 머리에 «alloc n/a») */
+    private static final com.sun.management.ThreadMXBean ALLOC = allocBean();
 
     public static volatile boolean active;
 
@@ -65,6 +70,29 @@ public final class PerfProbe {
         if (!active || avatar == null)
             return;
         STATS.computeIfAbsent(avatar, Stat::new).counts[what.ordinal()] += n;
+    }
+
+    /** 꺼져 있거나 못 재면 -1 — {@link #allocStop} 이 -1 을 보고 아무것도 안 한다 */
+    public static long allocStart() {
+        return active && ALLOC != null ? ALLOC.getCurrentThreadAllocatedBytes() : -1L;
+    }
+
+    public static void allocStop(Avatar avatar, long a0) {
+        if (a0 < 0L || !active || avatar == null)
+            return;
+        count(avatar, Count.ALLOC_BYTES, ALLOC.getCurrentThreadAllocatedBytes() - a0);
+    }
+
+    private static com.sun.management.ThreadMXBean allocBean() {
+        try {
+            if (java.lang.management.ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean b && b.isThreadAllocatedMemorySupported()) {
+                if (!b.isThreadAllocatedMemoryEnabled())
+                    b.setThreadAllocatedMemoryEnabled(true);
+                return b;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** 대기열 정점 쓰기를 감싼다 — 쓸 때(나중 단계) 그 아바타 칸에 더한다 */
@@ -117,18 +145,21 @@ public final class PerfProbe {
         sb.append(String.format("figura perf: %.1f s, frames %d (%.1f fps), ticks %d%n", secs, frames, frames / secs, ticks));
         sb.append("ms/frame: wrLua = WORLD_RENDER Lua, rLua = RENDER Lua, trav = part traversal (part Lua incl.), vert = vertex writing, sum = wrLua+rLua+trav+vert\n");
         sb.append("ms/tick: tick = whole avatar tick. Per frame: parts, faces drawn, culledParts, culledFrames = frames skipped by avatar culling\n");
-        sb.append(String.format("%8s %8s %8s %8s %8s | %8s | %8s %9s %8s %8s  %s%n",
-                "sum", "wrLua", "rLua", "trav", "vert", "tick", "parts", "faces", "cParts", "cFrames", "avatar"));
+        sb.append("anim = BB animation apply ms/frame (not in sum). ev = queued events (pings etc.) ms/s and count/s, overlaps tick/rLua. allocKB = main-thread KB/frame around tick+anim+render (vertex writing excluded)" + (ALLOC == null ? " - alloc n/a" : "") + "\n");
+        sb.append(String.format("%8s %8s %8s %8s %8s | %8s | %8s %9s %8s %8s | %7s %7s %6s %8s  %s%n",
+                "sum", "wrLua", "rLua", "trav", "vert", "tick", "parts", "faces", "cParts", "cFrames", "anim", "ev", "ev/s", "allocKB", "avatar"));
         double total = 0;
         for (Map.Entry<Avatar, Stat> e : rows) {
             Stat s = e.getValue();
             double wr = ms(s.nanos[Slot.WORLD_RENDER_LUA.ordinal()], f), r = ms(s.nanos[Slot.RENDER_LUA.ordinal()], f);
             double tr = ms(s.nanos[Slot.TRAVERSE.ordinal()], f), v = ms(s.nanos[Slot.VERTEX.ordinal()], f);
             total += wr + r + tr + v;
-            sb.append(String.format("%8.3f %8.3f %8.3f %8.3f %8.3f | %8.3f | %8.0f %9.0f %8.0f %8d  %s%n",
+            sb.append(String.format("%8.3f %8.3f %8.3f %8.3f %8.3f | %8.3f | %8.0f %9.0f %8.0f %8d | %7.3f %7.3f %6.1f %8.1f  %s%n",
                     wr + r + tr + v, wr, r, tr, v, ms(s.nanos[Slot.TICK.ordinal()], t),
                     s.counts[Count.PARTS.ordinal()] / (double) f, s.counts[Count.FACES.ordinal()] / (double) f,
-                    s.counts[Count.CULLED_PARTS.ordinal()] / (double) f, s.counts[Count.CULLED_FRAMES.ordinal()], s.label));
+                    s.counts[Count.CULLED_PARTS.ordinal()] / (double) f, s.counts[Count.CULLED_FRAMES.ordinal()],
+                    ms(s.nanos[Slot.ANIM.ordinal()], f), s.nanos[Slot.EVENTS.ordinal()] / 1e6 / secs, s.counts[Count.EVENTS.ordinal()] / secs,
+                    s.counts[Count.ALLOC_BYTES.ordinal()] / 1024.0 / f, s.label));
         }
         sb.append(String.format("total %.3f ms/frame over %d avatars%n", total, rows.size()));
         STATS.clear();

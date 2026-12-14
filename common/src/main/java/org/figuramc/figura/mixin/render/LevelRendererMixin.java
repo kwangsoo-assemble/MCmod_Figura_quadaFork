@@ -97,7 +97,11 @@ public abstract class LevelRendererMixin {
         org.figuramc.figura.utils.PerfProbe.frame();
         RenderUtils.frameNo++;
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        AvatarManager.executeAll("worldRender", avatar -> avatar.render(partialTick));
+        AvatarManager.executeAll("worldRender", avatar -> {
+            long alloc = org.figuramc.figura.utils.PerfProbe.allocStart();
+            avatar.render(partialTick);
+            org.figuramc.figura.utils.PerfProbe.allocStop(avatar, alloc);
+        });
     }
 
     @Inject(method = "render", at = @At("RETURN"))

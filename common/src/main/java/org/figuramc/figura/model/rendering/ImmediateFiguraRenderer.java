@@ -127,6 +127,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         // flag rendering state
         this.isRendering = true;
         long perf = org.figuramc.figura.utils.PerfProbe.start();
+        long alloc = org.figuramc.figura.utils.PerfProbe.allocStart();
 
         // clear last data
         this.vertexBuffer = new VertexBuffer();
@@ -233,6 +234,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         }
 
         org.figuramc.figura.utils.PerfProbe.stop(avatar, org.figuramc.figura.utils.PerfProbe.Slot.TRAVERSE, perf);
+        org.figuramc.figura.utils.PerfProbe.allocStop(avatar, alloc);
         this.isRendering = false;
         if (this.dirty)
             clean();
