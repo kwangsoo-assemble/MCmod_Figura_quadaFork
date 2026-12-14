@@ -112,7 +112,7 @@ public final class LocalServerData {
     // ── 아바타 → 서버 신호
 
     public static void onAvatarSignal(String name, JsonElement data) {
-        if (!quiet) FiguraMod.sendChatMessage(Component.literal(PREFIX + "신호 ← " + name + " " + data));
+        if (!quiet) FiguraMod.sendChatMessage(Component.literal(PREFIX + "신호 <- " + name + " " + data));
     }
 
     public static boolean quiet() {

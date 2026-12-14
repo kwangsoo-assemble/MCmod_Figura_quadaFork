@@ -44,7 +44,7 @@ class PerfCommand {
         String name = "size_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".txt";
         String where = PerfProbe.write(name, text);
         FiguraMod.LOGGER.info("[figura perf size]\n{}", text);
-        source.figura$sendFeedback(Component.literal("figura perf size → " + where));
+        source.figura$sendFeedback(Component.literal("figura perf size -> " + where));
         return 1;
     }
 }

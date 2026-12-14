@@ -114,9 +114,9 @@ public final class PerfProbe {
         rows.sort((a, b) -> Long.compare(renderNanos(b.getValue()), renderNanos(a.getValue())));
 
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format("figura perf — %.1f s · frames %d (%.1f fps) · ticks %d%n", secs, frames, frames / secs, ticks));
-        sb.append("ms/frame: wrLua = WORLD_RENDER Lua · rLua = RENDER Lua · trav = part traversal (part Lua incl.) · vert = vertex writing · sum = wrLua+rLua+trav+vert\n");
-        sb.append("ms/tick: tick = whole avatar tick · per frame: parts · faces drawn · culledParts · culledFrames = frames skipped by avatar culling\n");
+        sb.append(String.format("figura perf: %.1f s, frames %d (%.1f fps), ticks %d%n", secs, frames, frames / secs, ticks));
+        sb.append("ms/frame: wrLua = WORLD_RENDER Lua, rLua = RENDER Lua, trav = part traversal (part Lua incl.), vert = vertex writing, sum = wrLua+rLua+trav+vert\n");
+        sb.append("ms/tick: tick = whole avatar tick. Per frame: parts, faces drawn, culledParts, culledFrames = frames skipped by avatar culling\n");
         sb.append(String.format("%8s %8s %8s %8s %8s | %8s | %8s %9s %8s %8s  %s%n",
                 "sum", "wrLua", "rLua", "trav", "vert", "tick", "parts", "faces", "cParts", "cFrames", "avatar"));
         double total = 0;
@@ -137,7 +137,7 @@ public final class PerfProbe {
         String where = write(name, sb.toString());
         FiguraMod.LOGGER.info("[figura perf]\n{}", sb);
         if (reply != null)
-            reply.accept(Component.literal("figura perf → " + where + String.format(" · total %.2f ms/frame", total)));
+            reply.accept(Component.literal("figura perf -> " + where + String.format(", total %.2f ms/frame", total)));
         reply = null;
     }
 

@@ -42,7 +42,7 @@ public enum HudLevel {
         try {
             return valueOf(name.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new LuaError("Invalid hud level \"" + name + "\" — see the HudLevels list in the docs");
+            throw new LuaError("Invalid hud level \"" + name + "\". See the HudLevels list in the docs");
         }
     }
 }

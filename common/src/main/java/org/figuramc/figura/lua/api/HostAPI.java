@@ -1370,7 +1370,7 @@ public class HostAPI {
         try {
             return net.minecraft.client.CameraType.valueOf(type.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new LuaError(fn + ": unknown camera type \"" + type + "\" (FIRST_PERSON · THIRD_PERSON_BACK · THIRD_PERSON_FRONT)");
+            throw new LuaError(fn + ": unknown camera type \"" + type + "\" (FIRST_PERSON, THIRD_PERSON_BACK, THIRD_PERSON_FRONT)");
         }
     }
 

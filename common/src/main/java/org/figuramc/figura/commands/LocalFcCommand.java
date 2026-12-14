@@ -64,7 +64,7 @@ public final class LocalFcCommand {
             switch (a[0].toLowerCase(Locale.ROOT)) {
                 case "state" -> state(s, a);
                 case "signal" -> signal(s, a);
-                case "preset" -> throw new LocalArgs.ArgError("싱글에서는 프리셋이 없다 — 서버에서 쓴다");
+                case "preset" -> throw new LocalArgs.ArgError("싱글에서는 프리셋이 없다. 서버에서 쓴다");
                 case "status" -> status(s);
                 case "local" -> local(s, a);
                 case "help" -> usage(s);
@@ -84,12 +84,12 @@ public final class LocalFcCommand {
     }
 
     private static void state(FiguraClientCommandSource s, String[] a) {
-        if (a.length < 3) throw new LocalArgs.ArgError("/fc state get|set|unset|clear <대상> …");
+        if (a.length < 3) throw new LocalArgs.ArgError("/fc state get|set|unset|clear <대상> ...");
         String op = a[1].toLowerCase(Locale.ROOT);
         if (op.equals("clear") && a[2].equalsIgnoreCase("all")) {
-            if (a.length < 4 || !a[3].equalsIgnoreCase("confirm")) throw new LocalArgs.ArgError("전역 + 나의 상태를 모두 지운다 — /fc state clear all confirm");
+            if (a.length < 4 || !a[3].equalsIgnoreCase("confirm")) throw new LocalArgs.ArgError("전역 + 나의 상태를 모두 지운다: /fc state clear all confirm");
             int n = LocalServerData.clear(null) + LocalServerData.clear(me(s).getUUID());
-            say(s, "모두 지웠다 — 상태 " + n + "개");
+            say(s, "모두 지웠다(상태 " + n + "개)");
             return;
         }
         UUID t = target(s, a[2]);
@@ -103,15 +103,15 @@ public final class LocalFcCommand {
                 if (f.priv() && t == null) throw new LocalArgs.ArgError("전역에는 --private 를 못 쓴다(늘 전원)");
                 JsonElement v = LocalValueParse.jsonOrString(String.join(" ", f.rest()));
                 LocalServerData.set(t, name, v, f.expire());
-                ok(s, name + " = " + v + " — " + describe(s, t) + (f.expire() > 0 ? " §8[만료 " + f.expire() + "틱]" : ""));
+                ok(s, name + " = " + v + " (" + describe(s, t) + ")" + (f.expire() > 0 ? " §8[만료 " + f.expire() + "틱]" : ""));
                 ignored(s, f);
             }
             case "unset" -> {
                 if (a.length < 4) throw new LocalArgs.ArgError("/fc state unset <대상> <이름>");
                 LocalServerData.unset(t, a[3]);
-                ok(s, a[3] + " 지움 — " + describe(s, t));
+                ok(s, a[3] + " 지움(" + describe(s, t) + ")");
             }
-            case "clear" -> ok(s, "지움 — 상태 " + LocalServerData.clear(t) + "개 (" + describe(s, t) + ")");
+            case "clear" -> ok(s, "지움: 상태 " + LocalServerData.clear(t) + "개 (" + describe(s, t) + ")");
             default -> throw new LocalArgs.ArgError("/fc state get|set|unset|clear");
         }
     }
@@ -123,15 +123,15 @@ public final class LocalFcCommand {
         LocalArgs.Flags f = LocalArgs.flags(a, 3);
         JsonElement data = f.rest().isEmpty() ? JsonNull.INSTANCE : LocalValueParse.jsonOrString(String.join(" ", f.rest()));
         LocalServerData.signal(t, name, data);
-        ok(s, "신호 " + name + " — " + describe(s, t));
+        ok(s, "신호 " + name + " (" + describe(s, t) + ")");
         ignored(s, f);
     }
 
     private static void status(FiguraClientCommandSource s) {
         PingLimiter p = LocalServerData.pings();
-        s.figura$sendFeedback(Component.literal("§e싱글 로컬 모드 §7— 켜짐 · 내 상태 " + ServerDataStore.own(me(s).getUUID()).size() + " · 전역 " + ServerDataStore.all(null).size()));
-        s.figura$sendFeedback(Component.literal("§7핑 창(20틱) " + p.pings() + " / " + (p.rateLimit() + 1) + "번 · " + p.bytes() + " / " + p.sizeLimit()
-                + " B · 알림(성공 응답 · 아바타 신호) " + (LocalServerData.quiet() ? "끔" : "켬")));
+        s.figura$sendFeedback(Component.literal("§e싱글 로컬 모드 §7켜짐, 내 상태 " + ServerDataStore.own(me(s).getUUID()).size() + ", 전역 " + ServerDataStore.all(null).size()));
+        s.figura$sendFeedback(Component.literal("§7핑 창(20틱) " + p.pings() + " / " + (p.rateLimit() + 1) + "번, " + p.bytes() + " / " + p.sizeLimit()
+                + " B, 알림(성공 응답, 아바타 신호) " + (LocalServerData.quiet() ? "끔" : "켬")));
     }
 
     private static void local(FiguraClientCommandSource s, String[] a) {
@@ -146,16 +146,16 @@ public final class LocalFcCommand {
             default -> throw new LocalArgs.ArgError("/fc local quiet [on|off]");
         };
         LocalServerData.setQuiet(q);
-        say(s, q ? "알림 끔 — 성공 응답 · 아바타 신호를 안 찍는다(조회 · 오류는 보인다 · 재시작하면 켬)" : "알림 켬 — 성공 응답 · 아바타 신호를 찍는다");
+        say(s, q ? "알림 끔: 성공 응답, 아바타 신호를 안 찍는다(조회와 오류는 보인다, 재시작하면 켬)" : "알림 켬: 성공 응답, 아바타 신호를 찍는다");
     }
 
     private static void usage(FiguraClientCommandSource s) {
         s.figura$sendFeedback(Component.literal("§e/fc state get <대상> [이름]"));
         s.figura$sendFeedback(Component.literal("§e/fc state set <대상> <이름> <값> §7[--private] [--transient] [--expire <틱>]"));
-        s.figura$sendFeedback(Component.literal("§e/fc state unset <대상> <이름> §7· §e/fc state clear <대상> | all confirm"));
+        s.figura$sendFeedback(Component.literal("§e/fc state unset <대상> <이름> §7, §e/fc state clear <대상> | all confirm"));
         s.figura$sendFeedback(Component.literal("§e/fc signal <대상> <이름> [데이터] §7[--to self|trackers|all]"));
-        s.figura$sendFeedback(Component.literal("§e/fc status §7· §e/fc local quiet [on|off] §8(성공 응답 · 아바타 신호 알림 끄기)"));
-        s.figura$sendFeedback(Component.literal("§8싱글 로컬 모드 — 대상은 나(@s · 내 이름) · global 만 · 프리셋 없음 · 저장 없음(월드를 나가면 비워진다)"));
+        s.figura$sendFeedback(Component.literal("§e/fc status §7, §e/fc local quiet [on|off] §8(성공 응답, 아바타 신호 알림 끄기)"));
+        s.figura$sendFeedback(Component.literal("§8싱글 로컬 모드: 대상은 나(@s, 내 이름)와 global 만, 프리셋 없음, 저장 없음(월드를 나가면 비워진다)"));
     }
 
     private static void print(FiguraClientCommandSource s, UUID t, String name) {
@@ -164,17 +164,17 @@ public final class LocalFcCommand {
         String who = describe(s, t);
         if (name != null) {
             ServerDataModel.Entry e = entries.get(name);
-            s.figura$sendFeedback(Component.literal("§e" + who + " §7· §f" + name + (e == null ? " §7(없음)" : " = " + render(t, name, e))));
+            s.figura$sendFeedback(Component.literal("§e" + who + " §7: §f" + name + (e == null ? " §7(없음)" : " = " + render(t, name, e))));
             return;
         }
-        s.figura$sendFeedback(Component.literal("§e" + who + " §7— 상태 " + entries.size()));
+        s.figura$sendFeedback(Component.literal("§e" + who + " §7: 상태 " + entries.size()));
         for (Map.Entry<String, ServerDataModel.Entry> e : entries.entrySet())
             s.figura$sendFeedback(Component.literal(" §f" + e.getKey() + " = " + render(t, e.getKey(), e.getValue())));
     }
 
     private static String render(UUID t, String name, ServerDataModel.Entry e) {
         String v = e.json.toString();
-        if (v.length() > 200) v = v.substring(0, 200) + "…";
+        if (v.length() > 200) v = v.substring(0, 200) + "...";
         int left = LocalServerData.expiresIn(t, name);
         return left >= 0 ? v + " §8[만료 " + left + "틱]" : v;
     }
@@ -185,7 +185,7 @@ public final class LocalFcCommand {
         if (f.transientState()) x.add("--transient");
         if (f.to() != null) x.add("--to");
         if (f.dryRun()) x.add("--dry-run");
-        if (!x.isEmpty() && !LocalServerData.quiet()) s.figura$sendFeedback(Component.literal("§8(" + String.join(" · ", x) + " 는 싱글에서 뜻이 없다 — 무시)"));
+        if (!x.isEmpty() && !LocalServerData.quiet()) s.figura$sendFeedback(Component.literal("§8(" + String.join(", ", x) + " 는 싱글에서 뜻이 없어 무시)"));
     }
 
     /** 성공 응답 — {@code /fc local quiet on} 이면 안 찍는다(서버 {@code /fc} 도 성공 응답은 설정 {@code commandFeedback} 으로만 · 기본 끔) */
@@ -216,7 +216,7 @@ public final class LocalFcCommand {
         LocalPlayer p = me(s);
         if (t.equals("@s") || t.equals("@p") || t.equals("@a") || t.equalsIgnoreCase(p.getName().getString()) || t.equalsIgnoreCase(p.getUUID().toString()))
             return p.getUUID();
-        throw new LocalArgs.ArgError("싱글에서는 나(@s · 내 이름) · global 만 된다(몹은 범위 밖): " + t);
+        throw new LocalArgs.ArgError("싱글에서는 나(@s, 내 이름)와 global 만 된다(몹은 범위 밖): " + t);
     }
 
     private static String describe(FiguraClientCommandSource s, UUID t) {

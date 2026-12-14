@@ -81,7 +81,7 @@ public class LocalAvatarLoader {
             String name = cemName(nbt);
             String slot = id + "|" + name;
             if (!suffixed && exact.contains(slot)) {
-                FiguraMod.LOGGER.info("Skipped CEM model " + key + " — a named file for " + id + " \"" + name + "\" wins");
+                FiguraMod.LOGGER.info("Skipped CEM model " + key + ": a named file for " + id + " \"" + name + "\" wins");
                 continue;
             }
             if (suffixed)

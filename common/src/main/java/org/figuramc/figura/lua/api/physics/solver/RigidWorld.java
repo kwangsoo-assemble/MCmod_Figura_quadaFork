@@ -71,10 +71,10 @@ public final class RigidWorld {
 
     public int addBody(double hx, double hy, double hz, double mass, double px, double py, double pz, double qx, double qy, double qz, double qw) {
         if (!(hx > 0 && hy > 0 && hz > 0 && mass > 0) || !finite(hx + hy + hz + mass))
-            throw new IllegalArgumentException("몸: 반치수 · 질량은 0 보다 큰 유한한 수");
+            throw new IllegalArgumentException("몸: 반치수와 질량은 0 보다 큰 유한한 수");
         double n = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
         if (!(n > 1e-9) || !finite(n) || !finite(px) || !finite(py) || !finite(pz))
-            throw new IllegalArgumentException("몸: 자리 · 회전이 유한하지 않거나 회전 길이가 0");
+            throw new IllegalArgumentException("몸: 자리나 회전이 유한하지 않거나 회전 길이가 0");
         Body b = new Body(hx, hy, hz, mass);
         b.px = px - ox;
         b.py = py - oy;
