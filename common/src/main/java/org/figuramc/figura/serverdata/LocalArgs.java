@@ -56,7 +56,7 @@ public final class LocalArgs {
                 case "--to" -> {
                     if (i + 1 >= args.length) throw new ArgError("--to self|trackers|all");
                     String t = args[++i].toLowerCase(Locale.ROOT);
-                    if (!t.equals("self") && !t.equals("trackers") && !t.equals("all")) throw new ArgError("audience: self · trackers · all");
+                    if (!t.equals("self") && !t.equals("trackers") && !t.equals("all")) throw new ArgError("audience: self, trackers, all");
                     to = t;
                 }
                 default -> rest.add(a);
