@@ -475,10 +475,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.36+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.37+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| Release | Not yet — it will be `v0.1.6.36+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | Not yet — it will be `v0.1.6.37+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -488,6 +488,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   leaving parts out of entity glow (23) · screen position of a part in the first-person hand pass (24) · small rigid body groups `physics` (25) · end portal with shaders on · hidden hand item pivots (26).
   The two upload choices in the Wardrobe from `main` are not here — see "No official cloud connection" below.
 - **Differences from `main`**
+  - Chat, error and docs text written by this fork uses plain punctuation (`,` `.` `:` `...` `->`) instead of the em dash, middle dot, ellipsis and arrow characters (`0.1.6.37+26.4`).
   - HUD part levels follow the order in which 26.4 collects its GUI, so three things moved:
     inside the hotbar group the order is health → experience → hotbar → item name · the F3 debug screen is collected after screens and toasts ·
     subtitles come last. The full order, bottom to top:
@@ -592,7 +593,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.36+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.37+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -1078,10 +1079,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.36+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.37+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.2+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.36+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.37+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
@@ -1091,6 +1092,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   엔티티 발광에서 파츠 빼기(23) · 1인칭 손 패스의 파츠 화면 위치(24) · 작은 강체 묶음 `physics`(25) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26).
   main 의 «옷장 업로드 두 갈래» 는 없다 — 아래 «공식 클라우드 연결 없음».
 - **main 과 다른 것**
+  - 이 포크가 쓴 채팅, 오류, 문서 글은 줄표와 가운뎃점, 말줄임표, 화살표 대신 평범한 부호(`,` `.` `:` `...` `->`)를 쓴다(`0.1.6.37+26.4`).
   - HUD 파츠 층은 26.4 가 GUI 를 모으는 차례를 따른다. 셋이 바뀌었다:
     핫바 묶음 안은 하트 → 경험치 → 핫바 → 아이템 이름 차례다 · F3 디버그 화면은 화면 · 토스트 뒤에 모인다 ·
     자막은 맨 끝이다. 아래에서 위로 전체 차례:
@@ -1195,7 +1197,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.36+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.37+26.4-fabric-mc.jar`.
 
 ## 빌드
 
