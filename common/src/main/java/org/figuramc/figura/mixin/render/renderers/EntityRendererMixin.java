@@ -68,14 +68,14 @@ public abstract class EntityRendererMixin<T extends Entity, S extends EntityRend
     // 등 뒤 · 벽 뒤 아바타도 다 그렸다. 이제 모델 반경 구가 시야(culler)에 걸칠 때만 그린다.
     // · culler 는 넘겨받은 것 — Iris 그림자 패스는 그림자 시야를 넘기므로 화면 밖 아바타의 그림자는 남는다
     // · 거리 · Sodium 가림은 여전히 건너뛴다(촬영에서 먼 아바타가 사라지면 안 된다 · 가림은 스크립트가 고른다)
-    // · WORLD 파츠 아바타 · 설정 끔 · renderer:setCullRadius(false) 는 예전처럼 늘 그린다
+    // · 보이는 WORLD 파츠가 있는 아바타 · 설정 끔 · renderer:setCullRadius(false) 는 예전처럼 늘 그린다(숨겼거나 빈 WORLD 파츠는 안 센다)
     @Inject(at = @At("HEAD"), method = "shouldRender", cancellable = true)
     private void shouldRender(T entity, Frustum culler, double camX, double camY, double camZ, float partialTicks, CallbackInfoReturnable<Boolean> cir) {
         Avatar avatar = AvatarManager.getAvatar(entity);
         if (avatar == null || avatar.renderer == null)
             return;
         RendererAPI api = avatar.luaRuntime == null ? null : avatar.luaRuntime.renderer;
-        if (!Configs.AVATAR_CULLING.value || avatar.renderer.hasWorldParts() || (api != null && api.cullOff)) {
+        if (!Configs.AVATAR_CULLING.value || avatar.renderer.hasVisibleWorldParts() || (api != null && api.cullOff)) {
             cir.setReturnValue(true);
             return;
         }

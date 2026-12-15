@@ -247,7 +247,11 @@ public abstract class FiguraRenderer {
         return Math.max(CULL_MIN_RADIUS, modelRadius * CULL_AUTO_SCALE);
     }
 
+    // WORLD 파츠는 월드 좌표에 박히고 HUD 파츠는 화면에 그려진다 — 몸 둘레 반경에 넣지 않는다(넣으면 맵 소품 하나로 반경이 수백 블록이 된다)
+    // ⚠ 반경은 sortParts 때 다시 잰다 — 부모 종류를 바꾸면(setParentType) 그 자리에서 다시 잰다
     private static double farthestVertex(FiguraModelPart part) {
+        if (part.parentType == ParentType.World || part.parentType == ParentType.Hud)
+            return 0;
         double max = 0;
         if (part.vertices != null)
             for (List<Vertex> list : part.vertices.values())
@@ -262,6 +266,35 @@ public abstract class FiguraRenderer {
     public boolean hasWorldParts() {
         List<FiguraModelPart> list = separatedParts.get(ParentType.World);
         return list != null && !list.isEmpty();
+    }
+
+    /**
+     * 지금 그릴 것이 있는 WORLD 파츠가 있나 — 숨겼거나 빈 WORLD 파츠는 화면에 아무것도 안 내니 컬링을 막을 까닭이 없다.
+     * 그릴 것 = 보이는 자기 · 자손 가운데 면이 있는 큐브 · 메시나 렌더 태스크(글 · 아이템 · 블록 · 스프라이트 · 엔티티)
+     * 머리 보임은 조상까지 본다(getVisible) · 엔티티마다 프레임마다 불리고 처음 찾은 것에서 멈춘다 · 숨긴 묶음은 안 내려간다
+     * ⚠ 파츠 Lua(preRender 등)로만 WORLD 파츠를 켜거나 채우는 아바타는 컬링된 프레임에 그 Lua 가 안 돈다 — tick · WORLD_RENDER 에서 켠다(8.58)
+     */
+    public boolean hasVisibleWorldParts() {
+        List<FiguraModelPart> list = separatedParts.get(ParentType.World);
+        if (list == null)
+            return false;
+        for (FiguraModelPart part : list)
+            if (part.getVisible() && drawsSomething(part))
+                return true;
+        return false;
+    }
+
+    private static boolean drawsSomething(FiguraModelPart part) {
+        if (!part.renderTasks.isEmpty())
+            return true;
+        if (part.facesByTexture != null)
+            for (int faces : part.facesByTexture)
+                if (faces > 0)
+                    return true;
+        for (FiguraModelPart child : part.children)
+            if (child.customization.visible && drawsSomething(child))
+                return true;
+        return false;
     }
 
     public void sortParts() {

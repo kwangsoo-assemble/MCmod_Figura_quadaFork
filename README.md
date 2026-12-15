@@ -475,10 +475,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 |---|---|
 | Minecraft | 26.4 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.40+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.41+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| Release | Not yet — it will be `v0.1.6.40+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | Not yet — it will be `v0.1.6.41+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -510,7 +510,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   - **Avatar radius culling** (`0.1.6.20`) — instead of the old "render offscreen" (at MAX it drew avatars behind you and behind walls too), an entity with an avatar is drawn only while a sphere around its model (farthest vertex × 2, at least 2 blocks) touches the view.
     Distance and Sodium occlusion still do not hide it (far avatars do not disappear). The Iris shadow pass checks its own shadow view, so shadows of avatars off screen stay.
     `renderer:setCullRadius(blocks | nil | false)` — nil = automatic · false = always draw. `renderer:getCullRadius()` returns the value in use.
-    Avatars with WORLD parts are never culled. Turning the setting `avatar_culling` (on by default) off draws everything as before.
+    Avatars with a visible WORLD part are never culled (hidden or empty WORLD parts — no faces and no render tasks — do not count, and WORLD · HUD parts are left out of the radius · 0.1.6.41). Turning the setting `avatar_culling` (on by default) off draws everything as before.
     Avatars whose scripts move parts far away (tens of blocks with `setPos`) should set `setCullRadius(n)` or `false`.
   - **Part boxes, view checks and auto culling** (`0.1.6.21`) — `part:getBounds()` (rest-pose box in the part's pixel coordinates) · `setBounds(min, max | nil)` · `getWorldBounds()` (enlarged 1.5× and moved by the last world matrix).
     `isInView([margin 0.5])` · `isOccluded()` (true only when surely hidden by opaque full blocks · glass, slabs and leaves do not hide · false beyond 64 blocks).
@@ -594,7 +594,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
   SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.40+26.4-fabric-mc.jar`.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.41+26.4-fabric-mc.jar`.
 
 ## Building
 
@@ -1080,10 +1080,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 |---|---|
 | 게임 버전 | Minecraft 26.4 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.40+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.41+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.40+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | 아직 없다 — `v0.1.6.41+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
@@ -1115,7 +1115,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   - **아바타 반경 컬링** (`0.1.6.20`) — 옛 «화면 밖 렌더»(MAX 에서 등 뒤 · 벽 뒤 아바타까지 다 그렸다) 대신, 모델 둘레 구(가장 먼 정점 × 2 · 최소 2블록)가 시야에 걸칠 때만 그 엔티티를 그린다.
     거리 · Sodium 가림으로는 여전히 빼지 않는다(먼 아바타가 사라지지 않는다). Iris 그림자 패스는 그림자 시야로 따로 가르므로, 화면 밖 아바타의 그림자는 남는다.
     `renderer:setCullRadius(블록 | nil | false)` — nil = 자동 · false = 늘 그림. `renderer:getCullRadius()` 로 지금 값을 본다.
-    WORLD 파츠가 있는 아바타는 컬링하지 않는다. 설정 `avatar_culling`(기본 켬)을 끄면 예전처럼 늘 그린다.
+    보이는 WORLD 파츠가 있는 아바타는 컬링하지 않는다(숨겼거나 빈 WORLD 파츠 — 면도 렌더 태스크도 없는 것 — 는 안 센다 · 반경에도 WORLD · HUD 파츠는 넣지 않는다 · 0.1.6.41). 설정 `avatar_culling`(기본 켬)을 끄면 예전처럼 늘 그린다.
     스크립트로 파츠를 멀리 보내는 아바타(`setPos` 로 수십 블록)는 `setCullRadius(n)` 이나 `false` 를 준다.
   - **파츠 상자 · 시야 판정 · 자동 컬링** (`0.1.6.21`) — `part:getBounds()`(쉬는 자세 상자 · 파츠 좌표 픽셀) · `setBounds(min, max | nil)` · `getWorldBounds()`(1.5배로 키워 마지막 월드 행렬로 옮긴 상자).
     `isInView([여유 0.5])` · `isOccluded()`(불투명 꽉 찬 블록에 확실히 가렸을 때만 true · 유리 · 반블록 · 잎은 가림이 아니다 · 64블록 너머는 false).
@@ -1199,7 +1199,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
   SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.40+26.4-fabric-mc.jar`.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.41+26.4-fabric-mc.jar`.
 
 ## 빌드
 
