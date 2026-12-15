@@ -449,6 +449,9 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     `GuiHudPostMixin`(`Gui.extractRenderState` 의 HUD 직후 새 층 + 흐림 표시) · `GuiRenderStateMixin`(화면의 `blurBeforeThisStratum` 은 «바닐라 흐림도» 표시만 · `reset`) · `GuiRendererMixin`(`draw` 의 `processBlurEffect` 를 감싸 우리 체인 → 바닐라 흐림 · 그 자리를 건너뛴 프레임은 `draw` RETURN) ·
     uniform 은 PostPass 블록 버퍼가 `USAGE_UNIFORM` 뿐이라 바꾼 블록만 우리 `MappableRingBuffer` 를 `process` 동안 `customUniforms` 에 끼웠다 되돌린다(이름은 JSON `name` 을 따로 읽는다) · 시험 효과 `figura:hud_test_wave`(jar `assets/figura/post_effect` · `shaders/post`)
     OneConfig(VanillaHUD)는 같은 자리(`Hud.extractRenderState` 직후)에서 HUD 요소를 다시 그린다 → `OneConfigSubmitHudMixin` 이 `submitHud` RETURN 에서 파츠 층을 넣은 뒤 흐림 자리를 한 층 뒤로 옮긴다(`afterOneConfigHud` · 우리가 연 자리일 때만 · `0.1.6.29`)
+  - **다리 풀이 · 자세 섞기 `kinematics`**(하네스 M96 O11 · `0.1.6.42` ~ `0.1.6.44` · 설계 `projects/mc_repositories/design/다리계산_자바이식_26.4/plan.md`) — `newPose`(범용 · 두 Lua 표를 섞어 바뀐 칸만 쓴다) · `newLegs`(문어 전용)
+    `solver/` 는 마인크래프트 · LuaJ 를 안 쓴다(`LegSolver` 는 legCrawl.lua 를 줄 단위로 옮긴 것 · 셈 차례 · `%` · `^` 까지 Lua 그대로) · `LegsLua` 가 Lua 표 ↔ 풀이기를 다리마다 들여와 풀고 내보낸다(상태 정본은 Lua 표)
+    ⚠ legCrawl.lua 의 풀이를 고치면 `LegSolver` 도 같은 줄을 고치고 하네스 `tests/leg_java/anchored.py` · `free.py` 를 돌린다(차 0 이어야 한다) · 명령 수 `LegsAPI.SOLVE_COST` · `GROUND_COST` · `PoseAPI.POSE_COST`
 - 빌드: **JDK 25** · `./gradlew :fabric:build` → `fabric/build/libs/figura-<판>+26.4-fabric-mc.jar` · ⚠ 판 꼬리 해시는 빌드 때 HEAD 다 — 커밋한 뒤 빌드한다
 - 배포 `projects/mc_repositories/tools/deploy_264.py`(26.4 프로필 · 시험 서버 · 하네스 링크 26.4 jar 도) · 푸시 `repos.py publish core_264` · 릴리스 `repos.py release core_264`(태그 `v<버전>+26.4` · «Latest» 아님 · 🎬 뒤)
 - 26.x 렌더 규칙은 위 «26.3 가지» 절과 같다 · 26.4 GUI 는 «모으기(`extract…`) → `GuiRenderer.render`» · 믹스인 자리는 하네스 scratchpad 점검기(`mixin_audit` · `mixin_at`)로 26.3 기준선과 견준다
