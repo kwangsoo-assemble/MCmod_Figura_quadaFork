@@ -56,10 +56,50 @@ public class LegsAPI {
 
     @LuaWhitelist
     @LuaMethodDoc(overloads = @LuaMethodOverload(
-            argumentTypes = {LuaTable.class, LuaTable.class, LuaTable.class, Double.class, Boolean.class, Double.class, Double.class, Double.class, Double.class},
-            argumentNames = {"kp", "km", "kc", "tick", "moving", "fx", "fz", "rx", "rz"}), value = "legs.begin")
-    public void begin(@LuaNotNil LuaTable kp, @LuaNotNil LuaTable km, @LuaNotNil LuaTable kc, double tick, boolean moving, double fx, double fz, double rx, double rz) {
-        L.begin(kp, km, kc, (long) tick, moving, fx, fz, rx, rz);
+            argumentTypes = {LuaTable.class, LuaTable.class, LuaTable.class, Double.class, Boolean.class, Double.class, Double.class, Double.class, Double.class,
+                    Double.class, Double.class, Double.class, Double.class},
+            argumentNames = {"kp", "km", "kc", "tick", "moving", "fx", "fz", "rx", "rz", "dirX", "dirZ", "velX", "velZ"}), value = "legs.begin")
+    public void begin(@LuaNotNil LuaTable kp, @LuaNotNil LuaTable km, @LuaNotNil LuaTable kc, double tick, boolean moving, double fx, double fz, double rx, double rz,
+                      double dirX, double dirZ, double velX, double velZ) {
+        L.begin(kp, km, kc, (long) tick, moving, fx, fz, rx, rz, dirX, dirZ, velX, velZ);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(overloads = @LuaMethodOverload(
+            argumentTypes = {Integer.class, Double.class, Double.class, Boolean.class, Double.class},
+            argumentNames = {"leg", "hx", "hz", "first", "hipY"}), value = "legs.travel")
+    public void travel(int i, double hx, double hz, boolean first, double hipY) {
+        L.free(LegsLua.TRAVEL, i, hx, hz, LuaValue.valueOf(first), hipY);
+        charge();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(overloads = @LuaMethodOverload(
+            argumentTypes = {Integer.class, Double.class, Double.class, Double.class, Double.class},
+            argumentNames = {"leg", "hx", "hz", "vy", "hipY"}), value = "legs.air")
+    public void air(int i, double hx, double hz, double vy, double hipY) {
+        L.free(LegsLua.AIR, i, hx, hz, LuaValue.valueOf(vy), hipY);
+        charge();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(overloads = @LuaMethodOverload(
+            argumentTypes = {Integer.class, Double.class, Double.class, Double.class},
+            argumentNames = {"leg", "hx", "hz", "hipY"}), value = "legs.tentacle")
+    public void tentacle(int i, double hx, double hz, double hipY) {
+        L.free(LegsLua.TENTACLE, i, hx, hz, LuaValue.NIL, hipY);
+        charge();
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(overloads = @LuaMethodOverload(
+            argumentTypes = {Integer.class, Integer.class, Double.class, Double.class, Object.class, Double.class},
+            argumentNames = {"kind", "leg", "hx", "hz", "x", "hipY"}), value = "legs.check_free")
+    public void checkFree(int kind, int i, double hx, double hz, LuaValue x, double hipY) {
+        if (kind < LegsLua.TRAVEL || kind > LegsLua.TENTACLE) throw new org.luaj.vm2.LuaError("legs:checkFree: kind 1 ~ 3");
+        L.checkFree(kind, i, hx, hz, x, hipY);
+        L.S.solves = 0;
+        L.S.groundCalls = 0;
     }
 
     @LuaWhitelist

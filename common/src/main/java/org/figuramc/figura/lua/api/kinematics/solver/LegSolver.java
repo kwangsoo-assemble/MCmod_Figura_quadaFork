@@ -3,7 +3,8 @@ package org.figuramc.figura.lua.api.kinematics.solver;
 import java.util.Arrays;
 
 /**
- * 문어 다리 풀이 — 하네스 legCrawl.lua 의 땅 표 · 호 · 부딪힘 · 각 풀이 · 붙은 다리(tickAnchored)를 줄 단위로 옮겼다.
+ * 문어 다리 풀이 — 하네스 legCrawl.lua 의 땅 표 · 호 · 부딪힘 · 각 풀이 · 붙은 다리(tickAnchored) ·
+ * 옮기는 다리(tickTravel 의 붙일 자리 뒤) · 공중 · 촉수를 줄 단위로 옮겼다.
  * 마인크래프트 · LuaJ 를 안 쓴다(게임 밖 시험이 그대로 컴파일한다). 배열은 Lua 와 같은 1 부터 번호다.
  * Lua 와 값이 비트까지 같도록 셈 차례 · `%`(a − b·floor(a/b)) · `^`(Math.pow)를 그대로 둔다.
  */
@@ -46,6 +47,20 @@ public final class LegSolver {
     public final boolean[] blocked, hasMid, onWall;
     public final Pose kp, km, kc;
 
+    // ── 옮기는 · 공중 · 촉수 다리 상태 ──
+    public final double[] tt, tTot, src, tgt, pt, clear, wait, sr, sy, t0r, t0y, liftK, airX, airY, airZ, airVX, airVY, airVZ, airT;
+    public final int[] state;
+    public final boolean[] hkOff, lowLift, fixPlane, tgtWall, fromWall;
+    public boolean hkRe;
+    public double dirX, dirZ, velX, velZ, homeR;
+    final double LIFT, HANK_LIFT, SWING_CURL, PUSH_CURL, HANK_CURL, HANK_SWING_R, FOOT_P, LIFT_BLEND, SWING_LAG, HANK_LAG, FREE_LAG,
+            PUSH_HOOK_SPAN, PUSH_HOOK_REAR, PUSH_HOOK, PUSH_HOOK_TIP_REAR, PUSH_HOOK_TIP,
+            AIR_OUT, AIR_FLARE, AIR_DOWN, AIR_PULSE_T, AIR_PULSE, AIR_WAVE, AIR_TRAIL, AIR_K, AIR_LAND, AIR_DAMP, AIR_GRAV;
+    public final double[] outF;
+    final double[] CURL, CURL_IN, CURL_OUT, curlNow, hkUse, rs, ff, hkT;
+    static final double[] TENT_PHASE = {0, 0, 0, 0.6, 2.2, 3.9, 5.3};
+    double hwA, hwB;
+
     // ── 부를 때마다 넣는 값(anim · midF · 몸) ──
     public boolean light, knee, pushOn, layOn, expOn, standing, near, moving, midOk, midLight, irr;
     public double sW, brS, tc, ts, sp0, sr0, sp1, sr1, midHy, midFx, midFz, midRx, midRz, fx, fz, rx, rz, hipY, zs, sWi;
@@ -69,7 +84,7 @@ public final class LegSolver {
     int hn, tn;
 
     public LegSolver(int legs, int segs, double u, double l, double thick, double sMin, double sHard, double wall, double cell,
-                     double[][] hipPx, double[] cfg, Ground ground) {
+                     double[][] hipPx, double[] cfg, double[][] curls, Ground ground) {
         LEGS = legs;
         SEGS = segs;
         U = u;
@@ -99,6 +114,36 @@ public final class LegSolver {
         PUSH_LAY = (int) cfg[c++];
         BX = cfg[c++] * U;
         BZ = cfg[c++] * U;
+        LIFT = cfg[c++];
+        HANK_LIFT = cfg[c++];
+        SWING_CURL = cfg[c++];
+        PUSH_CURL = cfg[c++];
+        HANK_CURL = cfg[c++];
+        HANK_SWING_R = cfg[c++];
+        FOOT_P = cfg[c++];
+        LIFT_BLEND = cfg[c++];
+        SWING_LAG = cfg[c++];
+        HANK_LAG = cfg[c++];
+        FREE_LAG = cfg[c++];
+        PUSH_HOOK_SPAN = cfg[c++];
+        PUSH_HOOK_REAR = cfg[c++];
+        PUSH_HOOK = cfg[c++];
+        PUSH_HOOK_TIP_REAR = cfg[c++];
+        PUSH_HOOK_TIP = cfg[c++];
+        AIR_OUT = cfg[c++];
+        AIR_FLARE = cfg[c++];
+        AIR_DOWN = cfg[c++];
+        AIR_PULSE_T = cfg[c++];
+        AIR_PULSE = cfg[c++];
+        AIR_WAVE = cfg[c++];
+        AIR_TRAIL = cfg[c++];
+        AIR_K = cfg[c++];
+        AIR_LAND = cfg[c++];
+        AIR_DAMP = cfg[c++];
+        AIR_GRAV = cfg[c++];
+        CURL = curls[0];
+        CURL_IN = curls[1];
+        CURL_OUT = curls[2];
         groundSrc = ground;
         slopeA = Math.atan(bodySlope);
         under = -(1.5 + 0.3) * U;
@@ -117,7 +162,7 @@ public final class LegSolver {
         nz = new double[nodes + 2];
         pr = new double[n + 1];
         py = new double[n + 1];
-        lay = new double[LEGS * 3 + 1];
+        lay = new double[19];
         planeX = new double[LEGS + 1];
         planeZ = new double[LEGS + 1];
         legW = new double[LEGS + 1];
@@ -128,6 +173,37 @@ public final class LegSolver {
         midHX = new double[LEGS + 1];
         midHZ = new double[LEGS + 1];
         outR = new double[LEGS + 1];
+        outF = new double[LEGS + 1];
+        tt = new double[LEGS + 1];
+        tTot = new double[LEGS + 1];
+        src = new double[19];
+        tgt = new double[19];
+        pt = new double[19];
+        clear = new double[LEGS + 1];
+        wait = new double[LEGS + 1];
+        state = new int[LEGS + 1];
+        sr = new double[n + 1];
+        sy = new double[n + 1];
+        t0r = new double[n + 1];
+        t0y = new double[n + 1];
+        liftK = new double[LEGS + 1];
+        airX = new double[LEGS + 1];
+        airY = new double[LEGS + 1];
+        airZ = new double[LEGS + 1];
+        airVX = new double[LEGS + 1];
+        airVY = new double[LEGS + 1];
+        airVZ = new double[LEGS + 1];
+        airT = new double[LEGS + 1];
+        hkOff = new boolean[LEGS + 1];
+        lowLift = new boolean[LEGS + 1];
+        fixPlane = new boolean[LEGS + 1];
+        tgtWall = new boolean[LEGS + 1];
+        fromWall = new boolean[LEGS + 1];
+        curlNow = new double[SEGS + 2];
+        hkUse = new double[Math.max(PUSH_LAY, 2) + 1];
+        rs = new double[3 * SEGS + 1];
+        ff = new double[2 * SEGS + 1];
+        hkT = new double[2 * SEGS + 1];
         lim = new double[LEGS + 1];
         wnX = new double[LEGS + 1];
         wnZ = new double[LEGS + 1];
@@ -1188,6 +1264,542 @@ public final class LegSolver {
         boolean changed = e != eLast[i];
         eLast[i] = e;
         return changed ? 3 : 1;
+    }
+
+    // ── 옮기는 · 공중 · 촉수 다리 ──
+
+    /** 마디 끝 자리를 틱마다 lag 만큼만 따라가게 하고(떼는 처음은 떼기 전 모양 t0 에서 w 로 섞는다) 같은 간격으로 다시 놓는다 */
+    void soften(int i, double lag, double w, int lead) {
+        int pb = (i - 1) * SEGS;
+        for (int j = 1; j <= SEGS; j++) {
+            double r = gR[j], y = gY[j];
+            if (w < 1) {
+                r = t0r[pb + j] + (r - t0r[pb + j]) * w;
+                y = t0y[pb + j] + (y - t0y[pb + j]) * w;
+            }
+            double lg = (lead > 0 && j <= lead) ? 1 : lag;
+            r = sr[pb + j] + (r - sr[pb + j]) * lg;
+            y = sy[pb + j] + (y - sy[pb + j]) * lg;
+            sr[pb + j] = r;
+            sy[pb + j] = y;
+            gR[j] = r;
+            gY[j] = y;
+        }
+        double[] T = rs;
+        double lr = 0, ly = 0, tot = 0;
+        for (int j = 1; j <= SEGS; j++) {
+            tot = tot + Math.sqrt(sq(gR[j] - lr) + sq(gY[j] - ly));
+            T[j] = tot;
+            T[j + SEGS] = gR[j];
+            T[j + 2 * SEGS] = gY[j];
+            lr = gR[j];
+            ly = gY[j];
+        }
+        int q = 1;
+        for (int j = 1; j <= SEGS - 1; j++) {
+            double want = tot * j / SEGS;
+            while (q < SEGS && T[q] < want) q++;
+            double a0 = 0, r0 = 0, y0 = 0;
+            if (q > 1) {
+                a0 = T[q - 1];
+                r0 = T[q - 1 + SEGS];
+                y0 = T[q - 1 + 2 * SEGS];
+            }
+            double u = T[q] - a0 > 1e-9 ? (want - a0) / (T[q] - a0) : 0;
+            gR[j] = r0 + (T[q + SEGS] - r0) * u;
+            gY[j] = y0 + (T[q + 2 * SEGS] - y0) * u;
+        }
+        irr = true;
+    }
+
+    /** 끝에서 엉덩이 쪽으로 눕힐 수 있는 마디 수(want 까지) */
+    int layFit(double dh, double dy, int want) {
+        int n = 0;
+        for (int q = 1; q <= want; q++) {
+            double r = dh - q * L * 0.97;
+            if (r < 0.3 || r * r + dy * dy > sq((SEGS - q) * L * 0.95)) break;
+            n = q;
+        }
+        return n;
+    }
+
+    /** 내려딛는 동안 끝 마디들을 땅과 나란히 편다 */
+    void flatFoot(double hd, double cy, double p, boolean hasZr, double zr, double fp) {
+        int cnt = layFit(hd, cy, layN);
+        if (cnt == 0) return;
+        double[] A = ff;
+        for (int j = 1; j <= SEGS; j++) {
+            A[j] = gR[j];
+            A[j + SEGS] = gY[j];
+        }
+        int m = SEGS - cnt;
+        double r0 = hd - cnt * L * 0.97;
+        arc(r0, cy, m, NO_CURL, hasZr, zr, false);
+        gR[m] = r0;
+        gY[m] = cy;
+        for (int q = 1; q <= cnt; q++) {
+            gR[m + q] = r0 + q * L * 0.97;
+            gY[m + q] = cy;
+        }
+        double u = (p - fp) / (1 - fp) * 1.6;
+        for (int j = 1; j <= SEGS - 1; j++) {
+            double w = u - (j > m ? (j - m) * 0.2 : 0);
+            if (w < 0) w = 0;
+            else if (w > 1) w = 1;
+            w = w * w * (3 - 2 * w);
+            gR[j] = A[j] + (gR[j] - A[j]) * w;
+            gY[j] = A[j + SEGS] + (gY[j] - A[j + SEGS]) * w;
+        }
+        gR[SEGS] = A[SEGS];
+        gY[SEGS] = A[SEGS + SEGS];
+        irr = true;
+    }
+
+    /** 밀기 걸음 갈고리가 딛을 자리(엉덩이 → px, pz)에서 바라는 두 각 — hwA · hwB */
+    void hookWant(double px, double pz) {
+        double d = Math.sqrt(px * px + pz * pz);
+        if (d < 0.05) {
+            hwA = 0;
+            hwB = 0;
+            return;
+        }
+        double s = (pz * dirX - px * dirZ >= 0) ? 1 : -1;
+        double w = 1 + (px * dirX + pz * dirZ) / d / PUSH_HOOK_SPAN;
+        if (w < 0) w = 0;
+        else if (w > 1) w = 1;
+        hwA = s * (PUSH_HOOK_REAR + (PUSH_HOOK - PUSH_HOOK_REAR) * w) / DEG;
+        hwB = s * (PUSH_HOOK_TIP_REAR + (PUSH_HOOK_TIP - PUSH_HOOK_TIP_REAR) * w) / DEG;
+    }
+
+    /** 옮기는 동안 갈고리로 만 끝을 돌려 그린다 · 땅에 닿으면 그 다리는 갈고리를 끈다 */
+    void hookAir(int i, double hx, double hz, double ux, double uz, Pose out, Pose ref) {
+        int pb = (i - 1) * SEGS, base = (i - 1) * (SEGS + 1) + 1, m = SEGS - PUSH_LAY;
+        double[] T = hkT;
+        double mr = pr[pb + m], my = py[pb + m];
+        double ex = hx + ux * mr, ey = hipY + my, ez = hz + uz * mr;
+        double t = 0, lx = ex, lz = ez, lr = mr;
+        for (int k = m + 1; k <= SEGS; k++) {
+            t = t + hkUse[k - m];
+            double dr = pr[pb + k] - lr;
+            lr = pr[pb + k];
+            double c = Math.cos(t), s = Math.sin(t);
+            double qx = lx + (ux * c - uz * s) * dr, qz = lz + (ux * s + uz * c) * dr;
+            double bottom = hipY + py[pb + k] - THICK + 0.02;
+            if (bottom < groundT(qx, qz) || bottom < groundT((qx + lx) * 0.5, (qz + lz) * 0.5)) {
+                hkOff[i] = true;
+                hkA[i] = 0;
+                hkB[i] = 0;
+                for (int j = m + 1; j <= SEGS; j++) {
+                    nx[base + j] = hx + ux * pr[pb + j];
+                    ny[base + j] = hipY + py[pb + j];
+                    nz[base + j] = hz + uz * pr[pb + j];
+                }
+                return;
+            }
+            lx = qx;
+            lz = qz;
+            T[k] = lx;
+            T[k + SEGS] = lz;
+        }
+        for (int k = m + 1; k <= SEGS; k++) {
+            nx[base + k] = T[k];
+            ny[base + k] = hipY + py[pb + k];
+            nz[base + k] = T[k + SEGS];
+        }
+        double qr = 0, qy = 0;
+        if (m > 1) {
+            qr = pr[pb + m - 1];
+            qy = py[pb + m - 1];
+        }
+        lying(i, m, out.yaw[i], Math.atan2(my - qy, mr - qr), ex, ey, ez, out, ref);
+    }
+
+    /** 딛는 틱: 누운 끝을 발을 축으로 갈고리 각만큼 다시 만다 · 땅에 안 맞으면 갈고리를 푼다 */
+    void hookDown(int i, double hx, double hz) {
+        int base = (i - 1) * (SEGS + 1) + 1;
+        int b = firstStuck[i], m = SEGS - PUSH_LAY;
+        hookWant(nx[base + b] - hx, nz[base + b] - hz);
+        hkC[i] = hwA;
+        if (b >= SEGS) {
+            hkA[i] = 0;
+            hkB[i] = 0;
+            return;
+        }
+        double[] T = hkT;
+        double t = 0, lx = nx[base + b], lz = nz[base + b];
+        for (int k = b + 1; k <= SEGS; k++) {
+            int n = base + k;
+            double wx = nx[n] - nx[n - 1], wz = nz[n] - nz[n - 1];
+            t = t + (k == m + 1 ? hkA[i] : hkB[i]);
+            double c = Math.cos(t), s = Math.sin(t);
+            double qx = lx + wx * c - wz * s, qz = lz + wx * s + wz * c;
+            if (Math.abs(restY(groundT(qx, qz)) - ny[n]) > 0.02 || groundT((qx + lx) * 0.5, (qz + lz) * 0.5) > ny[n] - THICK + 0.02) {
+                hkA[i] = 0;
+                hkB[i] = 0;
+                return;
+            }
+            T[k] = qx;
+            T[k + SEGS] = qz;
+            lx = qx;
+            lz = qz;
+        }
+        for (int k = b + 1; k <= SEGS; k++) {
+            nx[base + k] = T[k];
+            nz[base + k] = T[k + SEGS];
+        }
+    }
+
+    /** 딛는 틱: 끝 마디들을 엉덩이 쪽으로 땅에 눕혀 붙인다(높이가 다른 칸이 나오면 거기서 멈춘다) */
+    void footDown(int i, double hx, double hz) {
+        int base = (i - 1) * (SEGS + 1) + 1, tip = base + SEGS;
+        double dx = hx - nx[tip], dz = hz - nz[tip];
+        double dh = Math.sqrt(dx * dx + dz * dz);
+        if (dh < 0.3) return;
+        dx = dx / dh;
+        dz = dz / dh;
+        double h0 = ground(nx[tip], nz[tip]);
+        double y = restY(h0);
+        int cnt = layFit(dh, y - hipY, layN);
+        for (int q = 1; q <= cnt; q++) {
+            double x = nx[tip] + dx * L * 0.97 * q, z = nz[tip] + dz * L * 0.97 * q;
+            if (Math.abs(groundT(x, z) - h0) > 0.02) return;
+            int n = tip - q;
+            nx[n] = x;
+            ny[n] = y;
+            nz[n] = z;
+            firstStuck[i] = SEGS - q;
+        }
+    }
+
+    /** 땅에 붙지 않은 팔(옮기는 · 촉수 · 공중)의 마무리 — 부딪힘 · 딛기 · 각 풀이 · 갈고리 */
+    boolean finishFree(int i, double hx, double hz, double a0, double bend, double s, double[] curl, boolean landing, boolean force, boolean mid, double margin) {
+        int pb = (i - 1) * SEGS;
+        boolean irr0 = irr;
+        for (int j = 1; j <= SEGS; j++) {
+            pr[pb + j] = gR[j];
+            py[pb + j] = gY[j];
+        }
+        double ux = planeX[i], uz = planeZ[i];
+        boolean lifted = collide(i, hx, hz, ux, uz, 1, SEGS, 0, margin);
+        if (lifted) spread(i, hx, hz, ux, uz, SEGS, pr[pb + SEGS], py[pb + SEGS]);
+        boolean landed = false;
+        if (landing) {
+            int n = pb + SEGS;
+            double tr = (tgt[i] - hx) * ux + (tgt[i + 12] - hz) * uz;
+            double ty = tgt[i + 6] - hipY;
+            double dr = pr[n] - tr, dy = py[n] - ty;
+            double qr = tr - pr[n - 1], qy = ty - py[n - 1];
+            boolean reach = qr * qr + qy * qy < sq(L * 1.6);
+            if (reach && dr * dr < 0.09 && dy < 0.07 && dy > -0.3) {
+                pr[n] = tr;
+                py[n] = ty;
+                landed = true;
+            } else if (force) {
+                clearSpot(hx + ux * pr[n], hz + uz * pr[n], spot);
+                double x = spot[0], z = spot[1], h = spot[2];
+                if (h <= baseY + WALL && h > baseY - RAY_DOWN + 0.05) {
+                    tgt[i] = x;
+                    tgt[i + 6] = restY(h);
+                    tgt[i + 12] = z;
+                    tgtWall[i] = false;
+                    pr[n] = (x - hx) * ux + (z - hz) * uz;
+                    py[n] = restY(h) - hipY;
+                    landed = true;
+                }
+            }
+            if (landed) {
+                int tip = (i - 1) * (SEGS + 1) + 1 + SEGS;
+                nx[tip] = hx + ux * pr[n];
+                ny[tip] = hipY + py[n];
+                nz[tip] = hz + uz * pr[n];
+                if (collide(i, hx, hz, ux, uz, 1, SEGS - 1, tip, 0.1)) {
+                    drape(i, hx, hz, ux, uz, SEGS, pr[n], py[n]);
+                    collide(i, hx, hz, ux, uz, 1, SEGS - 1, tip, 0.1);
+                    lifted = true;
+                }
+                spread(i, hx, hz, ux, uz, SEGS, pr[n], py[n]);
+            }
+        }
+        Pose out = kc, ref = hasMid[i] ? km : kp;
+        if (mid) {
+            out = km;
+            ref = kp;
+            wfx = midFx;
+            wfz = midFz;
+            wrx = midRx;
+            wrz = midRz;
+            hasMid[i] = true;
+        } else {
+            wfx = fx;
+            wfz = fz;
+            wrx = rx;
+            wrz = rz;
+        }
+        if (lifted || landed || irr0) {
+            for (int j = 1; j <= SEGS; j++) {
+                qR[j] = pr[pb + j];
+                qY[j] = py[pb + j];
+            }
+            planarPos(i, SEGS, ux, uz, out, ref);
+        } else {
+            planarFast(i, SEGS, ux, uz, a0, bend, s, curl, gR[SEGS - 1], gY[SEGS - 1], pr[pb + SEGS], py[pb + SEGS], out, ref);
+        }
+        if (hkUse[1] != 0 || hkUse[2] != 0) hookAir(i, hx, hz, ux, uz, out, ref);
+        return landed;
+    }
+
+    /** 옮기는 팔의 자세 하나(진행 p) · mid 면 틱 중간 몸(midF · hipY 는 부르는 쪽이 바꿔 둔다) */
+    boolean travelPose(int i, double hx, double hz, double p, boolean mid) {
+        double ph = (p - 0.06) / 0.88;
+        if (ph < 0) ph = 0;
+        else if (ph > 1) ph = 1;
+        double e = ph * ph * (3 - 2 * ph);
+        double up = p / 0.3;
+        if (up > 1) up = 1;
+        up = up * up * (3 - 2 * up);
+        double down = (p - 0.7) / 0.3;
+        if (down < 0) down = 0;
+        down = down * down * (3 - 2 * down);
+        double tx = tgt[i], ty = tgt[i + 6], tz = tgt[i + 12];
+        if (mid) {
+            tx = (tx + pt[i]) * 0.5;
+            ty = (ty + pt[i + 6]) * 0.5;
+            tz = (tz + pt[i + 12]) * 0.5;
+        }
+        double sy = src[i + 6];
+        double top = (sy > ty ? sy : ty) + clear[i];
+        double by = sy + (top - sy) * up;
+        by = by + (ty - by) * down;
+        double bump = Math.sin(PI * p);
+        double ex = src[i] + (tx - src[i]) * e - hx, ez = src[i + 12] + (tz - src[i + 12]) * e - hz;
+        double ey = by + bump * LIFT * (lowLift[i] ? 0.25 : 1) * (knee ? HANK_LIFT : 1) * liftK[i];
+        double hd = Math.sqrt(ex * ex + ez * ez);
+        if (fixPlane[i]) {
+            hd = ex * planeX[i] + ez * planeZ[i];
+        } else if (hd > 0.05) {
+            planeX[i] = ex / hd;
+            planeZ[i] = ez / hd;
+        }
+        double cm = knee ? HANK_CURL : (pushOn ? PUSH_CURL : SWING_CURL);
+        for (int k = 1; k <= SEGS; k++) {
+            double cu = (p - CURL_IN[k]) * 4, cd = (CURL_OUT[k] - p) * 3.4;
+            double amt = cu < cd ? cu : cd;
+            if (amt < 0) amt = 0;
+            else if (amt > 1) amt = 1;
+            curlNow[k] = CURL[k] * amt * amt * (3 - 2 * amt) * cm;
+        }
+        boolean z = !light;
+        double zr = 0;
+        if (z) zr = mid ? zone(i, planeX[i], planeZ[i], midFx, midFz, midRx, midRz) : zone(i, planeX[i], planeZ[i], fx, fz, rx, rz);
+        double hdA = pushOn ? hd : hd * (1 - 0.45 * bump);
+        if (knee && !fixPlane[i]) hdA = hd < HANK_SWING_R ? hd + (HANK_SWING_R - hd) * bump : hd;
+        double cy = ey - hipY;
+        arc(hdA, cy, SEGS, curlNow, z, zr, false);
+        double a0 = rA0, bend = rBend, s = rS;
+        double fp = (knee || pushOn) ? 0.1 : FOOT_P;
+        if (layOn && p > fp && !tgtWall[i] && !fixPlane[i]) flatFoot(hdA, cy, p, z, zr, fp);
+        double fw = 0;
+        if (tgtWall[i]) fw = (p - 0.5) / 0.3;
+        else if (fromWall[i]) fw = 1 - p / 0.3;
+        if (fw > 0) {
+            if (fw > 1) fw = 1;
+            flipArc(hdA, cy, SEGS, fw * fw * (3 - 2 * fw), true);
+        }
+        double rem = (1 - p) * tTot[i];
+        double lag = rem >= 3 ? SWING_LAG : (rem <= 1 ? 1 : SWING_LAG + (1 - SWING_LAG) * (3 - rem) * 0.5);
+        if (p < LIFT_BLEND || lag < 1) {
+            double w = p / LIFT_BLEND;
+            if (w > 1) w = 1;
+            if (knee && lag < 1 && lag > HANK_LAG) lag = HANK_LAG + (lag - SWING_LAG) / (1 - SWING_LAG) * (1 - HANK_LAG);
+            soften(i, lag, w * w * (3 - 2 * w), knee ? SEGS / 2 : 0);
+        }
+        return finishFree(i, hx, hz, a0, bend, s, curlNow, !mid && p >= 0.8, !mid && tt[i] >= tTot[i] + 3, mid, 0.2 * (1 - down));
+    }
+
+    /** tickTravel 의 붙일 자리를 정한 뒤 몫 — tt · tgt · pt 는 부르는 쪽(Lua 걸음 결정)이 이미 적었다 */
+    public void travel(int i, double hx, double hz, boolean first) {
+        if (first || mod(tt[i], 3) == 0) {
+            double ax = src[i], az = src[i + 12], bx = tgt[i], bz = tgt[i + 12];
+            double wallY = baseY + WALL, top = baseY - 9;
+            double h = ground((ax + bx) * 0.5, (az + bz) * 0.5);
+            if (h <= wallY) top = h;
+            h = ground(ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25);
+            if (h > top && h <= wallY) top = h;
+            h = ground(ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75);
+            if (h > top && h <= wallY) top = h;
+            h = (src[i + 6] > tgt[i + 6] ? src[i + 6] : tgt[i + 6]) - THICK;
+            clear[i] = top > h ? top - h + 0.15 : 0;
+        }
+        boolean hk = pushOn && !hkOff[i] && !tgtWall[i] && !fixPlane[i];
+        double hk1 = hkA[i], hk2 = hkB[i];
+        if (hk) {
+            hookWant(tgt[i] - hx, tgt[i + 12] - hz);
+            double m = PUSH_TURN / DEG;
+            double wa = hwA - hk1, wb = hwB - hk2;
+            hkA[i] = hk1 + (wa > m ? m : (wa < -m ? -m : wa));
+            hkB[i] = hk2 + (wb > m ? m : (wb < -m ? -m : wb));
+            hkUse[1] = (hk1 + hkA[i]) * 0.5;
+            hkUse[2] = (hk2 + hkB[i]) * 0.5;
+        }
+        hasMid[i] = false;
+        if ((midOk || !moving) && (!expOn || tt[i] <= 2 || tt[i] >= tTot[i] * 0.65)) {
+            double p = (tt[i] - 0.5) / tTot[i];
+            if (p > 1) p = 1;
+            double hy0 = hipY;
+            if (midOk) hipY = midHy;
+            if (midOk) {
+                travelPose(i, midHX[i], midHZ[i], p, true);
+            } else {
+                double f1 = midFx, f2 = midFz, f3 = midRx, f4 = midRz;
+                midFx = fx;
+                midFz = fz;
+                midRx = rx;
+                midRz = rz;
+                travelPose(i, hx, hz, p, true);
+                midFx = f1;
+                midFz = f2;
+                midRx = f3;
+                midRz = f4;
+            }
+            hipY = hy0;
+        }
+        double p = tt[i] / tTot[i];
+        if (p > 1) p = 1;
+        hk = hk && !hkOff[i];
+        if (hk) {
+            hkUse[1] = hkA[i];
+            hkUse[2] = hkB[i];
+        } else {
+            hkUse[1] = 0;
+            hkUse[2] = 0;
+        }
+        boolean landed = travelPose(i, hx, hz, p, false);
+        hkUse[1] = 0;
+        hkUse[2] = 0;
+        hk = hk && !hkOff[i];
+        if (landed) {
+            state[i] = 0;
+            firstStuck[i] = SEGS;
+            laying[i] = 0;
+            wait[i] = 0;
+            blocked[i] = false;
+            onWall[i] = tgtWall[i];
+            if (layOn && !onWall[i]) {
+                if (hk) {
+                    int tip = (i - 1) * (SEGS + 1) + 1 + SEGS, n = (i - 1) * SEGS + SEGS;
+                    nx[tip] = hx + planeX[i] * pr[n];
+                    ny[tip] = hipY + py[n];
+                    nz[tip] = hz + planeZ[i] * pr[n];
+                }
+                footDown(i, hx, hz);
+                if (hk) hookDown(i, hx, hz);
+                else hkC[i] = 0;
+                hkRe = hk && firstStuck[i] >= SEGS;
+            }
+        }
+    }
+
+    /** 슬렌더 걸음의 촉수(3 ~ 6) — 엉덩이 높이에 떠서 바깥 · 뒤로 뻗고 물결친다 */
+    public void tentacle(int i, double hx, double hz) {
+        double t = tickN * 0.16 + TENT_PHASE[i];
+        double sway = Math.sin(t * 0.45) * 0.35;
+        double bx = rx * outR[i] + fx * (outF[i] - 0.6), bz = rz * outR[i] + fz * (outF[i] - 0.6);
+        double cs = Math.cos(sway), sn = Math.sin(sway);
+        double ex = (bx * cs - bz * sn) * 1.1 - velX * 3, ez = (bx * sn + bz * cs) * 1.1 - velZ * 3;
+        double hd = Math.sqrt(ex * ex + ez * ez);
+        if (hd > 0.05) {
+            double ux = planeX[i] + (ex / hd - planeX[i]) * 0.25, uz = planeZ[i] + (ez / hd - planeZ[i]) * 0.25;
+            double ul = Math.sqrt(ux * ux + uz * uz);
+            if (ul > 0.05) {
+                planeX[i] = ux / ul;
+                planeZ[i] = uz / ul;
+            }
+        }
+        double r = tgt[i] + (hd - tgt[i]) * 0.25;
+        double y = tgt[i + 6] + (-0.35 + 0.25 * Math.sin(t * 0.7) - tgt[i + 6]) * 0.25;
+        tgt[i] = r;
+        tgt[i + 6] = y;
+        for (int k = 1; k <= SEGS; k++) curlNow[k] = 0.25 + 0.45 * Math.sin(t - k * 0.9);
+        boolean z = !light;
+        double zr = z ? zone(i, planeX[i], planeZ[i], fx, fz, rx, rz) : 0;
+        arc(r, y, SEGS, curlNow, z, zr, false);
+        double a0 = rA0, bend = rBend, s = rS;
+        soften(i, FREE_LAG, 1, 0);
+        hasMid[i] = false;
+        finishFree(i, hx, hz, a0, bend, s, curlNow, false, false, false, 0.2);
+    }
+
+    /** 공중 팔 — 끝이 용수철 · 물 저항으로 쉬는 자리를 따라가고 착지가 가까우면 디딜 자리로 미리 뻗는다 */
+    public void air(int i, double hx, double hz, double vy) {
+        airT[i] = airT[i] + 1;
+        double ox = rx * outR[i] + fx * outF[i], oz = rz * outR[i] + fz * outF[i];
+        double fall = -vy;
+        if (fall > 0.6) fall = 0.6;
+        else if (fall < -0.45) fall = -0.45;
+        double out = AIR_OUT + fall * AIR_FLARE, down = AIR_DOWN - fall * AIR_FLARE;
+        double pu = mod(tickN / AIR_PULSE_T - i * 0.03, 1);
+        pu = pu < 0.25 ? Math.sin(pu * 2 * PI) : Math.pow(1 - (pu - 0.25) / 0.75, 2);
+        out = out * (1 - AIR_PULSE * pu);
+        down = down + AIR_PULSE * 0.6 * pu;
+        double t = tickN * AIR_WAVE + i * 1.7;
+        double cw = Math.cos(t), sw = Math.sin(t);
+        double gx = hx + ox * out + (rx * cw + fx * sw) * 0.12 - velX * AIR_TRAIL;
+        double gy = hipY - down + sw * 0.1 - vy * AIR_TRAIL * 0.5;
+        double gz = hz + oz * out + (rz * cw + fz * sw) * 0.12 - velZ * AIR_TRAIL;
+        double k = AIR_K;
+        if (vy < 0) {
+            double px = hx + ox * homeR, pz = hz + oz * homeR;
+            double h = ground(px, pz);
+            if (h <= baseY + WALL && h > baseY - RAY_DOWN + 0.05) {
+                double w = (AIR_LAND - (hipY - h)) / 0.8;
+                if (w > 0) {
+                    if (w > 1) w = 1;
+                    gx = gx + (px - gx) * w;
+                    gy = gy + (restY(h) - gy) * w;
+                    gz = gz + (pz - gz) * w;
+                    k = k + (0.35 - k) * w;
+                }
+            }
+        }
+        double d = AIR_DAMP;
+        airVX[i] = airVX[i] * d + (gx - airX[i]) * k;
+        airVY[i] = airVY[i] * d + (gy - airY[i]) * k - AIR_GRAV;
+        airVZ[i] = airVZ[i] * d + (gz - airZ[i]) * k;
+        double ax = airX[i] + airVX[i], ay = airY[i] + airVY[i], az = airZ[i] + airVZ[i];
+        double dx = ax - hx, dy = ay - hipY, dz = az - hz;
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double maxD = SEGS * L * 0.96;
+        if (len > maxD) {
+            double q = maxD / len;
+            dx = dx * q;
+            dy = dy * q;
+            dz = dz * q;
+            ax = hx + dx;
+            ay = hipY + dy;
+            az = hz + dz;
+            airVX[i] = airVX[i] * 0.5;
+            airVY[i] = airVY[i] * 0.5;
+            airVZ[i] = airVZ[i] * 0.5;
+        }
+        airX[i] = ax;
+        airY[i] = ay;
+        airZ[i] = az;
+        double hd = Math.sqrt(dx * dx + dz * dz);
+        if (hd > 0.05) {
+            double ux = planeX[i] + (dx / hd - planeX[i]) * 0.4, uz = planeZ[i] + (dz / hd - planeZ[i]) * 0.4;
+            double ul = Math.sqrt(ux * ux + uz * uz);
+            if (ul > 0.05) {
+                planeX[i] = ux / ul;
+                planeZ[i] = uz / ul;
+            }
+        }
+        for (int q = 1; q <= SEGS; q++) curlNow[q] = 0.03 * q + Math.sin(t * 1.6 - q * 0.9) * 0.08 * q / SEGS;
+        arc(hd, dy, SEGS, curlNow, false, 0, false);
+        double a0 = rA0, bend = rBend, s = rS;
+        irr = false;
+        soften(i, FREE_LAG, 1, 0);
+        hasMid[i] = false;
+        finishFree(i, hx, hz, a0, bend, s, curlNow, false, false, false, 0.2);
     }
 
     final double[] spot = new double[3];

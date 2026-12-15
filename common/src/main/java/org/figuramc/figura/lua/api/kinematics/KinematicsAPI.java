@@ -20,7 +20,7 @@ import org.luaj.vm2.LuaTable;
 public class KinematicsAPI {
 
     /** 기능 판 — Lua 가 `kinematics.VERSION` 으로 가른다 */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     private final Avatar owner;
 
