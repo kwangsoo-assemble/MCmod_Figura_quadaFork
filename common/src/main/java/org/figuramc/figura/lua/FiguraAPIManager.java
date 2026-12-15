@@ -174,6 +174,9 @@ public class FiguraAPIManager {
 
         add(PhysicsAPI.class);
         add(PhysicsWorldAPI.class);
+
+        add(org.figuramc.figura.lua.api.kinematics.KinematicsAPI.class);
+        add(org.figuramc.figura.lua.api.kinematics.PoseAPI.class);
     }};
 
     public static final Map<String, Function<FiguraLuaRuntime, Object>> API_GETTERS = new LinkedHashMap<>() {{
@@ -204,6 +207,7 @@ public class FiguraAPIManager {
         put("net", r -> new NetworkingAPI(r.owner));
         put("raycast", r -> new RaycastAPI(r.owner));
         put("physics", r -> new PhysicsAPI(r.owner));
+        put("kinematics", r -> new org.figuramc.figura.lua.api.kinematics.KinematicsAPI(r.owner));
     }};
 
     private static final Set<FiguraAPI> ENTRYPOINTS = new HashSet<>();

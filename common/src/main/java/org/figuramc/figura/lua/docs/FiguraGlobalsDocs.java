@@ -100,6 +100,8 @@ public abstract class FiguraGlobalsDocs {
     public RaycastAPI raycast;
     @LuaFieldDoc("globals.physics")
     public org.figuramc.figura.lua.api.physics.PhysicsAPI physics;
+    @LuaFieldDoc("globals.kinematics")
+    public org.figuramc.figura.lua.api.kinematics.KinematicsAPI kinematics;
 
     @LuaFieldDoc("globals.type")
     public LuaFunction type;

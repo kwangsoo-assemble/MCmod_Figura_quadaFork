@@ -46,6 +46,10 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
     public FiguraModelPart parent;
 
     public final PartCustomization customization;
+
+    public boolean isOwnedBy(Avatar avatar) {
+        return owner == avatar;
+    }
     public PartCustomization savedCustomization;
     public ParentType parentType = ParentType.None;
     // HUD 층 — null 이면 부모를 따른다(맨 위까지 없으면 BOTTOM) · HUD 부모 파츠 아래에서만 쓰인다
