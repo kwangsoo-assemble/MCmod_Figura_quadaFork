@@ -1229,17 +1229,45 @@ public class Avatar {
     // -- animations -- // 
 
 
+    // 안 보이는 아바타의 애니 보간 건너뛰기(하네스 M96 O5 F4) — 프레임 번호는 MinecraftMixin.preTick 이 올린다
+    public static long animFrame;
+    private long lastDrawnFrame = Long.MIN_VALUE / 2;
+    private boolean animDeferred, animApplied;
+
     public void applyAnimations() {
+        animApplied = false;
+        animDeferred = false;
         if (!loaded || scriptError)
             return;
 
         animation.reset(permissions.get(Permissions.ANIMATION_INST));
 
+        // 지난 2 프레임 안 그려졌으면 시간만 흘리고 보간은 그릴 때(markDrawn) 한다
+        if (animFrame - lastDrawnFrame > 2) {
+            for (Animation animation : animations.values())
+                AnimationPlayer.advance(animation);
+            animDeferred = true;
+            return;
+        }
+        applyChannels(true);
+    }
+
+    /** 렌더러가 이 아바타를 그리기 직전에 부른다 — 미룬 보간을 이 프레임 시간으로 한 번 */
+    public void markDrawn() {
+        lastDrawnFrame = animFrame;
+        if (animDeferred) {
+            animDeferred = false;
+            applyChannels(false);
+        }
+    }
+
+    private void applyChannels(boolean advance) {
         int animationsLimit = permissions.get(Permissions.BB_ANIMATIONS);
         int limit = animationsLimit;
         for (Animation animation : animations.values())
-            limit = AnimationPlayer.tick(animation, limit);
+            limit = AnimationPlayer.tick(animation, limit, advance);
         animationComplexity = animationsLimit - limit;
+        animApplied = true;
 
         if (limit <= 0) {
             noPermissions.add(Permissions.BB_ANIMATIONS);
@@ -1249,7 +1277,7 @@ public class Avatar {
     }
 
     public void clearAnimations() {
-        if (!loaded || scriptError)
+        if (!loaded || scriptError || !animApplied)
             return;
 
         for (Animation animation : animations.values())

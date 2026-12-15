@@ -128,6 +128,9 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         long perf = org.figuramc.figura.utils.PerfProbe.start();
         long alloc = org.figuramc.figura.utils.PerfProbe.allocStart();
 
+        // 미뤄 둔 애니 보간(F4)을 그리기 전에 — 다시 보이는 첫 프레임도 제 자세
+        avatar.markDrawn();
+
         // clear last data
         this.vertexBuffer = new VertexBuffer();
         this.queuedRenderTasks.clear();

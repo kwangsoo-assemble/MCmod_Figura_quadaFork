@@ -132,6 +132,7 @@ public abstract class MinecraftMixin {
 
     @Inject(at = @At("HEAD"), method = "runTick")
     private void preTick(boolean tick, CallbackInfo ci) {
+        Avatar.animFrame++;
         AvatarManager.executeAll("applyBBAnimations", avatar -> {
             long perf = org.figuramc.figura.utils.PerfProbe.start();
             long alloc = org.figuramc.figura.utils.PerfProbe.allocStart();

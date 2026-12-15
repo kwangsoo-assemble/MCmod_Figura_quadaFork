@@ -11,12 +11,23 @@ import java.util.Map;
 public class AnimationPlayer {
 
     public static int tick(Animation anim, int limit) {
+        return tick(anim, limit, true);
+    }
+
+    /** 시간만 흘린다(반복 · 코드 키프레임 포함) — 그려지지 않는 아바타(F4) */
+    public static void advance(Animation anim) {
+        if (anim.playState != Animation.PlayState.STOPPED && anim.playState != Animation.PlayState.PAUSED)
+            anim.tick();
+    }
+
+    /** advance = false 면 이번 프레임 시간은 이미 흘렀다 — 채널 보간만 한다 */
+    public static int tick(Animation anim, int limit, boolean advance) {
         if (anim.playState == Animation.PlayState.STOPPED)
             return limit;
 
         FiguraMod.pushProfiler(anim.name);
 
-        if (anim.playState != Animation.PlayState.PAUSED)
+        if (advance && anim.playState != Animation.PlayState.PAUSED)
             anim.tick();
 
         for (Map.Entry<FiguraModelPart, List<Animation.AnimationChannel>> entry : anim.animationParts) {

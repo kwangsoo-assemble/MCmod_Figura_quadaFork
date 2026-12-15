@@ -454,6 +454,7 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     ⚠ legCrawl.lua 의 풀이를 고치면 `LegSolver` 도 같은 줄을 고치고 하네스 `tests/leg_java/anchored.py` · `free.py` 를 돌린다(차 0 이어야 한다) · 명령 수 `LegsAPI.SOLVE_COST` · `GROUND_COST` · `PoseAPI.POSE_COST`
   - **디스플레이 CEM(가구)**(하네스 M96 O12 · `0.1.6.45` · 설계 `projects/mc_repositories/design/가구_디스플레이CEM_26.4/plan.md`) — `Avatar.worldRender` 가 엔티티가 `Display` 면 `updateLight` 를 끄고(파츠가 `lightFallback` = 엔티티 빛을 물려받는다) `displayWorldCull` 을 켠다 · `ImmediateFiguraRenderer` 는 Lua 가 `setAutoCull` 을 안 부른(`autoCullSet`) WORLD 파츠를 자동 컬링
     시험 `projects/mc_repositories/tests/perf_ep3/`(`prop_scene.sh` · `prop_read.py` · `prop_swap.sh` · `prop_light.sh`)
+  - **안 보이는 아바타 애니(F4)**(하네스 M96 O5 · `0.1.6.46` · 설계 `projects/mc_repositories/design/최적화_26.4/plan.md` 「O5 덧잼」) — `MinecraftMixin.preTick` 이 `Avatar.animFrame` 을 올리고 `applyAnimations` 는 지난 2 프레임 안 그려졌으면 `AnimationPlayer.advance` 만 · `ImmediateFiguraRenderer.commonRender` 첫머리 `avatar.markDrawn()` 이 미룬 보간을 한다 · `clearAnimations` 는 보간한 프레임만
 - 빌드: **JDK 25** · `./gradlew :fabric:build` → `fabric/build/libs/figura-<판>+26.4-fabric-mc.jar` · ⚠ 판 꼬리 해시는 빌드 때 HEAD 다 — 커밋한 뒤 빌드한다
 - 배포 `projects/mc_repositories/tools/deploy_264.py`(26.4 프로필 · 시험 서버 · 하네스 링크 26.4 jar 도) · 푸시 `repos.py publish core_264` · 릴리스 `repos.py release core_264`(태그 `v<버전>+26.4` · «Latest» 아님 · 🎬 뒤)
 - 26.x 렌더 규칙은 위 «26.3 가지» 절과 같다 · 26.4 GUI 는 «모으기(`extract…`) → `GuiRenderer.render`» · 믹스인 자리는 하네스 scratchpad 점검기(`mixin_audit` · `mixin_at`)로 26.3 기준선과 견준다
