@@ -939,6 +939,7 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
     private double[] restBounds;   // minX minY minZ maxX maxY maxZ · null = 다시 구한다
     private double[] customBounds; // part:setBounds
     public boolean autoCull, culled;
+    public boolean autoCullSet; // Lua 가 setAutoCull · autoCull 을 불렀나 — 디스플레이 CEM 기본값(켬)보다 이긴다
     private long occludedFrame = -1;
     private boolean occludedCache;
 
@@ -1132,6 +1133,7 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
             value = "model_part.set_auto_cull"
     )
     public FiguraModelPart setAutoCull(Boolean enabled) {
+        this.autoCullSet = true;
         this.autoCull = enabled != null && enabled;
         if (!this.autoCull)
             this.culled = false;

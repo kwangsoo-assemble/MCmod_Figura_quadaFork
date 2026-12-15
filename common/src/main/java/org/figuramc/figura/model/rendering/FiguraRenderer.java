@@ -151,6 +151,7 @@ public abstract class FiguraRenderer {
     public boolean interceptRendersIntoFigura = true;
     public boolean allowPivotParts = true;
     public boolean updateLight = false;
+    public boolean displayWorldCull = false; // Avatar.worldRender — 디스플레이 CEM 이면 WORLD 파츠를 Lua 가 안 정해도 자동 컬링
     public boolean doIrisEmissiveFix = false;
     public boolean offsetRenderLayers = false;
     public boolean ignoreVanillaVisibility = false;

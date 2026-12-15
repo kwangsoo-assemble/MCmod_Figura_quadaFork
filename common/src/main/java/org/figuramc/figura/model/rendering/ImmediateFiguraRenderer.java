@@ -391,7 +391,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         // 자동 컬링 (하네스 M79 구조개편 T4) — 이 파츠 행렬은 방금 구한 이번 프레임 값이다(한 프레임 늦음 없음)
         // 시야 밖이면 이 묶음 전체(자기 정점 · 태스크 · 자식 · mid / post Lua)를 건너뛴다 · 주 패스 월드 좌표에서만
         // (그림자 패스 · 1인칭 · HUD · 초상화 · 머리 블록은 그대로 — culled 는 주 패스 값이 남는다)
-        if (part.autoCull) {
+        if (part.autoCull || (displayWorldCull && !part.autoCullSet && part.parentType == ParentType.World)) {
             if (thisPassedPredicate && allowMatrixUpdate
                     && (currentFilterScheme == PartFilterScheme.MODEL || currentFilterScheme == PartFilterScheme.WORLD)
                     && !org.figuramc.figura.compat.IrisPortal.shadowPass()) {

@@ -630,7 +630,11 @@ public class Avatar {
         boolean update = prevRenderMode != EntityRenderMode.OTHER || renderMode == EntityRenderMode.FIRST_PERSON_WORLD;
 
         renderer.pivotCustomizations.values().clear();
-        renderer.allowMatrixUpdate = renderer.updateLight = update;
+        // 디스플레이 CEM(가구) — 파츠마다 빛을 읽지 않고 엔티티 빛(lightFallback · NBT brightness 포함) 하나 · WORLD 파츠는 자동 컬링 기본
+        boolean display = entity instanceof net.minecraft.world.entity.Display;
+        renderer.allowMatrixUpdate = update;
+        renderer.updateLight = update && !display;
+        renderer.displayWorldCull = display;
         renderer.entity = entity;
 
         renderer.setupRenderer(
@@ -644,6 +648,7 @@ public class Avatar {
 
         renderMode = prevRenderMode;
         renderer.updateLight = false;
+        renderer.displayWorldCull = false;
     }
 
     public void capeRender(Entity entity, PoseStack stack, SubmitNodeCollector collector, int light, float tickDelta, ModelPart cloak) {
