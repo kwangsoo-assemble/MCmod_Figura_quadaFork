@@ -277,7 +277,8 @@ public class FiguraDocsManager {
         ));
         put("kinematics", List.of(
                 org.figuramc.figura.lua.api.kinematics.KinematicsAPI.class,
-                org.figuramc.figura.lua.api.kinematics.PoseAPI.class
+                org.figuramc.figura.lua.api.kinematics.PoseAPI.class,
+                org.figuramc.figura.lua.api.kinematics.LegsAPI.class
         ));
     }};
     private static final Map<String, List<FiguraDoc>> GENERATED_CHILDREN = new HashMap<>();

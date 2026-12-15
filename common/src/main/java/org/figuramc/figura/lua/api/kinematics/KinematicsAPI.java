@@ -20,7 +20,7 @@ import org.luaj.vm2.LuaTable;
 public class KinematicsAPI {
 
     /** 기능 판 — Lua 가 `kinematics.VERSION` 으로 가른다 */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     private final Avatar owner;
 
@@ -35,6 +35,15 @@ public class KinematicsAPI {
     )
     public PoseAPI newPose(@LuaNotNil LuaTable slots) {
         return PoseAPI.build(owner, slots);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(argumentTypes = LuaTable.class, argumentNames = "settings"),
+            value = "kinematics.new_legs"
+    )
+    public LegsAPI newLegs(@LuaNotNil LuaTable settings) {
+        return LegsAPI.build(owner, settings);
     }
 
     @LuaWhitelist

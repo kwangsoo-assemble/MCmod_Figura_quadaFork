@@ -177,6 +177,7 @@ public class FiguraAPIManager {
 
         add(org.figuramc.figura.lua.api.kinematics.KinematicsAPI.class);
         add(org.figuramc.figura.lua.api.kinematics.PoseAPI.class);
+        add(org.figuramc.figura.lua.api.kinematics.LegsAPI.class);
     }};
 
     public static final Map<String, Function<FiguraLuaRuntime, Object>> API_GETTERS = new LinkedHashMap<>() {{
