@@ -70,8 +70,30 @@ public class FiguraTexture implements TextureHandle {
     private NativeImage backup;
     private boolean isClosed = false;
 
+    // 텍스처 위치 재사용(하네스 M96 O5 I2) — 렌더 타입 표가 위치마다 한 칸씩 남는다
+    private static final java.util.ArrayDeque<Integer> FREE_SLOTS = new java.util.ArrayDeque<>();
+    private static int nextSlot = 0;
+    private final int slot;
+    private boolean slotFreed = false;
+
+    private static synchronized int takeSlot() {
+        Integer s = FREE_SLOTS.pollFirst();
+        return s != null ? s : nextSlot++;
+    }
+
+    /** 텍스처 관리자에서 풀린 뒤에만 돌려준다 — 등록된 채 닫힌 것은 그 위치를 계속 쥔다 */
+    private synchronized void freeSlot() {
+        if (slotFreed || registered)
+            return;
+        slotFreed = true;
+        synchronized (FiguraTexture.class) {
+            FREE_SLOTS.addLast(slot);
+        }
+    }
+
     public FiguraTexture(Avatar owner, String name, byte[] data) {
-        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID());
+        this.slot = takeSlot();
+        this.location = FiguraIdentifier.of("avatar_tex/" + slot);
 
         // Read image from wrapper
         NativeImage image;
@@ -91,14 +113,16 @@ public class FiguraTexture implements TextureHandle {
     }
 
     public FiguraTexture(Avatar owner, String name, int width, int height) {
-        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID());
+        this.slot = takeSlot();
+        this.location = FiguraIdentifier.of("avatar_tex/" + slot);
         this.nativeImageTexture = new NativeImage(width, height, true);
         this.name = name;
         this.owner = owner;
     }
 
     public FiguraTexture(Avatar owner, String name, NativeImage image) {
-        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/custom/" + UUID.randomUUID());
+        this.slot = takeSlot();
+        this.location = FiguraIdentifier.of("avatar_tex/" + slot);
         this.nativeImageTexture = image;
         this.name = name;
         this.owner = owner;
@@ -135,6 +159,7 @@ public class FiguraTexture implements TextureHandle {
             texture.close();
         textureView = null;
         texture = null;
+        freeSlot();
     }
 
     public void unload() {
