@@ -4,9 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import org.figuramc.figura.math.matrix.FiguraMat3;
 import org.figuramc.figura.math.matrix.FiguraMat4;
 import org.figuramc.figura.math.vector.FiguraVec3;
+import org.figuramc.figura.model.rendering.PartVertexState;
 import org.figuramc.figura.model.rendering.texture.FiguraRenderTypes;
 
-import java.util.Stack;
+import java.util.ArrayList;
 
 public class PartCustomization {
 
@@ -396,6 +397,22 @@ public class PartCustomization {
         needsMatrixRecalculation = false;
     }
 
+    // 정점 쓰기용 값 사본 — 스택 칸에서만 쓴다(push 가 지운다) · 한 파츠의 텍스처 · 층이 같은 사본을 나눠 쓴다
+    private PartVertexState vertexState;
+
+    public PartVertexState vertexState() {
+        if (vertexState == null)
+            vertexState = new PartVertexState(this);
+        return vertexState;
+    }
+
+    /** mat 뒤에 이 파츠 피벗만큼 옮기기를 곱한다 — scratch 는 덮어쓴다 */
+    public void multiplyPivot(FiguraMat4 mat, FiguraMat4 scratch) {
+        scratch.reset();
+        scratch.translate(pivot.x, pivot.y, pivot.z);
+        mat.rightMultiply(scratch);
+    }
+
     public static final PoseStack GLOBAL_CUSTOMIZATION_POSE_STACK = new PoseStack();
 
     public PoseStack copyIntoGlobalPoseStack() {
@@ -427,32 +444,45 @@ public class PartCustomization {
 
     public static class PartCustomizationStack {
 
-        private final Stack<PartCustomization> stack = new Stack<>() {{
-            add(new PartCustomization());
-        }};
+        // 깊이마다 칸 하나를 만들어 두고 다시 쓴다(0.1.6.40 · 하네스 M96 O5 — 파츠마다 새로 만들던 사본이 아바타 할당의 대부분이었다)
+        // ⚠ peek() 은 다음 push 까지만 맞다 — 오래 쥘 것은 snapshot() · 정점 값은 vertexState() 로 떠 둔다
+        private final ArrayList<PartCustomization> pool = new ArrayList<>();
+        private int depth = 0;
+
+        public PartCustomizationStack() {
+            pool.add(new PartCustomization());
+        }
 
         public void push(PartCustomization customization) {
-            // copy stack
-            PartCustomization newCustomization = new PartCustomization();
-            stack.peek().copyTo(newCustomization);
-
-            // modify
-            newCustomization.modify(customization);
-
-            // add
-            stack.push(newCustomization);
+            PartCustomization top = pool.get(depth);
+            if (depth + 1 == pool.size())
+                pool.add(new PartCustomization());
+            PartCustomization next = pool.get(depth + 1);
+            next.vertexState = null;
+            top.copyTo(next);
+            next.modify(customization);
+            depth++;
         }
 
         public void pop() {
-            stack.pop();
+            if (depth == 0)
+                throw new java.util.EmptyStackException();
+            depth--;
         }
 
         public PartCustomization peek() {
-            return stack.peek();
+            return pool.get(depth);
+        }
+
+        /** 맨 위 값의 새 사본 — 스택이 바뀐 뒤에도 쥐고 있을 때 */
+        public PartCustomization snapshot() {
+            PartCustomization copy = new PartCustomization();
+            peek().copyTo(copy);
+            return copy;
         }
 
         public boolean isEmpty() {
-            return stack.size() == 1;
+            return depth == 0;
         }
     }
 }

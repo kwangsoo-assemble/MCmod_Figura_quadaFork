@@ -20,7 +20,6 @@ import org.figuramc.figura.lua.api.ClientAPI;
 import org.figuramc.figura.math.matrix.FiguraMat3;
 import org.figuramc.figura.math.matrix.FiguraMat4;
 import org.figuramc.figura.math.vector.FiguraVec3;
-import org.figuramc.figura.math.vector.FiguraVec4;
 import org.figuramc.figura.model.*;
 import org.figuramc.figura.model.rendering.nodeRenderer.ConstantColorVertexConsumer;
 import org.figuramc.figura.model.rendering.nodeRenderer.FiguraSubmission;
@@ -277,7 +276,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         Boolean thisPassedPredicate = currentFilterScheme.test(part.parentType, prevPredicate);
         if (thisPassedPredicate == null || (!custom.visible)) {
             if (part.parentType.isRenderLayer && currentFilterScheme == PartFilterScheme.MODEL)
-                part.savedCustomization = customizationStack.peek();
+                part.savedCustomization = customizationStack.snapshot(); // 이 패스가 끝난 뒤 쓴다 — 칸은 다시 쓰이므로 사본
             // 숨어서 건너뛰는 손 아이템 피벗을 남긴다 — 큐가 비어도 바닐라 손 아이템을 안 그리게(Avatar.pivotPartRender)
             if (thisPassedPredicate != null && !currentFilterScheme.parentType.isSeparate) {
                 Long pivots = hiddenPivotMasks.get(part);
@@ -508,7 +507,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
 
         // render children
         FiguraMod.popPushProfiler("children");
-        for (FiguraModelPart child : List.copyOf(part.children)) {
+        for (FiguraModelPart child : part.children.isEmpty() ? part.children : List.copyOf(part.children)) {
             if (!renderPart(child, remainingComplexity, thisPassedPredicate)) {
                 breakRender = true;
                 break;
@@ -652,15 +651,14 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         return outlineColor != 0 ? outlineColor | 0xFF000000 : 0xFFFFFFFF;
     }
 
+    private final FiguraMat4 partToWorldScratch = FiguraMat4.of(), pivotScratch = FiguraMat4.of();
+
+    // ⚠ 돌려주는 행렬은 다음 부름까지만 맞다 — 값을 옮겨 담아 쓴다
     protected FiguraMat4 partToWorldMatrices(PartCustomization cust) {
-        FiguraMat4 customizePeek = customizationStack.peek().positionMatrix.copy();
+        FiguraMat4 customizePeek = partToWorldScratch.set(customizationStack.peek().positionMatrix);
         // Translate by the inverse matrix of the camera position, as of 1.20.5 it is no longer dependent on camera rot.
         customizePeek.multiply(CAMERA_POS_TO_WORLD_MATRIX);
-        FiguraVec3 piv = cust.getPivot();
-
-        FiguraMat4 translation = FiguraMat4.of();
-        translation.translate(piv);
-        customizePeek.rightMultiply(translation);
+        cust.multiplyPivot(customizePeek, pivotScratch);
 
         return customizePeek;
     }
@@ -765,10 +763,7 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         // get texture
         Identifier id = textureSet.getOverrideTexture(avatar.owner, texture);
 
-        // color
-        ret.color = primary ? customization.color : customization.color2;
-
-        // primary
+        // primary — 색(color · color2)은 PartVertexState 가 이것으로 고른다
         ret.primary = primary;
 
         // get render type
@@ -859,47 +854,28 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         return faces == 1;
     }
 
-    private static final FiguraVec4 pos = FiguraVec4.of();
-    private static final FiguraVec3 normal = FiguraVec3.of();
-    private static final FiguraVec3 uv = FiguraVec3.of(0, 0, 1);
     private void pushToBuffer(int faceCount, VertexData vertexData, PartCustomization customization, FiguraTextureSet textureSet, List<Vertex> vertices, int glowColor) {
         int vertCount = faceCount * 4;
         if (org.figuramc.figura.utils.PerfProbe.active)
             org.figuramc.figura.utils.PerfProbe.count(avatar, org.figuramc.figura.utils.PerfProbe.Count.FACES, faceCount);
 
-        FiguraVec3 uvFixer = FiguraVec3.of();
-        uvFixer.set(textureSet.getWidth(), textureSet.getHeight(), 1); // Dividing by this makes uv 0 to 1
+        // Dividing by this makes uv 0 to 1
+        double texWidth = textureSet.getWidth(), texHeight = textureSet.getHeight();
 
         int overlay = customization.overlay;
         int light = vertexData.fullBright ? LightCoordsUtil.FULL_BRIGHT : customization.light;
+
+        // 스택 칸은 다시 쓰이므로 람다는 값 사본만 쥔다(PartVertexState 머리 주석)
+        PartVertexState state = customization.vertexState();
+        boolean primary = vertexData.primary;
+        float vertexOffset = vertexData.vertexOffset;
 
         // 정점 쓰기는 대기열 람다라 나중 단계(바닐라 prepare)에서 돈다 — /figura perf 는 람다를 감싸 그 아바타 칸에 더한다
         Consumer<VertexConsumer> writer = org.figuramc.figura.utils.PerfProbe.wrapVertex(avatar, vertexConsumer -> {
             // 26.3 선 형식(POSITION_COLOR_NORMAL_LINE_WIDTH)은 정점마다 굵기를 받는다 — 빠지면 «Missing elements in vertex» 크래시.
             // 1.21.8 lines() 의 기본 굵기(창 크기에 맞춘 값)와 같게 · 선 형식이 아니면 BufferBuilder 가 무시한다
             float lineWidth = Minecraft.getInstance().getWindow().getAppropriateLineWidth();
-            for (int i = 0; i < vertCount; i++) {
-                Vertex vertex = vertices.get(i);
-
-                pos.set(vertex.x, vertex.y, vertex.z, 1);
-                pos.transform(customization.positionMatrix);
-
-                pos.add(pos.normalized().scale(vertexData.vertexOffset));
-                normal.set(vertex.nx, vertex.ny, vertex.nz);
-                normal.transform(customization.normalMatrix);
-                uv.set(vertex.u, vertex.v, 1);
-                uv.divide(uvFixer);
-                uv.transform(customization.uvMatrix);
-
-                vertexConsumer
-                        .addVertex((float) pos.x, (float) pos.y, (float) pos.z)
-                        .setColor((float) vertexData.color.x, (float) vertexData.color.y, (float) vertexData.color.z, customization.alpha)
-                        .setUv((float) uv.x, (float) uv.y)
-                        .setOverlay(overlay)
-                        .setLight(light)
-                        .setLineWidth(lineWidth)
-                        .setNormal((float) normal.x, (float) normal.y, (float) normal.z);
-            }
+            state.write(vertexConsumer, vertices, vertCount, primary, texWidth, texHeight, vertexOffset, overlay, light, lineWidth);
         });
 
         RenderType renderType = vertexData.renderType;
@@ -921,7 +897,6 @@ public class ImmediateFiguraRenderer extends FiguraRenderer {
         public RenderType renderType;
         public boolean fullBright;
         public float vertexOffset;
-        public FiguraVec3 color;
         public boolean primary;
     }
 

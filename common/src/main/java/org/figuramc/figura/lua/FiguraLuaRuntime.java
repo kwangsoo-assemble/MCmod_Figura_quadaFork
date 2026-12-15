@@ -449,7 +449,12 @@ public class FiguraLuaRuntime {
     };
 
     public void setInstructionLimit(int limit) {
-        userGlobals.running.state.bytecodes = 0;
+        LuaThread.State state = userGlobals.running.state;
+        state.bytecodes = 0;
+        // 훅이 이미 우리 것이고 한도도 같으면 다시 안 건다 — SillyPlugin 실행 시간 훅 등으로 바뀌었으면 hookfunc 이 달라 다시 건다
+        // ⚠ 이름 · run 안의 부르는 자리를 옮기지 않는다(SillyPlugin 이 감싼다)
+        if (state.hookfunc == onReachedLimit && state.hookcount == Math.max(limit, 1))
+            return;
         setHookFunction.invoke(LuaValue.varargsOf(onReachedLimit, LuaValue.EMPTYSTRING, LuaValue.valueOf(Math.max(limit, 1))));
     }
 

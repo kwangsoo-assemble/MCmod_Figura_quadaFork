@@ -12,6 +12,7 @@ import org.figuramc.figura.lua.docs.LuaTypeDoc;
 import org.luaj.vm2.LuaError;
 import org.luaj.vm2.LuaFunction;
 import org.luaj.vm2.LuaTable;
+import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.Varargs;
 
 import java.util.Deque;
@@ -60,6 +61,10 @@ public class LuaEvent {
 
         if (piped)
             return callPiped(args);
+
+        // 처리기 없는 이벤트(대부분) — 결과 표를 안 만든다 · 빈 표를 푼 것과 같은 값
+        if (functions.isEmpty())
+            return LuaValue.NONE;
 
         LuaTable result = new LuaTable();
         for (LuaFunction function : functions) {

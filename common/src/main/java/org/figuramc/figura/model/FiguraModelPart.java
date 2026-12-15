@@ -51,6 +51,7 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
     // HUD 층 — null 이면 부모를 따른다(맨 위까지 없으면 BOTTOM) · HUD 부모 파츠 아래에서만 쓰인다
     public HudLevel hudLevel = null;
     public PartCustomization playerCustomization;
+    private PartCustomization playerCustomizationBuffer; // 위 값의 자리 — 패스마다 새로 만들지 않는다
 
     private final Map<String, FiguraModelPart> childCache = new HashMap<>();
     public final List<FiguraModelPart> children;
@@ -150,7 +151,9 @@ public class FiguraModelPart implements Comparable<FiguraModelPart> {
         VanillaModelData.PartData partData = vanillaModelData.partMap.get(this.parentType);
         if (partData == null)
             return;
-        playerCustomization = new PartCustomization();
+        if (playerCustomizationBuffer == null)
+            playerCustomizationBuffer = new PartCustomization();
+        playerCustomization = playerCustomizationBuffer;
         customization.copyTo(playerCustomization);
 
         // apply vanilla transforms
