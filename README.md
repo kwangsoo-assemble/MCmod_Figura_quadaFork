@@ -478,7 +478,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
 | Mod version | `0.1.6.48+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
 | Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| Release | Not yet — it will be `v0.1.6.48+26.4`, not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Release | `v0.1.6.48+26.4` — not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -1105,7 +1105,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
 | 모드 버전 | `0.1.6.48+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
 | 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| 릴리스 | 아직 없다 — `v0.1.6.48+26.4` 로 낸다 · 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 릴리스 | `v0.1.6.48+26.4` — 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
