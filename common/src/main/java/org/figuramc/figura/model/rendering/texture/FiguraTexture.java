@@ -138,6 +138,11 @@ public class FiguraTexture implements TextureHandle {
         return sampler;
     }
 
+    /** 닫혔나 — GPU 읽기 펜스가 끝났을 때 닫힌 이미지에 쓰지 않으려고 */
+    public boolean isClosed() {
+        return isClosed;
+    }
+
     public void closeFromRenderThread() {
         Minecraft.getInstance().execute(this::unload);
     }

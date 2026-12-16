@@ -166,22 +166,28 @@ public class TextureAPI {
             NativeImage nativeImage = new NativeImage(atlasAccessor.figura$getWidth(), atlasAccessor.figura$getHeight(), false);
             int width = atlasAccessor.figura$getWidth();
             int height = atlasAccessor.figura$getHeight();
+            // 먼저 등록 — 펜스가 끝나기 전에 첫 그리기가 올려도 끝나면 update() 로 다시 올린다
+            FiguraTexture registered = register(name, nativeImage, false);
 
             CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
             GpuBuffer gpuBuffer = RenderSystem.getDevice().createBuffer(() -> "Atlas Read Buffer", 9, (long) width * height * atlasGpuTexture.getFormat().blockSize());
             encoder.copyTextureToBuffer(atlasGpuTexture, gpuBuffer, 0L, 0);
             RenderSystem.queueFencedTask(() -> {
                 try (GpuBufferSlice.MappedView readView = gpuBuffer.map(true, false)) {
-                    for (int k = 0; k < height; k++) {
-                        for (int l = 0; l < width; l++) {
-                            int m = readView.data().getInt((l + k * width) * atlasGpuTexture.getFormat().blockSize());
-                            nativeImage.setPixelABGR(l, height - k - 1, m | 0xFF000000);
+                    if (registered == null || !registered.isClosed()) {
+                        for (int k = 0; k < height; k++) {
+                            for (int l = 0; l < width; l++) {
+                                int m = readView.data().getInt((l + k * width) * atlasGpuTexture.getFormat().blockSize());
+                                nativeImage.setPixelABGR(l, height - k - 1, m | 0xFF000000);
+                            }
                         }
+                        if (registered != null)
+                            registered.update();
                     }
                 }
                 gpuBuffer.close();
             });
-            return register(name, nativeImage, false);
+            return registered;
         } catch (Exception ignored) {}
         try {
             Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(resourceLocation);

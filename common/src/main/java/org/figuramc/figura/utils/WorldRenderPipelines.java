@@ -48,14 +48,19 @@ public final class WorldRenderPipelines {
             return null;
 
         boolean hasPerFace = false;
+        boolean hasEmissive = false;
+        boolean hasNoCardinal = false;
         for (String flag : base.getShaderDefines().flags()) {
-            if ("PER_FACE_LIGHTING".equals(flag)) {
+            if ("PER_FACE_LIGHTING".equals(flag))
                 hasPerFace = true;
-                break;
-            }
+            else if ("EMISSIVE".equals(flag))
+                hasEmissive = true;
+            else if ("NO_CARDINAL_LIGHTING".equals(flag))
+                hasNoCardinal = true;
         }
 
-        if (!hasPerFace)
+        // 26.4 — CUTOUT_CULL · TRANSLUCENT_CULL 은 PER_FACE 가 없다(Lighting.DEFAULT) · 풀브라이트는 EMISSIVE · NO_CARDINAL 이 다 있을 때만 바탕 그대로(원작 NoFigura 26.4 와 같다)
+        if (unlit ? (!hasPerFace && hasEmissive && hasNoCardinal) : !hasPerFace)
             return base;
 
         Map<RenderPipeline, RenderPipeline> cache = unlit ? UNLIT_CACHE : FLAT_CACHE;
@@ -108,8 +113,13 @@ public final class WorldRenderPipelines {
         }
 
         var colorTargets = base.getColorTargetStates();
-        for (int i = 0; i < colorTargets.size(); i++)
-            builder.withColorTargetState(i, colorTargets.get(i));
+        for (int i = 0; i < colorTargets.size(); i++) {
+            var color = colorTargets.get(i);
+            if (color != null)
+                builder.withColorTargetState(i, color);
+            else
+                builder.withUnusedColorTargetState(i);
+        }
 
         for (var layout : base.getBindGroupLayouts())
             builder.withBindGroupLayout(layout);
