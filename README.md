@@ -37,7 +37,7 @@ It's meant for people who can analyze and understand the code — please use it 
 | Based on | A 1.21.8 port of Figura 0.1.5, plus the Figura 0.1.6 (MC 1.21.4) features ported over |
 | Companion server plugin | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **not wire-compatible with the official FSB** |
 | Companion state & signal plugin | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — server-owned states and signals (see 15) |
-| Minecraft 26.4 | A separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) (see "26.4 branch" below) |
+| Minecraft 26.4.1 | A separate test branch, [`26.4.1`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4.1) (see "26.4.1 branch" below) |
 
 ## Changes from upstream
 
@@ -320,7 +320,7 @@ Code: `serverdata/LocalServerData.java` · `serverdata/LocalBodies.java` · `ser
 
 ### 17. Wardrobe for other players, data pins, compile-once (0.1.6.5)
 
-- **Right-click another player with a debug stick** (on the 26.4 branch: look at them and press the popup key) to open a wardrobe for them — pick one of your local avatars to put on that player and pin it
+- **Right-click another player with a debug stick** (on the 26.4.1 branch: look at them and press the popup key) to open a wardrobe for them — pick one of your local avatars to put on that player and pin it
   (the screen version of `/figura nonhost_load`). Works in replays (Flashback's Replay Viewer), single-player, multiplayer and FSB servers.
   - No top tabs and none of the upload/delete parts of your own wardrobe. The change is **only on your screen**.
   - "Unselect" removes the pin — in a replay the avatar from the recording comes back ([MCmod_FiguraFlashback](https://github.com/kwangsoo-assemble/MCmod_FiguraFlashback)), otherwise the player's own avatar.
@@ -347,7 +347,7 @@ Code: `gui/screens/NonhostWardrobeScreen.java` (new) · `gui/widgets/lists/Avata
 - No new Lua API. Hide the vanilla arms and held items with the existing `renderer:setRenderLeftArm`, `setRenderRightArm`, `vanilla_model.LEFT_ITEM`, `RIGHT_ITEM`.
   The Lua `render` event (context `FIRST_PERSON`) runs before drawing.
 - Faces are sorted within one render type. Translucent volumes that cut into each other, or into a translucent held item, lose some faces
-  (same as vanilla hands — 1.21.8, or OIT off). On the 26.4 branch with Improved Transparency (OIT) on, the hand pass is drawn with OIT too and blends correctly (no shader pack).
+  (same as vanilla hands — 1.21.8, or OIT off). On the 26.4.1 branch with Improved Transparency (OIT) on, the hand pass is drawn with OIT too and blends correctly (no shader pack).
   Under Iris shader packs, translucency behind translucency loses more.
 - ⚠ **Cores older than this release (official Figura included) do not know this parent name and draw those parts as normal body parts** — on other
   players' screens the first-person parts stick to the body. Use it only once every client that sees the avatar has this release.
@@ -420,7 +420,7 @@ Code: `mixin/render/OutlineBufferSourceAccessor.java` (new) · `model/rendering/
 - This returns where the part's pivot was drawn in that pass, in **GUI pixels** from the screen center (+x right, +y down) — the same units as `renderer:setCrosshairOffset`. It uses the same projection as the hand pass (`getFov(…, false)`).
 - `nil` when the part was not drawn in the last first-person hand pass (third person, hidden, another parent type), that pass is over 0.1 s old, or the point is behind the camera.
 - `post_render` (context `FIRST_PERSON`) runs where the hand pass ends — read it there and the same frame's GUI (the crosshair, say) can use it.
-- Fixed on the 26.4 branch in `0.1.6.36` — on 26.4 it returned `nil` even for drawn parts (the saved hand-pass matrix was turned 180° around Y from camera space, so every point counted as behind the camera). With the fix, a crosshair put on the pivot follows the hurt tilt and walking bob.
+- Fixed on the 26.4.1 branch in `0.1.6.36` — on 26.4.1 it returned `nil` even for drawn parts (the saved hand-pass matrix was turned 180° around Y from camera space, so every point counted as behind the camera). With the fix, a crosshair put on the pivot follows the hurt tilt and walking bob.
 
 Code: `model/FiguraModelPart.java` (`savedFirstPersonMat` · `getFirstPersonScreenPos`) · `model/rendering/ImmediateAvatarRenderer.java` (records in the FIRST_PERSON pass) · `avatar/Avatar.java` (`fpRenderStamp` · `fpProjection`)
 
@@ -465,20 +465,20 @@ Code: `serverdata/HeldChanges.java` (new) · `serverdata/ServerDataStore.java` (
 Registration of the new mixins, commands and Lua APIs, and their doc strings, live in `figura-common.mixins.json`,
 `commands/FiguraCommands.java`, `lua/FiguraAPIManager.java`, `lua/docs/` and `assets/figura/lang/en_us.json`.
 
-## 26.4 branch (test build)
+## 26.4.1 branch (test build)
 
-There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4), for Minecraft **26.4**.
-`main` (1.21.8) is unchanged, and this README is kept identical on both branches (`main` and `26.4`).
-26.3 is not supported — the port first went to 26.3; that branch was moved to 26.4, and then the 26.3 branch was deleted (the old `+26.3` releases are still there).
+There is a separate test branch, [`26.4.1`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4.1), for Minecraft **26.4.1**.
+`main` (1.21.8) is unchanged, and this README is kept identical on both branches (`main` and `26.4.1`).
+26.3 is not supported — the port first went to 26.3; that branch was moved to 26.4.1, and then the 26.3 branch was deleted (the old `+26.3` releases are still there).
 
 | Item | Value |
 |---|---|
-| Minecraft | 26.4 · 26.4.1 (Fabric) |
+| Minecraft | 26.4.1 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.49+26.4` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.49+26.4.1` — the fourth number is this branch's own release number (counted separately from `main`) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
-| Companion plugins | The `26.4` branches of both plugin repositories (Paper / Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| Release | `v0.1.6.49+26.4` — not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Companion plugins | The `26.4.1` branches of both plugin repositories (Paper / Purpur 26.4.1) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
+| Release | `v0.1.6.49+26.4.1` — not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
 
 - **Included** — everything `main` has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
@@ -489,7 +489,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   The two upload choices in the Wardrobe from `main` are not here — see "No official cloud connection" below.
 - **Differences from `main`**
   - Chat, error and docs text written by this fork uses plain punctuation (`,` `.` `:` `...` `->`) instead of the em dash, middle dot, ellipsis and arrow characters (`0.1.6.37+26.4`).
-  - HUD part levels follow the order in which 26.4 collects its GUI, so three things moved:
+  - HUD part levels follow the order in which 26.4.1 collects its GUI, so three things moved:
     inside the hotbar group the order is health → experience → hotbar → item name · the F3 debug screen is collected after screens and toasts ·
     subtitles come last. The full order, bottom to top:
     `BOTTOM · CAMERA_OVERLAY · CROSSHAIR · STATUS_BARS · EXPERIENCE · HOTBAR · ITEM_NAME · EFFECTS · BOSS_BAR · SLEEP · SCOREBOARD · ACTIONBAR · TITLE · CHAT · PLAYER_LIST · SCREEN_BACKGROUND · CHAT_FOCUSED · SCREEN · SCREEN_CARRIED · TOOLTIP · DEBUG · SUBTITLES · TOP`.
@@ -499,7 +499,7 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     The cost: those levels are also above the vanilla elements VanillaHUD leaves alone, such as the chat lines.
     Without VanillaHUD nothing changes.
   - `setGlow(false)` is rebuilt on the 26.x glow (parts are sent again in the outline stage) — it behaves the same.
-- **Only on 26.4 — restructuring for filming (`0.1.6.18` – `0.1.6.21`)** — the picture on screen stays the same; drawing other players' avatars costs less. Not on `main`.
+- **Only on 26.4.1 — restructuring for filming (`0.1.6.18` – `0.1.6.21`)** — the picture on screen stays the same; drawing other players' avatars costs less. Not on `main`.
   - **Measuring tool** (`0.1.6.18`) — `/figura perf [seconds]` (1 – 120, default 10) collects, per avatar, the time spent in tick, world render Lua, render Lua, part traversal and vertex writing, and the counts of drawn parts, faces and skips.
     The result goes to `figura/perf/perf_<time>.txt` and the log, with one line in chat. `/figura perf size` lists faces, parts and textures per loaded avatar.
     From `0.1.6.39` there are three more columns — animation apply (ms/frame) · queued events (pings etc. · ms/s and count/s) · main-thread allocation (KB/frame · vertex writing excluded).
@@ -517,11 +517,11 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     `setAutoCull(bool)` (off by default) — when on, the main pass skips the group (its vertices, tasks, children and part Lua) in frames where its box is out of view. `getAutoCull()` · `isCulled()`.
     The shadow pass, first person, HUD, portraits and skulls are never auto culled. A hidden part's matrix freezes, so ask a visible parent group.
   - Measured (test avatars, shaders off): an avatar behind you (24,000 faces) 7.24 → 0.63 ms per frame · auto culling with half of the groups out of view, Figura time 3.17 → 1.36 ms.
-- **Only on 26.4 — avatar content fingerprint** (`0.1.6.23` · `0.1.6.24`) — `avatar:getContentHash()` (SHA-256 · 64 lower-case hex characters) · `avatar:getContentSize()` (bytes).
+- **Only on 26.4.1 — avatar content fingerprint** (`0.1.6.23` · `0.1.6.24`) — `avatar:getContentHash()` (SHA-256 · 64 lower-case hex characters) · `avatar:getContentSize()` (bytes).
     The same avatar gives the same values whoever uploaded it and whichever folder it was loaded from — use them to check whether everyone is wearing the same avatar.
     They are measured over the bytes written out without compression, with the metadata's name, version, authors, id and uploader UUID left out and the keys sorted by name (the rules are in the header comment of `utils/AvatarFingerprint.java`).
     `avatar:getSize()` is still the compressed size (it changes with the uploader, the version and the folder name).
-- **Only on 26.4 — no official cloud connection** (`0.1.6.25`) — the companion server plugin (FSB) is the only way avatars are sent and received and pings are carried. Nothing connects to the official Figura cloud.
+- **Only on 26.4.1 — no official cloud connection** (`0.1.6.25`) — the companion server plugin (FSB) is the only way avatars are sent and received and pings are carried. Nothing connects to the official Figura cloud.
     - The Wardrobe's upload and delete buttons are enabled only while connected to an FSB server, and pressing upload sends straight to the server, with no menu.
       An upload started some other way (add-ons, other mods) is not sent when there is no FSB — it shows "Not uploaded: this server has no Server Cloud" instead.
     - ⚠ Where there is no FSB (single player, replays, servers without FSB) **other players' avatars are not shown**, and pings run only on your own screen. Your own avatar still shows, locally.
@@ -529,11 +529,11 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
       the settings `Figura Cloud IP`, `Update Channel`, `Cloud Connection Toasts`, `Local Assets` and `Redownload Assets`.
     - The fourth slot of the status bar (cloud) shows whether you are connected to an FSB server. The avatar version warning compares only with this mod's version (the fourth number of the uploader's version is dropped · `0.1.6.22`).
     - The Wardrobe has no Help tab either — there are two tabs, Wardrobe and Settings.
-- **Only on 26.4 — the popup key opens the wardrobe for other players** (`0.1.6.26`) — look at another player and press the popup key (setting `Player Wardrobe`, the same key as before) to open the wardrobe for that player (17).
+- **Only on 26.4.1 — the popup key opens the wardrobe for other players** (`0.1.6.26`) — look at another player and press the popup key (setting `Player Wardrobe`, the same key as before) to open the wardrobe for that player (17).
     - The popup menu (Cancel · Reload Avatar) is no longer opened. Pressing the key while not looking at another player does nothing.
     - Right-clicking a player with a debug stick no longer opens the wardrobe — the debug stick is vanilla again.
     - The wardrobe has a **Reload from Server** button: it removes the pin and loads the player's own avatar again (in a replay, the recorded one). If nothing was pinned, it just reloads their avatar — the job of the old popup "Reload Avatar".
-- **Only on 26.4 — body control and skins (the SillyPlugin features we use, moved into the core)** (`0.1.6.27`) — no SillyPlugin needed. The names are SillyPlugin's, on `host:` and `client:` instead of `silly:`. There is no cheat setting and no server opt-out check.
+- **Only on 26.4.1 — body control and skins (the SillyPlugin features we use, moved into the core)** (`0.1.6.27`) — no SillyPlugin needed. The names are SillyPlugin's, on `host:` and `client:` instead of `silly:`. There is no cheat setting and no server opt-out check.
     - Host only (does nothing when someone else's avatar calls it): `host:setVelocity(vec)` · `setPos(vec, [packet only])` · `setRot(vec2)` · `setGravity` · `setFriction(bool | number)` · `setFly` · `setCanFly` · `setNoclip` · `setEntityCollisions` · `setSwimAllowed` · `setBindPressed("key.jump", bool)` · `setHandBobScale(scale, [ticks])` · `setHandSwayScale`.
       `nil` restores vanilla for the body states. When the avatar is removed or its script stops, everything is vanilla again.
     - Display on the avatar's own entity (on every client that sees it): `host:setBoundingBoxScale(n | w, h)` (0.05 to 16 · the eye height and the server hitbox stay vanilla) · mob (CEM) avatars use `user:setBoundingBoxScale` · `host:setSprintParticles(bool)` · `host:setBodyRot(n)`.
@@ -541,43 +541,43 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - `client:getSkin(name | UUID | player)` → the skin texture id (give it to `setPrimaryTexture("RESOURCE", id)`) · `client:getSkinModel(…)` → `"SLIM"` or `"WIDE"`.
       Players who are not in the tab list return `nil` while they are fetched, and the value on a later call. `nil` if not found.
     - Unlike SillyPlugin: no `silly` global, no `setVel` alias, no skin callback (it registered an avatar texture), and the block slipperiness override only applies on the client thread.
-- **Only on 26.4 — HUD post effect layer** (`0.1.6.28`) — `renderer:setHudPostEffect(id | nil)` runs a post effect (`post_effect/<id>.json`, namespace defaults to `minecraft`) above the HUD and below screens (the inventory panel, the open chat, the menu blur). Only the camera owner's avatar runs it, like `setPostEffect`.
+- **Only on 26.4.1 — HUD post effect layer** (`0.1.6.28`) — `renderer:setHudPostEffect(id | nil)` runs a post effect (`post_effect/<id>.json`, namespace defaults to `minecraft`) above the HUD and below screens (the inventory panel, the open chat, the menu blur). Only the camera owner's avatar runs it, like `setPostEffect`.
     - It sits in one place — where vanilla runs the menu blur. When the menu blur is on in the same frame, this effect runs first and the blur comes after it. Toasts, F3, subtitles and HUD part levels from `SCREEN_BACKGROUND` up are drawn above it. The effect may only use the `minecraft:main` target.
     - `renderer:setHudPostUniform(name, value)` changes a uniform every frame until changed: the `name` of an entry in the effect's `uniforms` (every pass with that name changes) · a number, `vec2` / `vec3` / `vec4` or `matrix4x4` · `nil` goes back to the value in the file · values are cleared when a different effect is set.
     - Test effect in the jar: `figura:hud_test_wave` (wave distortion · uniform `Progress` 0 to 1). The vanilla `minecraft:blur` works too (uniform `Radius`).
     - With OneConfig and VanillaHUD, the HUD elements they draw again (hearts, hotbar and so on) are below the effect too (`0.1.6.29`).
-- **Only on 26.4 — input blocking, forced sneaking and a camera type lock** (`0.1.6.30`) — keys are not blocked; the input of the tick is overridden instead. The input sent to the server changes too, so other players see the same thing.
+- **Only on 26.4.1 — input blocking, forced sneaking and a camera type lock** (`0.1.6.30`) — keys are not blocked; the input of the tick is overridden instead. The input sent to the server changes too, so other players see the same thing.
   Host only · `nil` restores vanilla · not applied in spectator mode or while viewing through another entity. When the avatar is removed or its script stops, everything is released.
     - Blocking: `host:setMovementAllowed(bool)` · `setSprintAllowed` (double-tap forward included) · `setSneakAllowed` (the sneak key still fires key events) · `setJumpAllowed` (auto-jump included) ·
       `setGlideAllowed` (opening the elytra) · `setHotbarAllowed` (number keys and the scroll wheel — slots set by the server still apply) · `setOffhandSwapAllowed` (the swap-offhand key).
     - Forcing: `host:setForcedSneak(bool)` — the server sees the sneak too · not applied while riding, because sneaking dismounts.
     - Camera: `host:setForcedCameraType("FIRST_PERSON" | "THIRD_PERSON_BACK" | "THIRD_PERSON_FRONT" | nil)` locks it (the perspective key does nothing) · `nil` unlocks it and restores the camera type from before the lock ·
       `host:setCameraType(…)` changes it once without locking (a lock wins while it is on) · `host:getCameraType()`.
-    - Fix: in the Figura keybind screen, an unbound key no longer shows a conflict with every other unbound vanilla, mod or avatar key (on 26.4 the unbound key number is 0, not -1).
-- **Only on 26.4 — avatar keybinds in the vanilla Controls screen** (`0.1.6.31`) — if the fourth argument of `keybinds:newKeybind(name, key, gui, vanillaCategory)` is a string, the keybind also shows in Options › Controls › Key Binds under that category, with its Lua name.
+    - Fix: in the Figura keybind screen, an unbound key no longer shows a conflict with every other unbound vanilla, mod or avatar key (on 26.4.1 the unbound key number is 0, not -1).
+- **Only on 26.4.1 — avatar keybinds in the vanilla Controls screen** (`0.1.6.31`) — if the fourth argument of `keybinds:newKeybind(name, key, gui, vanillaCategory)` is a string, the keybind also shows in Options › Controls › Key Binds under that category, with its Lua name.
   Your own avatar only · one key (changing it in either screen changes the Figura keybind, saved on the avatar side) · not written to `options.txt` · removed when the avatar is unloaded · `keybind:getVanillaCategory()`.
     - The vanilla name comes from the category and keybind name (`figura.<hash>.<hash>`), so Key Filter hide/lock and KeyBindProfiles profiles carry over when the avatar is loaded again · Key Filter "disable" does not affect Figura keybinds.
-- **Only on 26.4 — camera effect scales · turning off body effects** (`0.1.6.32`)
+- **Only on 26.4.1 — camera effect scales · turning off body effects** (`0.1.6.32`)
     - Scales (host only · `(scale, [ticks])` · `nil` is 1 · with ticks it eases over that time): `host:setCameraBobScale` (camera bobbing while walking) · `setHurtShakeScale` (tilt when hurt) · `setFovEffectScale` (sprint · speed · underwater FOV effects).
       Getters: `getCameraBobScale()` · `getHurtShakeScale()` · `getFovEffectScale()`.
     - Own body, shown on every client: `host:setWaterEffects(bool)` (water splash · drowning bubbles · their sounds) · `host:setStepSounds(bool)` (step · landing · swim sounds) · `nil` is on.
       The footstep engine mod (block_custom_rules) follows `setStepSounds` from 3.2.2 (with older versions, steps out of water still come from that mod).
-- **Only on 26.4 — reading attributes · overrides · name tag distance** (`0.1.6.33`)
+- **Only on 26.4.1 — reading attributes · overrides · name tag distance** (`0.1.6.33`)
     - Read: `entity:getAttribute(id)` — the value the server sent (no override) · `minecraft:` may be omitted · `nil` if not a living entity · an unknown id is an error.
     - Override (host only · your own entity on your own client): `host:setAttributeOverride(id, value | nil)` · `host:getAttributeOverride(id)` — the server value stays, so the server may correct movement that disagrees (for prediction and effects).
       Only attributes read through `LivingEntity.getAttributeValue` are affected (`gravity` · `friction_modifier` · `air_drag_modifier` · `bounciness` …) · ones read directly, such as `scale`, are not.
       A `camera_distance` override also wins while riding (vanilla uses the larger of your distance and the vehicle's).
     - Own body, shown on every client: `host:setNameTagDistance(distance, belowNameDistance)` — how far the name tag and the line below it (scoreboard) can be seen · 0 hides them · a `nil` slot uses the vanilla attribute · no arguments resets both.
-- **Only on 26.4 — turning off pushing · forced prone** (`0.1.6.34`)
+- **Only on 26.4.1 — turning off pushing · forced prone** (`0.1.6.34`)
     - Own body, shown on every client (`nil` is vanilla): `host:setPushable(bool)` — when false, the entity neither pushes nor gets pushed (players · mobs · mannequins).
     - Host only: `host:setForcedProne(bool)` — puts your own body in the swimming pose (on land you crawl and fit through 1-block gaps · in water you swim without sprinting) · ignored while riding, sleeping or spectating.
       Other players see the pose the server sets, so set the player's pose on the server too (for example CommandHelper `set_entity_pose(uuid, 'SWIMMING', true)`).
-- **Only on 26.4 — reading the vanilla pose · driving vehicles** (`0.1.6.35`)
+- **Only on 26.4.1 — reading the vanilla pose · driving vehicles** (`0.1.6.35`)
     - Read: `entity:getVanillaPose()` — the vanilla third-person part rotations of a player or mannequin (`head` · `body` · `leftArm` · `rightArm` · `leftLeg` · `rightLeg` · degrees · same signs as `vanilla_model` `getOriginRot`) · cached for the tick · `nil` for other entities.
       Calling it inside a render event does not disturb the body being drawn (the model pose is put back afterwards).
     - Host only: `host:setVehicleVelocity(v)` · `host:setVehiclePos(v)` · `host:setVehicleRot(v)` — only the vehicle you control (boats · horses · pigs …) · `false` otherwise.
       Boats and horses recompute their velocity every tick, so call it every tick · the server moves the vehicle back if it moves more than 10 blocks in one tick · vehicles that follow the rider's look, such as horses, overwrite the rotation on the next tick.
-- **Only on 26.4 — pose blending and leg solving in Java, the `kinematics` global** (`0.1.6.42` – `0.1.6.44`) — takes the heavy per-tick and per-frame math of many-legged mob avatars out of avatar Lua. Made for the octopus mob · deciding which leg moves, when and where, stays in Lua.
+- **Only on 26.4.1 — pose blending and leg solving in Java, the `kinematics` global** (`0.1.6.42` – `0.1.6.44`) — takes the heavy per-tick and per-frame math of many-legged mob avatars out of avatar Lua. Made for the octopus mob · deciding which leg moves, when and where, stays in Lua.
     - `kinematics:newPose(slots)` — a list of part slots (`rot` · `pos` · `scale`) whose values are read from two Lua tables. `pose:lerp(a, b, t)` blends them by t and writes only the slots that moved more than their `eps` · `pose:invalidate()` makes the next one write all.
     - `kinematics:newLegs(settings)` — the octopus leg solver. The leg state stays in the avatar's Lua tables, bound once with `legs:bind(tables)`.
       Each tick: `legs:begin(...)`, then per leg `legs:anchored` (planted) · `legs:travel` (stepping, after Lua wrote the target) · `legs:air` · `legs:tentacle`.
@@ -587,19 +587,19 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
     - Measured (octopus test mobs on bumpy ground, shaders off): 10 mobs — tick 0.549 → 0.175 ms per mob · render 40.1 → 27.5 µs per mob and frame · FPS 192 → 205 · 20 mobs — tick 0.471 → 0.186 ms · FPS 83 → 132.
       The results equal the Lua solver bit for bit — offline tests live in the harness, `projects/mc_repositories/tests/leg_java/`.
     Code: `lua/api/kinematics/` (`KinematicsAPI` · `PoseAPI` · `LegsAPI` · `LegsLua` · `LevelGround`) · `lua/api/kinematics/solver/` (`PoseBuffer` · `LegSolver` — no Minecraft or LuaJ dependency)
-- **Only on 26.4 — furniture on display entities** (`0.1.6.45`) — for a mob (CEM) avatar on `item_display` · `block_display` · `text_display`:
+- **Only on 26.4.1 — furniture on display entities** (`0.1.6.45`) — for a mob (CEM) avatar on `item_display` · `block_display` · `text_display`:
     - WORLD parts are auto-culled unless the script calls `setAutoCull` on that part (`setAutoCull(false)` turns it off) — furniture behind you costs almost nothing.
     - Parts without `setLight` all take the entity's light (the light at the display's position, or its `brightness` NBT) — one light for the whole piece, and it follows torches and day and night.
       ⚠ If the display's position is inside a solid block, that light is 0 and the furniture is dark — the same rule vanilla displays follow. Put the entity in an air block or give it `brightness`.
     - Other avatars (players, living mobs) are unchanged.
     - Measured (40 test furniture pieces, shaders on): behind you 0.958 → 0.042 ms/frame · in view 0.920 → 0.878 ms/frame. The rest in view is vertex writing.
-- **Only on 26.4 — Blockbench animations of avatars you cannot see** (`0.1.6.46`) — an avatar that was not drawn in the last 2 frames only advances its animation time (loops and code keyframes still run) and skips blending the channels.
+- **Only on 26.4.1 — Blockbench animations of avatars you cannot see** (`0.1.6.46`) — an avatar that was not drawn in the last 2 frames only advances its animation time (loops and code keyframes still run) and skips blending the channels.
     - When it is drawn again, the channels are blended right before that draw, so the first frame already has the right pose.
     - ⚠ While an avatar is not drawn, script reads of animated part values (such as `getAnimPos`) see no animation.
-- **Only on 26.4 — avatar texture names are reused** (`0.1.6.47`) — a freed texture name goes back to a pool, so reloading avatars no longer grows the game's render type tables.
+- **Only on 26.4.1 — avatar texture names are reused** (`0.1.6.47`) — a freed texture name goes back to a pool, so reloading avatars no longer grows the game's render type tables.
     - Texture names are `figura:avatar_tex/<number>` (they used to carry the owner and a random id).
-- **Also installs on 26.4.1** (`0.1.6.49`) — the accepted game version is widened from `26.4` alone to `~26.4` (26.4.x). The code is unchanged.
-- **Only on 26.4 — fixes taken from the NoFigura 26.4 port** (`0.1.6.48`) — HUD text with no depth and HUD glow with no culling work again on 26.4, fullbright parts with a `_CULL` render type are fullbright, and `host:screenshot` · atlas textures are filled and uploaded once the GPU read is done.
+- **Also installs on 26.4.1** (`0.1.6.49`) — the accepted game version is widened from `26.4.1` alone to `~26.4` (26.4.x). The code is unchanged.
+- **Only on 26.4.1 — fixes taken from the NoFigura 26.4.1 port** (`0.1.6.48`) — HUD text with no depth and HUD glow with no culling work again on 26.4.1, fullbright parts with a `_CULL` render type are fullbright, and `host:screenshot` · atlas textures are filled and uploaded once the GPU read is done.
 - **Fixed while moving to 26.x** — HUD parts not being drawn · a crash in the cape stage when an avatar is put on a mannequin (`0.1.6.39`) · text task backgrounds and outlines now drawn with vanilla's text feature ·
   the game crashing on render types such as `CUTOUT` when Improved Transparency (OIT) is on · a crash with the `LINES` render type ·
   `GLINT2` and `SOLID` now look the way they do on 1.21.8 · `SOLID` under Iris shader packs · a crash when quitting the game ·
@@ -614,10 +614,10 @@ There is a separate test branch, [`26.4`](https://github.com/kwangsoo-assemble/M
   (an additive OIT counterpart — translucency in front still dims it · no measurable frame cost).
 - **Known issues** — the maintainer has not fully checked this branch in game yet ·
   with OIT on, glint lands on every overlapping translucent face, not just the front one, so it is brighter than with OIT off ·
-  a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4 ·
+  a part whose primary render type is a glint (no base underneath) shows only with OIT on (not with OIT off or on 1.21.8) — these two were seen on 26.3 and have not been checked again on 26.4.1 ·
   `END_PORTAL`, `END_GATEWAY` and `TEXTURED_PORTAL` come out black under Iris shader packs ·
-  SillyPlugin and FiguraSVC have no 26.4 builds yet.
-- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.49+26.4-fabric-mc.jar`.
+  SillyPlugin and FiguraSVC have no 26.4.1 builds yet.
+- **Building** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.49+26.4.1-fabric-mc.jar`.
 
 ## Building
 
@@ -686,7 +686,7 @@ ex)
 | 바탕 | Figura 0.1.5 의 1.21.8 이식본 + Figura 0.1.6 (MC 1.21.4) 기능 이식 |
 | 짝 서버 플러그인 | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **공식 FSB 와 통신 호환되지 않는다** |
 | 짝 상태 · 신호 플러그인 | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — 서버가 주인인 상태 · 신호 (아래 15) |
-| Minecraft 26.4 | 시험 가지 [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) 이 따로 있다 (아래 «26.4 가지») |
+| Minecraft 26.4.1 | 시험 가지 [`26.4.1`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4.1) 이 따로 있다 (아래 «26.4.1 가지») |
 
 ## 원본 대비 변경 사항
 
@@ -949,7 +949,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 
 ### 17. 남 세팅용 옷장 · 데이터 고정 · 같은 폴더 한 번만 컴파일 (0.1.6.5)
 
-- **디버그 막대기로 다른 플레이어를 우클릭**하면(26.4 가지는 그 사람을 보고 팝업 키) «남 세팅용 옷장» 이 열린다 — 로컬 아바타 목록에서 골라 그 플레이어에게 입히고 고정한다
+- **디버그 막대기로 다른 플레이어를 우클릭**하면(26.4.1 가지는 그 사람을 보고 팝업 키) «남 세팅용 옷장» 이 열린다 — 로컬 아바타 목록에서 골라 그 플레이어에게 입히고 고정한다
   (`/figura nonhost_load` 의 화면판). 리플레이(Flashback 의 Replay Viewer) · 싱글 · 멀티 · FSB 멀티 어디서나 된다.
   - 위쪽 탭 · 업로드 · 삭제 같은 내 아바타용 부품은 없다. 바뀐 아바타는 **내 화면에서만** 보인다.
   - «선택 해제» 는 고정을 푼다 — 리플레이면 녹화 당시 아바타([MCmod_FiguraFlashback](https://github.com/kwangsoo-assemble/MCmod_FiguraFlashback))로, 그 밖이면 그 플레이어의 아바타로 돌아간다.
@@ -976,7 +976,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 - 새 Lua API 는 없다. 바닐라 팔 · 손 아이템은 기존 `renderer:setRenderLeftArm` · `setRenderRightArm` · `vanilla_model.LEFT_ITEM` · `RIGHT_ITEM` 으로 가린다.
   Lua `render` 이벤트(맥락 `FIRST_PERSON`)는 그리기 전에 돈다.
 - 반투명은 한 렌더 타입 안에서 면을 정렬한다. 서로 파고든 반투명 부피 · 손에 든 반투명 아이템과 겹친 부피는 일부 면이 빠진다
-  (바닐라 손과 같다 — 1.21.8 · OIT 끔). 26.4 가지에서 Improved Transparency(OIT)를 켜면 손 패스도 OIT 로 그려 맞게 섞인다(셰이더팩이 없을 때).
+  (바닐라 손과 같다 — 1.21.8 · OIT 끔). 26.4.1 가지에서 Improved Transparency(OIT)를 켜면 손 패스도 OIT 로 그려 맞게 섞인다(셰이더팩이 없을 때).
   Iris 셰이더팩에서는 반투명 뒤 반투명이 더 빠진다.
 - ⚠ **이 판보다 옛 코어(공식 Figura 포함)는 이 부모 이름을 몰라 그 파츠를 일반 몸 파츠로 그린다** — 다른 사람 화면에서 1인칭 파츠가 몸에 붙어 보인다.
   그 아바타를 보는 모든 클라이언트에 이 판이 깔린 뒤에 쓴다.
@@ -1048,7 +1048,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 - 이제 그 패스에서 그린 파츠 피벗의 화면 자리를 돌려준다 — 화면 가운데 기준 **GUI 픽셀**(+x 오른쪽 · +y 아래) · `renderer:setCrosshairOffset` 과 같은 단위다. 손 패스와 같은 투영(`getFov(…, false)`)으로 바꾼다.
 - 마지막 1인칭 손 패스에서 그 파츠가 안 그려졌거나(3인칭 · 숨김 · 다른 부모) 그 패스가 0.1초 넘게 지났거나 카메라 뒤면 `nil`.
 - 손 패스가 끝나는 자리에서 `post_render`(컨텍스트 `FIRST_PERSON`)가 불린다 — 거기서 읽으면 같은 프레임의 GUI(십자선 등)에 쓸 수 있다.
-- 26.4 가지 `0.1.6.36` 고침 — 26.4 에서는 그려진 파츠도 늘 `nil` 이었다(저장한 손 패스 행렬이 카메라 공간과 Y축 180° 어긋나 «카메라 뒤» 로 판정) · 고친 뒤 십자선을 피벗에 두면 피격 기울기 · 걸음 흔들림을 따라간다.
+- 26.4.1 가지 `0.1.6.36` 고침 — 26.4.1 에서는 그려진 파츠도 늘 `nil` 이었다(저장한 손 패스 행렬이 카메라 공간과 Y축 180° 어긋나 «카메라 뒤» 로 판정) · 고친 뒤 십자선을 피벗에 두면 피격 기울기 · 걸음 흔들림을 따라간다.
 
 코드: `model/FiguraModelPart.java`(`savedFirstPersonMat` · `getFirstPersonScreenPos`) · `model/rendering/ImmediateAvatarRenderer.java`(FIRST_PERSON 패스 기록) · `avatar/Avatar.java`(`fpRenderStamp` · `fpProjection`)
 
@@ -1093,20 +1093,20 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 새 믹스인 · 명령 · Lua API 의 등록과 문서 문자열은 `figura-common.mixins.json` · `commands/FiguraCommands.java` ·
 `lua/FiguraAPIManager.java` · `lua/docs/` · `assets/figura/lang/en_us.json` 에 모여 있다.
 
-## 26.4 가지 (시험판)
+## 26.4.1 가지 (시험판)
 
-Minecraft **26.4** 용 시험 가지 [`26.4`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4) 가 따로 있다.
-main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 같은 글로 둔다.
-26.3 은 지원하지 않는다 — 처음에 26.3 으로 옮겼고, 그 가지를 26.4 로 올린 뒤 26.3 가지는 지웠다(옛 `+26.3` 릴리스는 남아 있다).
+Minecraft **26.4.1** 용 시험 가지 [`26.4.1`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4.1) 가 따로 있다.
+main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4.1`)에 같은 글로 둔다.
+26.3 은 지원하지 않는다 — 처음에 26.3 으로 옮겼고, 그 가지를 26.4.1 로 올린 뒤 26.3 가지는 지웠다(옛 `+26.3` 릴리스는 남아 있다).
 
 | 항목 | 값 |
 |---|---|
-| 게임 버전 | Minecraft 26.4 · 26.4.1 (Fabric) |
+| 게임 버전 | Minecraft 26.4.1 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.49+26.4` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.49+26.4.1` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
-| 짝 플러그인 | 두 플러그인 저장소의 `26.4` 가지 (Paper · Purpur 26.4) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| 릴리스 | `v0.1.6.49+26.4` — 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 짝 플러그인 | 두 플러그인 저장소의 `26.4.1` 가지 (Paper · Purpur 26.4.1) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
+| 릴리스 | `v0.1.6.49+26.4.1` — 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
 
 - **들어간 것** — main 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
@@ -1117,7 +1117,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   main 의 «옷장 업로드 두 갈래» 는 없다 — 아래 «공식 클라우드 연결 없음».
 - **main 과 다른 것**
   - 이 포크가 쓴 채팅, 오류, 문서 글은 줄표와 가운뎃점, 말줄임표, 화살표 대신 평범한 부호(`,` `.` `:` `...` `->`)를 쓴다(`0.1.6.37+26.4`).
-  - HUD 파츠 층은 26.4 가 GUI 를 모으는 차례를 따른다. 셋이 바뀌었다:
+  - HUD 파츠 층은 26.4.1 이 GUI 를 모으는 차례를 따른다. 셋이 바뀌었다:
     핫바 묶음 안은 하트 → 경험치 → 핫바 → 아이템 이름 차례다 · F3 디버그 화면은 화면 · 토스트 뒤에 모인다 ·
     자막은 맨 끝이다. 아래에서 위로 전체 차례:
     `BOTTOM · CAMERA_OVERLAY · CROSSHAIR · STATUS_BARS · EXPERIENCE · HOTBAR · ITEM_NAME · EFFECTS · BOSS_BAR · SLEEP · SCOREBOARD · ACTIONBAR · TITLE · CHAT · PLAYER_LIST · SCREEN_BACKGROUND · CHAT_FOCUSED · SCREEN · SCREEN_CARRIED · TOOLTIP · DEBUG · SUBTITLES · TOP`.
@@ -1127,7 +1127,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     대신 그 층은 VanillaHUD 가 안 건드리는 바닐라 요소(채팅 글 등)보다도 위에 온다.
     VanillaHUD 가 없으면 달라지는 것이 없다.
   - `setGlow(false)` 는 26.x 발광(파츠를 바깥선 단계에 다시 보낸다) 위에 다시 짰다 — 동작은 같다.
-- **26.4 에만 있는 것 — 촬영용 구조 개편 (`0.1.6.18` ~ `0.1.6.21`)** — 촬영 화면은 그대로 두고, 남의 아바타를 그리는 값을 줄인다. main 에는 없다.
+- **26.4.1 에만 있는 것 — 촬영용 구조 개편 (`0.1.6.18` ~ `0.1.6.21`)** — 촬영 화면은 그대로 두고, 남의 아바타를 그리는 값을 줄인다. main 에는 없다.
   - **실측 도구** (`0.1.6.18`) — `/figura perf [초]`(1 ~ 120 · 기본 10)는 그 동안 아바타마다 틱 · 월드 렌더 Lua · 렌더 Lua · 파츠 순회 · 정점 쓰기 시간과 그린 파츠 · 면 · 건너뜀 수를 모은다.
     결과는 `figura/perf/perf_<시각>.txt` 와 로그에 쓰고, 채팅에는 한 줄만 낸다. `/figura perf size` 는 불러온 아바타마다 면 · 파츠 · 텍스처 수를 보인다.
     `0.1.6.39` 부터 칸이 셋 더 있다 — 애니 적용(ms/프레임) · 대기열 이벤트(핑 등 · ms/초와 개수/초) · 메인 스레드 할당(KB/프레임 · 정점 쓰기는 빠짐).
@@ -1145,11 +1145,11 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     `setAutoCull(bool)`(기본 끔) — 켜면 주 패스에서 상자가 시야 밖인 프레임에 그 묶음(자기 · 태스크 · 자식 · 파츠 Lua)을 건너뛴다. `getAutoCull()` · `isCulled()`.
     그림자 패스 · 1인칭 · HUD · 초상화 · 머리 블록은 자동 컬링하지 않는다. 숨긴 파츠는 행렬이 멈추므로, 판정은 안 숨기는 부모 묶음에 부른다.
   - 실측(시험 아바타 · 셰이더 끔): 등 뒤 아바타(면 24,000) 7.24 → 0.63 ms/프레임 · 자동 컬링으로 묶음 절반이 시야 밖일 때 Figura 시간 3.17 → 1.36 ms.
-- **26.4 에만 있는 것 — 아바타 내용 지문** (`0.1.6.23` · `0.1.6.24`) — `avatar:getContentHash()`(SHA-256 · 소문자 16진수 64자) · `avatar:getContentSize()`(바이트).
+- **26.4.1 에만 있는 것 — 아바타 내용 지문** (`0.1.6.23` · `0.1.6.24`) — `avatar:getContentHash()`(SHA-256 · 소문자 16진수 64자) · `avatar:getContentSize()`(바이트).
     같은 아바타면 누가 올렸든 · 어느 폴더에서 불렀든 같은 값이다 — 모두가 같은 아바타를 입었는지 견줄 때 쓴다.
     메타데이터의 이름 · 판 · 작가 · id · 올린 사람 UUID 를 빼고, 키를 이름순으로 정렬해 압축 없이 이어 쓴 바이트열로 잰다(규칙은 `utils/AvatarFingerprint.java` 머리 주석).
     `avatar:getSize()` 는 그대로 압축 크기다(올린 사람 · 판 · 폴더 이름에 따라 흔들린다).
-- **26.4 에만 있는 것 — 공식 클라우드 연결 없음** (`0.1.6.25`) — 아바타를 주고받고 핑을 나르는 길은 짝 서버 플러그인(FSB) 하나뿐이다. 공식 Figura 클라우드에는 어떤 연결도 하지 않는다.
+- **26.4.1 에만 있는 것 — 공식 클라우드 연결 없음** (`0.1.6.25`) — 아바타를 주고받고 핑을 나르는 길은 짝 서버 플러그인(FSB) 하나뿐이다. 공식 Figura 클라우드에는 어떤 연결도 하지 않는다.
     - 옷장 업로드 · 삭제 버튼은 FSB 서버에 붙어 있을 때만 켜지고, 누르면 메뉴 없이 바로 서버로 올린다.
       버튼이 아닌 길(애드온 · 다른 모드)로 업로드를 불러도 FSB 가 없으면 올리지 않고 «Not uploaded: this server has no Server Cloud» 를 띄운다.
     - ⚠ FSB 가 없는 곳(싱글 · 리플레이 · FSB 없는 서버)에서는 **남의 아바타가 보이지 않고**, 핑은 자기 화면에서만 돈다. 자기 아바타는 로컬로 그대로 보인다.
@@ -1157,11 +1157,11 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
       설정 `Figura Cloud IP` · `Update Channel` · `Cloud Connection Toasts` · `Local Assets` · `Redownload Assets`.
     - 상태 칸의 넷째(클라우드)는 FSB 서버 연결 여부다. 아바타 판 경고는 이 모드 판과만 견준다(올린 쪽 판의 넷째 자리는 뗀다 · `0.1.6.22`).
     - 옷장 Help 탭도 없다 — 탭은 Wardrobe · Settings 둘이다.
-- **26.4 에만 있는 것 — 팝업 키로 남 세팅용 옷장** (`0.1.6.26`) — 다른 플레이어를 보고 팝업 키(설정 `Player Wardrobe` · 지정한 키는 그대로)를 누르면 그 사람의 남 세팅용 옷장(17)이 열린다.
+- **26.4.1 에만 있는 것 — 팝업 키로 남 세팅용 옷장** (`0.1.6.26`) — 다른 플레이어를 보고 팝업 키(설정 `Player Wardrobe` · 지정한 키는 그대로)를 누르면 그 사람의 남 세팅용 옷장(17)이 열린다.
     - 팝업 메뉴(취소 · 다시 불러오기)는 더 열리지 않는다. 다른 플레이어를 안 보고 누르면 아무 일도 없다.
     - 디버그 막대기로 플레이어를 우클릭해도 옷장이 안 열린다 — 디버그 막대기는 바닐라로 돌아갔다.
     - 옷장에 **«서버에서 다시 불러오기»**(Reload from Server) 단추가 있다 — 고정을 풀고 그 사람 아바타를 다시 받는다(리플레이면 녹화 당시 아바타). 고정이 없었으면 그 아바타를 다시 불러온다 — 옛 팝업 «다시 불러오기» 몫이다.
-- **26.4 에만 있는 것 — 몸 조종 · 스킨 (SillyPlugin 쓰임 기능을 코어로)** (`0.1.6.27`) — SillyPlugin 없이 쓴다. 이름은 SillyPlugin 그대로이고 `silly:` 대신 `host:` · `client:` 다. 치트 설정 · 서버 옵트아웃 검사는 없다.
+- **26.4.1 에만 있는 것 — 몸 조종 · 스킨 (SillyPlugin 쓰임 기능을 코어로)** (`0.1.6.27`) — SillyPlugin 없이 쓴다. 이름은 SillyPlugin 그대로이고 `silly:` 대신 `host:` · `client:` 다. 치트 설정 · 서버 옵트아웃 검사는 없다.
     - 호스트만(남의 아바타에서 부르면 아무 일도 안 한다): `host:setVelocity(vec)` · `setPos(vec, [패킷만])` · `setRot(vec2)` · `setGravity` · `setFriction(불 | 숫자)` · `setFly` · `setCanFly` · `setNoclip` · `setEntityCollisions` · `setSwimAllowed` · `setBindPressed("key.jump", 불)` · `setHandBobScale(배율, [틱])` · `setHandSwayScale`.
       몸 상태의 `nil` 은 바닐라로 되돌린다. 아바타가 내려가거나 스크립트가 멈추면 저절로 바닐라다.
     - 자기 몸 표시(보는 모든 클라에서): `host:setBoundingBoxScale(n | w, h)`(0.05 ~ 16 · 눈높이 · 서버 상자는 바닐라) · 몹(CEM) 아바타는 `user:setBoundingBoxScale` · `host:setSprintParticles(불)` · `host:setBodyRot(n)`.
@@ -1169,43 +1169,43 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - `client:getSkin(이름 | UUID | 플레이어)` → 스킨 텍스처 id(`setPrimaryTexture("RESOURCE", id)` 에 준다) · `client:getSkinModel(…)` → `"SLIM"` · `"WIDE"`.
       탭 목록에 없는 사람은 받아 오는 동안 `nil` 이고 다음 호출부터 값이다. 못 찾으면 `nil`.
     - SillyPlugin 과 다른 것: `silly` 전역 · `setVel` 별칭 · 스킨 콜백(아바타 텍스처 등록)은 없다 · 블록 미끄럼 값은 내 클라 스레드만 덮는다.
-- **26.4 에만 있는 것 — HUD 후처리 층** (`0.1.6.28`) — `renderer:setHudPostEffect(id | nil)` 은 post effect(`post_effect/<id>.json` · 네임스페이스가 없으면 `minecraft`)를 HUD 위 · 화면(인벤토리 판 · 열린 채팅 · 메뉴 흐림) 밑에서 돌린다. 카메라 주인 아바타 것만 돈다(`setPostEffect` 와 같다).
+- **26.4.1 에만 있는 것 — HUD 후처리 층** (`0.1.6.28`) — `renderer:setHudPostEffect(id | nil)` 은 post effect(`post_effect/<id>.json` · 네임스페이스가 없으면 `minecraft`)를 HUD 위 · 화면(인벤토리 판 · 열린 채팅 · 메뉴 흐림) 밑에서 돌린다. 카메라 주인 아바타 것만 돈다(`setPostEffect` 와 같다).
     - 자리는 한 곳 — 바닐라가 메뉴 흐림을 돌리는 자리다. 같은 프레임에 메뉴 흐림이 있으면 이 효과가 먼저고 흐림이 그 뒤다. 토스트 · F3 · 자막 · HUD 파츠 층 `SCREEN_BACKGROUND` 부터는 그 위에 그려진다. 효과는 `minecraft:main` 타깃만 쓸 수 있다.
     - `renderer:setHudPostUniform(이름, 값)` 은 uniform 을 바꿀 때까지 매 프레임 넣는다 — 이름은 효과 `uniforms` 항목의 `name`(그 이름이 있는 패스가 모두 바뀐다) · 숫자 · `vec2` / `vec3` / `vec4` · `matrix4x4` · `nil` 은 파일 값으로 · 다른 효과를 걸면 값이 지워진다.
     - jar 안 시험 효과 `figura:hud_test_wave`(물결 비틀기 · uniform `Progress` 0 ~ 1) · 바닐라 `minecraft:blur` 도 된다(uniform `Radius`).
     - OneConfig · VanillaHUD 가 있을 때 그 모드가 다시 그리는 HUD 요소(하트 · 핫바 …)도 효과 밑이다(`0.1.6.29`).
-- **26.4 에만 있는 것 — 입력 막기 · 웅크리기 강제 · 시점 강제** (`0.1.6.30`) — 키를 막지 않고 «이번 틱 입력» 을 덮는다. 서버로 가는 입력도 같이 바뀌어 남 화면에서도 맞는다.
+- **26.4.1 에만 있는 것 — 입력 막기 · 웅크리기 강제 · 시점 강제** (`0.1.6.30`) — 키를 막지 않고 «이번 틱 입력» 을 덮는다. 서버로 가는 입력도 같이 바뀌어 남 화면에서도 맞는다.
   호스트만 · `nil` 은 바닐라 · 관전 모드이거나 다른 엔티티를 관전 카메라로 보는 동안은 걸리지 않는다. 아바타가 내려가거나 스크립트가 멈추면 저절로 풀린다.
     - 막기: `host:setMovementAllowed(불)` · `setSprintAllowed`(앞키 두 번 포함) · `setSneakAllowed`(웅크리기 키의 키 이벤트는 그대로 온다) · `setJumpAllowed`(자동 점프 포함) ·
       `setGlideAllowed`(겉날개 펴기) · `setHotbarAllowed`(숫자 키 · 휠 — 서버가 정한 슬롯은 그대로) · `setOffhandSwapAllowed`(손 바꾸기 키).
     - 강제: `host:setForcedSneak(불)` — 서버에도 웅크림으로 간다 · 탈것에 탄 동안은 걸리지 않는다(웅크리기가 하차 키다).
     - 시점: `host:setForcedCameraType("FIRST_PERSON" | "THIRD_PERSON_BACK" | "THIRD_PERSON_FRONT" | nil)` — 잠근다(F5 가 안 먹는다) · `nil` 로 풀면 잠그기 전 시점으로 ·
       `host:setCameraType(…)` 은 한 번만 바꾼다(잠금 없음 · 잠긴 동안은 잠금이 이긴다) · `host:getCameraType()`.
-    - 고침: Figura 키 설정 화면에서 «지정되지 않음» 키가 다른 지정 안 된 바닐라 · 모드 · 아바타 키와 «충돌» 로 나오던 것(26.4 는 지정 안 된 키 번호가 -1 이 아니라 0이다).
-- **26.4 에만 있는 것 — 아바타 키를 바닐라 조작 화면에** (`0.1.6.31`) — `keybinds:newKeybind(이름, 키, gui, 바닐라카테고리)` 넷째가 문자열이면 옵션 › 조작 › 키 설정에도 그 카테고리 머리글 아래 Lua 이름으로 나온다.
+    - 고침: Figura 키 설정 화면에서 «지정되지 않음» 키가 다른 지정 안 된 바닐라 · 모드 · 아바타 키와 «충돌» 로 나오던 것(26.4.1 은 지정 안 된 키 번호가 -1 이 아니라 0이다).
+- **26.4.1 에만 있는 것 — 아바타 키를 바닐라 조작 화면에** (`0.1.6.31`) — `keybinds:newKeybind(이름, 키, gui, 바닐라카테고리)` 넷째가 문자열이면 옵션 › 조작 › 키 설정에도 그 카테고리 머리글 아래 Lua 이름으로 나온다.
   내 아바타만 · 키는 하나다(어느 화면에서 바꿔도 Figura 키 · 아바타 쪽 저장) · `options.txt` 에 안 남는다 · 아바타가 내려가면 목록에서 빠진다 · `keybind:getVanillaCategory()`.
     - 바닐라 이름은 카테고리 · 키 이름에서 정해진다(`figura.<해시>.<해시>`) — Key Filter 숨기기 · 잠그기 · KeyBindProfiles 프로필이 아바타를 다시 입어도 이어진다 · Key Filter «끄기» 는 Figura 키에 안 먹는다.
-- **26.4 에만 있는 것 — 카메라 효과 배율 · 몸 효과 끄기** (`0.1.6.32`)
+- **26.4.1 에만 있는 것 — 카메라 효과 배율 · 몸 효과 끄기** (`0.1.6.32`)
     - 배율(호스트만 · `(배율, [틱])` · `nil` 은 1 · 틱을 주면 그동안 옮겨 간다): `host:setCameraBobScale`(걸을 때 카메라 흔들림) · `setHurtShakeScale`(맞을 때 기울기) · `setFovEffectScale`(달리기 · 속도 · 물속 시야각 효과).
       읽기: `getCameraBobScale()` · `getHurtShakeScale()` · `getFovEffectScale()`.
     - 자기 몸 표시(보는 모든 클라에서 · `nil` 은 켬): `host:setWaterEffects(불)`(물 튐 · 익사 거품 · 그 소리) · `host:setStepSounds(불)`(걸음 · 착지 · 헤엄 소리).
       발소리 엔진 모드(block_custom_rules)는 3.2.2 부터 `setStepSounds` 를 따른다(그 앞 판에서는 물 밖 걸음이 그 모드에서 난다).
-- **26.4 에만 있는 것 — 속성 읽기 · 덮개 · 이름표 거리** (`0.1.6.33`)
+- **26.4.1 에만 있는 것 — 속성 읽기 · 덮개 · 이름표 거리** (`0.1.6.33`)
     - 읽기: `entity:getAttribute(이름)` — 서버가 보낸 값(덮개 없음) · `minecraft:` 생략 가능 · 살아 있는 엔티티가 아니면 `nil` · 모르는 이름은 오류.
     - 덮개(호스트만 · 내 클라의 내 몸만): `host:setAttributeOverride(이름, 값 | nil)` · `host:getAttributeOverride(이름)` — 서버 값은 그대로라 움직임이 어긋나면 서버가 되돌릴 수 있다(예측 · 연출용).
       `LivingEntity.getAttributeValue` 로 읽는 속성만 먹는다(`gravity` · `friction_modifier` · `air_drag_modifier` · `bounciness` …) · `scale` 처럼 바로 읽는 것은 안 먹는다.
       `camera_distance` 덮개는 탑승 중에도 이긴다(바닐라는 «내 거리 · 탈것 거리 중 큰 것»).
     - 자기 몸 표시(보는 모든 클라에서): `host:setNameTagDistance(거리, 아래줄거리)` — 이름표 · 아래 줄(점수판)이 보이는 거리 · 0 이면 숨김 · `nil` 칸은 바닐라 속성 · 인자 없이 부르면 둘 다 바닐라.
-- **26.4 에만 있는 것 — 밀림 끄기 · 엎드리기 강제** (`0.1.6.34`)
+- **26.4.1 에만 있는 것 — 밀림 끄기 · 엎드리기 강제** (`0.1.6.34`)
     - 자기 몸 표시(보는 모든 클라에서 · `nil` 은 바닐라): `host:setPushable(불)` — 거짓이면 남을 밀지도 남에게 밀리지도 않는다(사람 · 몹 · 마네킹).
     - 호스트만: `host:setForcedProne(불)` — 내 몸 자세를 수영 자세로(땅 = 기어가기 · 1칸 틈을 지나간다 · 물속 = 달리지 않아도 수영) · 탈것 · 잠 · 관전 중에는 안 먹는다.
       남의 화면 자세는 서버가 정한다 — 서버에서 그 플레이어 자세를 같이 고정해야 남에게도 엎드린 모습이 보인다(예: CommandHelper `set_entity_pose(uuid, 'SWIMMING', true)`).
-- **26.4 에만 있는 것 — 바닐라 자세 읽기 · 탈것 쓰기** (`0.1.6.35`)
+- **26.4.1 에만 있는 것 — 바닐라 자세 읽기 · 탈것 쓰기** (`0.1.6.35`)
     - 읽기: `entity:getVanillaPose()` — 플레이어 · 마네킹의 바닐라 3인칭 파츠 회전 표(`head` · `body` · `leftArm` · `rightArm` · `leftLeg` · `rightLeg` · 도 · `vanilla_model` 의 `getOriginRot` 과 같은 부호) · 같은 틱은 캐시 · 다른 엔티티는 `nil`.
       렌더 이벤트 안에서 불러도 그려지던 몸이 흐트러지지 않는다(모델 자세를 부르기 전으로 되돌린다).
     - 호스트만: `host:setVehicleVelocity(v)` · `host:setVehiclePos(v)` · `host:setVehicleRot(v)` — 내가 조종하는 탈것(배 · 말 · 돼지 …)만 · 아니면 `false`.
       배 · 말은 자기 틱이 속도를 다시 셈하니 매 틱 부른다 · 한 틱에 10칸 넘게 옮기면 서버가 되돌린다 · 말처럼 탄 사람 시선을 따르는 탈것은 회전이 다음 틱에 덮인다.
-- **26.4 에만 있는 것 — 자세 섞기 · 다리 풀이를 자바로, 전역 `kinematics`** (`0.1.6.42` ~ `0.1.6.44`) — 다리 많은 몹 아바타가 틱 · 프레임마다 하던 무거운 셈을 아바타 Lua 밖으로 뺀다. 문어 몹을 위해 만들었다 · 어느 다리를 언제 어디로 옮길지 고르는 것은 Lua 에 남는다.
+- **26.4.1 에만 있는 것 — 자세 섞기 · 다리 풀이를 자바로, 전역 `kinematics`** (`0.1.6.42` ~ `0.1.6.44`) — 다리 많은 몹 아바타가 틱 · 프레임마다 하던 무거운 셈을 아바타 Lua 밖으로 뺀다. 문어 몹을 위해 만들었다 · 어느 다리를 언제 어디로 옮길지 고르는 것은 Lua 에 남는다.
     - `kinematics:newPose(slots)` — 파츠 칸 목록(`rot` · `pos` · `scale`) · 값은 Lua 표 둘에서 읽는다. `pose:lerp(a, b, t)` 는 t 로 섞어 `eps` 보다 많이 바뀐 칸만 쓴다 · `pose:invalidate()` 는 다음 번에 다 쓰게 한다.
     - `kinematics:newLegs(settings)` — 문어 다리 풀이기. 다리 상태는 아바타의 Lua 표에 그대로 있고, `legs:bind(표)` 로 한 번 잡는다.
       틱마다 `legs:begin(...)` 뒤 다리마다 `legs:anchored`(디딘 다리) · `legs:travel`(옮기는 다리 · Lua 가 목표를 적은 뒤) · `legs:air` · `legs:tentacle`.
@@ -1215,19 +1215,19 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
     - 실측(문어 시험 몹 · 울퉁불퉁 바닥 · 셰이더 끔): 10 마리 — 틱 0.549 → 0.175 ms/마리 · 렌더 40.1 → 27.5 µs/마리·프레임 · FPS 192 → 205 · 20 마리 — 틱 0.471 → 0.186 ms · FPS 83 → 132.
       값은 Lua 풀이와 비트까지 같다 — 게임 밖 시험은 하네스 `projects/mc_repositories/tests/leg_java/`.
     코드: `lua/api/kinematics/`(`KinematicsAPI` · `PoseAPI` · `LegsAPI` · `LegsLua` · `LevelGround`) · `lua/api/kinematics/solver/`(`PoseBuffer` · `LegSolver` — 마인크래프트 · LuaJ 를 안 쓴다)
-- **26.4 에만 있는 것 — 디스플레이 엔티티에 놓는 가구** (`0.1.6.45`) — `item_display` · `block_display` · `text_display` 에 실린 몹(CEM) 아바타는:
+- **26.4.1 에만 있는 것 — 디스플레이 엔티티에 놓는 가구** (`0.1.6.45`) — `item_display` · `block_display` · `text_display` 에 실린 몹(CEM) 아바타는:
     - WORLD 파츠가 자동 컬링된다 — 스크립트가 그 파츠에 `setAutoCull` 을 부르면 그 값을 따른다(`setAutoCull(false)` 면 끔). 등 뒤 가구는 거의 비용이 없다.
     - `setLight` 안 한 파츠는 모두 엔티티 빛(디스플레이 자리 빛 · NBT `brightness` 가 있으면 그것)을 받는다 — 가구 하나에 빛 하나 · 횃불 · 낮밤을 따라온다.
       ⚠ 디스플레이 자리가 단단한 블록 안이면 그 빛이 0 이라 가구가 어둡다 — 바닐라 디스플레이와 같은 규칙이다. 엔티티를 공기 칸에 두거나 `brightness` 를 준다.
     - 다른 아바타(플레이어 · 살아 있는 몹)는 그대로다.
     - 실측(시험 가구 40 · 셰이더 켬): 등 뒤 0.958 → 0.042 ms/프레임 · 화면 안 0.920 → 0.878 ms/프레임. 화면 안에서 남는 것은 정점 쓰기다.
-- **26.4 에만 있는 것 — 안 보이는 아바타의 블록벤치 애니** (`0.1.6.46`) — 지난 2 프레임 그려지지 않은 아바타는 애니 시간만 흘리고(반복 · 코드 키프레임은 돈다) 채널 보간을 건너뛴다.
+- **26.4.1 에만 있는 것 — 안 보이는 아바타의 블록벤치 애니** (`0.1.6.46`) — 지난 2 프레임 그려지지 않은 아바타는 애니 시간만 흘리고(반복 · 코드 키프레임은 돈다) 채널 보간을 건너뛴다.
     - 다시 그려질 때는 그리기 바로 전에 보간한다 — 다시 보이는 첫 프레임부터 제 자세다.
     - ⚠ 안 그려지는 동안 스크립트가 애니 걸린 파츠 값(`getAnimPos` 같은)을 읽으면 애니가 빠진 값이다.
-- **26.4 에만 있는 것 — 아바타 텍스처 이름 다시 쓰기** (`0.1.6.47`) — 풀린 텍스처 이름은 다시 쓴다 — 아바타를 다시 불러도 게임의 렌더 타입 표가 자라지 않는다.
+- **26.4.1 에만 있는 것 — 아바타 텍스처 이름 다시 쓰기** (`0.1.6.47`) — 풀린 텍스처 이름은 다시 쓴다 — 아바타를 다시 불러도 게임의 렌더 타입 표가 자라지 않는다.
     - 텍스처 이름은 `figura:avatar_tex/<번호>` 다(전에는 주인 · 무작위 값이 붙었다).
-- **26.4.1 에도 깔린다** (`0.1.6.49`) — 받는 게임 버전을 `26.4` 하나에서 `~26.4`(26.4.x)로 넓혔다. 코드는 그대로다.
-- **26.4 에만 있는 것 — 원작 NoFigura 26.4 이식에서 들인 고침** (`0.1.6.48`) — 26.4 에서 HUD 글 깊이 끄기 · HUD 발광 컬링 끄기가 다시 돈다 · `_CULL` 렌더 타입의 풀브라이트 파츠가 풀브라이트로 보인다 · `host:screenshot` · 아틀라스 텍스처는 GPU 읽기가 끝나면 채워 올린다.
+- **26.4.1 에도 깔린다** (`0.1.6.49`) — 받는 게임 버전을 `26.4.1` 하나에서 `~26.4`(26.4.x)로 넓혔다. 코드는 그대로다.
+- **26.4.1 에만 있는 것 — 원작 NoFigura 26.4.1 이식에서 들인 고침** (`0.1.6.48`) — 26.4.1 에서 HUD 글 깊이 끄기 · HUD 발광 컬링 끄기가 다시 돈다 · `_CULL` 렌더 타입의 풀브라이트 파츠가 풀브라이트로 보인다 · `host:screenshot` · 아틀라스 텍스처는 GPU 읽기가 끝나면 채워 올린다.
 - **26.x 로 옮기며 고친 것** — HUD 파츠가 안 그려지던 것 · 마네킹에 아바타를 입히면 망토 단계에서 나던 크래시(`0.1.6.39`) · 글 태스크 배경 · 바깥선을 바닐라 글 기능으로 그리기 ·
   Improved Transparency(OIT)를 켜면 `CUTOUT` 같은 렌더 타입에서 게임이 멈추던 것 · `LINES` 렌더 타입 크래시 ·
   `GLINT2` · `SOLID` 를 1.21.8 모습으로 · Iris 셰이더팩에서 `SOLID` · 게임을 끌 때 나던 크래시 ·
@@ -1242,10 +1242,10 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4`)에 
   («빛만 더하는» OIT 짝 — 앞의 반투명만큼 가려진다 · 반짝임 파츠가 있어도 프레임 비용은 측정 오차 안).
 - **알려진 문제** — 관리자가 아직 이 가지를 게임에서 다 확인하지 않았다 ·
   OIT 를 켜면 반짝임이 맨 앞 면만이 아니라 겹친 반투명 면마다 얹혀 OIT 끔보다 밝다 ·
-  바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4 에서 다시 보지 않았다 ·
+  바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4.1 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
-  SillyPlugin · FiguraSVC 의 26.4 판은 아직 없다.
-- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.49+26.4-fabric-mc.jar`.
+  SillyPlugin · FiguraSVC 의 26.4.1 판은 아직 없다.
+- **빌드** — JDK 25 · `./gradlew :fabric:build` → `fabric/build/libs/figura-0.1.6.49+26.4.1-fabric-mc.jar`.
 
 ## 빌드
 
