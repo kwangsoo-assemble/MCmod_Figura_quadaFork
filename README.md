@@ -37,7 +37,7 @@ It's meant for people who can analyze and understand the code — please use it 
 | Based on | A 1.21.8 port of Figura 0.1.5, plus the Figura 0.1.6 (MC 1.21.4) features ported over |
 | Companion server plugin | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **not wire-compatible with the official FSB** |
 | Companion state & signal plugin | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — server-owned states and signals (see 15) |
-| Minecraft 26.4.1 | A separate test branch, [`26.4.1`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4.1) (see "26.4.1 branch" below) |
+| Minecraft 26.4.1 | `main` is the 26.4.1 build (see "26.4.1 build (main)" below) · the 1.21.8 build is on the [`1.21.8`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/1.21.8) branch |
 
 ## Changes from upstream
 
@@ -193,7 +193,7 @@ SemVer pre-release tag (`0.1.6-but-ai-edited.3`).
 - `Version` reads, compares and prints the fourth number **only when it is present** — upstream-style versions (`0.1.5`) stay as they are.
   Older forks and the official Figura read `0.1.6.8` as an invalid version and skip the comparison (avatars still show).
 - Fabric Loader accepts a fourth number, so other mods' `figura >=0.1.6` requirements are met.
-- The version inside the jar (what the mod list shows) looks like `0.1.6.50+26.4.1` — unlike upstream, no git hash (`-741b6afa`) is appended (26.4.1 branch, from `0.1.6.50`). The fourth number goes up with every change, so the hash is not needed.
+- The version inside the jar (what the mod list shows) looks like `0.1.6.50+26.4.1` — unlike upstream, no git hash (`-741b6afa`) is appended (26.4.1 build, from `0.1.6.50`). The fourth number goes up with every change, so the hash is not needed.
 
 Code: root `gradle.properties` · `utils/Version.java` · `FiguraMod.java` (`COMPARE_VERSION`) · `avatar/Avatar.java` · `backend2/NetworkStuff.java` ·
 `gui/screens/WardrobeScreen.java`
@@ -321,7 +321,7 @@ Code: `serverdata/LocalServerData.java` · `serverdata/LocalBodies.java` · `ser
 
 ### 17. Wardrobe for other players, data pins, compile-once (0.1.6.5)
 
-- **Right-click another player with a debug stick** (on the 26.4.1 branch: look at them and press the popup key) to open a wardrobe for them — pick one of your local avatars to put on that player and pin it
+- **Right-click another player with a debug stick** (in the 26.4.1 build: look at them and press the popup key) to open a wardrobe for them — pick one of your local avatars to put on that player and pin it
   (the screen version of `/figura nonhost_load`). Works in replays (Flashback's Replay Viewer), single-player, multiplayer and FSB servers.
   - No top tabs and none of the upload/delete parts of your own wardrobe. The change is **only on your screen**.
   - "Unselect" removes the pin — in a replay the avatar from the recording comes back ([MCmod_FiguraFlashback](https://github.com/kwangsoo-assemble/MCmod_FiguraFlashback)), otherwise the player's own avatar.
@@ -348,7 +348,7 @@ Code: `gui/screens/NonhostWardrobeScreen.java` (new) · `gui/widgets/lists/Avata
 - No new Lua API. Hide the vanilla arms and held items with the existing `renderer:setRenderLeftArm`, `setRenderRightArm`, `vanilla_model.LEFT_ITEM`, `RIGHT_ITEM`.
   The Lua `render` event (context `FIRST_PERSON`) runs before drawing.
 - Faces are sorted within one render type. Translucent volumes that cut into each other, or into a translucent held item, lose some faces
-  (same as vanilla hands — 1.21.8, or OIT off). On the 26.4.1 branch with Improved Transparency (OIT) on, the hand pass is drawn with OIT too and blends correctly (no shader pack).
+  (same as vanilla hands — 1.21.8, or OIT off). In the 26.4.1 build with Improved Transparency (OIT) on, the hand pass is drawn with OIT too and blends correctly (no shader pack).
   Under Iris shader packs, translucency behind translucency loses more.
 - ⚠ **Cores older than this release (official Figura included) do not know this parent name and draw those parts as normal body parts** — on other
   players' screens the first-person parts stick to the body. Use it only once every client that sees the avatar has this release.
@@ -421,7 +421,7 @@ Code: `mixin/render/OutlineBufferSourceAccessor.java` (new) · `model/rendering/
 - This returns where the part's pivot was drawn in that pass, in **GUI pixels** from the screen center (+x right, +y down) — the same units as `renderer:setCrosshairOffset`. It uses the same projection as the hand pass (`getFov(…, false)`).
 - `nil` when the part was not drawn in the last first-person hand pass (third person, hidden, another parent type), that pass is over 0.1 s old, or the point is behind the camera.
 - `post_render` (context `FIRST_PERSON`) runs where the hand pass ends — read it there and the same frame's GUI (the crosshair, say) can use it.
-- Fixed on the 26.4.1 branch in `0.1.6.36` — on 26.4.1 it returned `nil` even for drawn parts (the saved hand-pass matrix was turned 180° around Y from camera space, so every point counted as behind the camera). With the fix, a crosshair put on the pivot follows the hurt tilt and walking bob.
+- Fixed in the 26.4.1 build in `0.1.6.36` — on 26.4.1 it returned `nil` even for drawn parts (the saved hand-pass matrix was turned 180° around Y from camera space, so every point counted as behind the camera). With the fix, a crosshair put on the pivot follows the hurt tilt and walking bob.
 
 Code: `model/FiguraModelPart.java` (`savedFirstPersonMat` · `getFirstPersonScreenPos`) · `model/rendering/ImmediateAvatarRenderer.java` (records in the FIRST_PERSON pass) · `avatar/Avatar.java` (`fpRenderStamp` · `fpProjection`)
 
@@ -466,41 +466,41 @@ Code: `serverdata/HeldChanges.java` (new) · `serverdata/ServerDataStore.java` (
 Registration of the new mixins, commands and Lua APIs, and their doc strings, live in `figura-common.mixins.json`,
 `commands/FiguraCommands.java`, `lua/FiguraAPIManager.java`, `lua/docs/` and `assets/figura/lang/en_us.json`.
 
-## 26.4.1 branch (test build)
+## 26.4.1 build (main)
 
-There is a separate test branch, [`26.4.1`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4.1), for Minecraft **26.4.1**.
-`main` (1.21.8) is unchanged, and this README is kept identical on both branches (`main` and `26.4.1`).
+Since 2026-12-18, `main` is the Minecraft **26.4.1** build. The 1.21.8 build moved to the [`1.21.8`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/1.21.8) branch.
+This README is kept identical on both branches (`main` and `1.21.8`). Outside this section it describes the 1.21.8 build; this section lists what differs on 26.4.1.
 26.3 is not supported — the port first went to 26.3; that branch was moved to 26.4.1, and then the 26.3 branch was deleted (the old `+26.3` releases are still there).
 
 | Item | Value |
 |---|---|
 | Minecraft | 26.4.1 (Fabric) |
 | Java | 25 |
-| Mod version | `0.1.6.49+26.4.1` — the fourth number is this branch's own release number (counted separately from `main`) |
+| Mod version | `0.1.6.50+26.4.1` — the fourth number is the 26.4.1 build's own release number (counted separately from the 1.21.8 build) |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura) (a 26.x port of Figura · up to `ce0017d2` · its Vulkan rendering included), with this fork's changes applied on top |
-| Companion plugins | The `26.4.1` branches of both plugin repositories (Paper / Purpur 26.4.1) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| Release | `v0.1.6.49+26.4.1` — not marked as "Latest", so it does not get mixed up with the 1.21.8 releases |
+| Companion plugins | `main` of both plugin repositories (Paper / Purpur 26.4.1) — FiguraFSB `0.1.6.2+26.4.1` · FiguraController `0.2.3+26.4.1` |
+| Release | `v0.1.6.50+26.4.1` — "Latest" on `main` · 1.21.8 releases use tags without a suffix |
 
-- **Included** — everything `main` has up to 0.1.6.18:
+- **Included** — everything the 1.21.8 build has up to 0.1.6.18:
   the FSB client (connect, upload, download, pings) · server packets for other players' avatars · `server_data` · single-player local mode ·
   the fourth version number · data pins · the folder compile cache · receiving Flashback packets · the new commands (8, 9, 12) · the `FirstPerson` parent type (18) · holding server state changes while the entity is unloaded (27) ·
   per-part glow, attached armor and held items included, also in first person (6) · the first-person rendering fixes (7) · the render tweaks, full vanilla hiding, name tag hiding, the name condition and per-name avatars for mob (CEM) avatars (12) ·
   the Wardrobe screen for other players (17) · hand item pivots in first person and on the HUD · HUD part levels (19) · drawn size of a text task (20) · the lighter debug library (21) · title of the open screen (22) ·
   leaving parts out of entity glow (23) · screen position of a part in the first-person hand pass (24) · small rigid body groups `physics` (25) · end portal with shaders on · hidden hand item pivots (26).
-  The two upload choices in the Wardrobe from `main` are not here — see "No official cloud connection" below.
-- **Differences from `main`**
+  The two upload choices in the Wardrobe from the 1.21.8 build are not here — see "No official cloud connection" below.
+- **Differences from the 1.21.8 build**
   - Chat, error and docs text written by this fork uses plain punctuation (`,` `.` `:` `...` `->`) instead of the em dash, middle dot, ellipsis and arrow characters (`0.1.6.37+26.4`).
   - HUD part levels follow the order in which 26.4.1 collects its GUI, so three things moved:
     inside the hotbar group the order is health → experience → hotbar → item name · the F3 debug screen is collected after screens and toasts ·
     subtitles come last. The full order, bottom to top:
     `BOTTOM · CAMERA_OVERLAY · CROSSHAIR · STATUS_BARS · EXPERIENCE · HOTBAR · ITEM_NAME · EFFECTS · BOSS_BAR · SLEEP · SCOREBOARD · ACTIONBAR · TITLE · CHAT · PLAYER_LIST · SCREEN_BACKGROUND · CHAT_FOCUSED · SCREEN · SCREEN_CARRIED · TOOLTIP · DEBUG · SUBTITLES · TOP`.
-    The level names are the same as on `main`, and the visible z range is −10000 to +10000.
+    The level names are the same as in the 1.21.8 build, and the visible z range is −10000 to +10000.
   - With [VanillaHUD](https://modrinth.com/mod/vanillahud) installed (`0.1.6.17+26.4`): VanillaHUD draws the elements it takes over (health, hotbar, experience, …) again after vanilla's HUD,
     so the levels of those elements are held back and put in right after that. Parts stay above the moved elements.
     The cost: those levels are also above the vanilla elements VanillaHUD leaves alone, such as the chat lines.
     Without VanillaHUD nothing changes.
   - `setGlow(false)` is rebuilt on the 26.x glow (parts are sent again in the outline stage) — it behaves the same.
-- **Only on 26.4.1 — restructuring for filming (`0.1.6.18` – `0.1.6.21`)** — the picture on screen stays the same; drawing other players' avatars costs less. Not on `main`.
+- **Only on 26.4.1 — restructuring for filming (`0.1.6.18` – `0.1.6.21`)** — the picture on screen stays the same; drawing other players' avatars costs less. Not in the 1.21.8 build.
   - **Measuring tool** (`0.1.6.18`) — `/figura perf [seconds]` (1 – 120, default 10) collects, per avatar, the time spent in tick, world render Lua, render Lua, part traversal and vertex writing, and the counts of drawn parts, faces and skips.
     The result goes to `figura/perf/perf_<time>.txt` and the log, with one line in chat. `/figura perf size` lists faces, parts and textures per loaded avatar.
     From `0.1.6.39` there are three more columns — animation apply (ms/frame) · queued events (pings etc. · ms/s and count/s) · main-thread allocation (KB/frame · vertex writing excluded).
@@ -687,7 +687,7 @@ ex)
 | 바탕 | Figura 0.1.5 의 1.21.8 이식본 + Figura 0.1.6 (MC 1.21.4) 기능 이식 |
 | 짝 서버 플러그인 | [MCplugin_FiguraFSB_quadaFork](https://github.com/kwangsoo-assemble/MCplugin_FiguraFSB_quadaFork) — **공식 FSB 와 통신 호환되지 않는다** |
 | 짝 상태 · 신호 플러그인 | [MCplugin_FiguraController](https://github.com/kwangsoo-assemble/MCplugin_FiguraController) — 서버가 주인인 상태 · 신호 (아래 15) |
-| Minecraft 26.4.1 | 시험 가지 [`26.4.1`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4.1) 이 따로 있다 (아래 «26.4.1 가지») |
+| Minecraft 26.4.1 | `main` 이 26.4.1 판이다 (아래 «26.4.1 판 (main)») · 1.21.8 판은 가지 [`1.21.8`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/1.21.8) |
 
 ## 원본 대비 변경 사항
 
@@ -833,7 +833,7 @@ ex)
 - `Version` 은 넷째 자리가 **있을 때만** 읽고 · 비교하고 · 문자열로 되돌린다 — 업스트림 꼴(`0.1.5`)은 그대로다. 옛 포크 · 공식 Figura 는
   `0.1.6.8` 를 «잘못된 버전» 으로 읽어 비교를 건너뛴다(아바타는 그대로 보인다).
 - Fabric Loader 는 넷째 자리를 받는다 — 다른 모드의 `figura >=0.1.6` 조건도 채운다.
-- jar 안 판(모드 목록에 보이는 것)은 `0.1.6.50+26.4.1` 꼴이다 — 업스트림처럼 git 해시(`-741b6afa`)를 붙이지 않는다(26.4.1 가지 `0.1.6.50` 부터). 판은 바뀔 때마다 넷째 자리를 올리므로 해시가 필요 없다.
+- jar 안 판(모드 목록에 보이는 것)은 `0.1.6.50+26.4.1` 꼴이다 — 업스트림처럼 git 해시(`-741b6afa`)를 붙이지 않는다(26.4.1 판 `0.1.6.50` 부터). 판은 바뀔 때마다 넷째 자리를 올리므로 해시가 필요 없다.
 
 코드: 루트 `gradle.properties` · `utils/Version.java` · `FiguraMod.java` (`COMPARE_VERSION`) · `avatar/Avatar.java` · `backend2/NetworkStuff.java` ·
 `gui/screens/WardrobeScreen.java`
@@ -951,7 +951,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 
 ### 17. 남 세팅용 옷장 · 데이터 고정 · 같은 폴더 한 번만 컴파일 (0.1.6.5)
 
-- **디버그 막대기로 다른 플레이어를 우클릭**하면(26.4.1 가지는 그 사람을 보고 팝업 키) «남 세팅용 옷장» 이 열린다 — 로컬 아바타 목록에서 골라 그 플레이어에게 입히고 고정한다
+- **디버그 막대기로 다른 플레이어를 우클릭**하면(26.4.1 판은 그 사람을 보고 팝업 키) «남 세팅용 옷장» 이 열린다 — 로컬 아바타 목록에서 골라 그 플레이어에게 입히고 고정한다
   (`/figura nonhost_load` 의 화면판). 리플레이(Flashback 의 Replay Viewer) · 싱글 · 멀티 · FSB 멀티 어디서나 된다.
   - 위쪽 탭 · 업로드 · 삭제 같은 내 아바타용 부품은 없다. 바뀐 아바타는 **내 화면에서만** 보인다.
   - «선택 해제» 는 고정을 푼다 — 리플레이면 녹화 당시 아바타([MCmod_FiguraFlashback](https://github.com/kwangsoo-assemble/MCmod_FiguraFlashback))로, 그 밖이면 그 플레이어의 아바타로 돌아간다.
@@ -978,7 +978,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 - 새 Lua API 는 없다. 바닐라 팔 · 손 아이템은 기존 `renderer:setRenderLeftArm` · `setRenderRightArm` · `vanilla_model.LEFT_ITEM` · `RIGHT_ITEM` 으로 가린다.
   Lua `render` 이벤트(맥락 `FIRST_PERSON`)는 그리기 전에 돈다.
 - 반투명은 한 렌더 타입 안에서 면을 정렬한다. 서로 파고든 반투명 부피 · 손에 든 반투명 아이템과 겹친 부피는 일부 면이 빠진다
-  (바닐라 손과 같다 — 1.21.8 · OIT 끔). 26.4.1 가지에서 Improved Transparency(OIT)를 켜면 손 패스도 OIT 로 그려 맞게 섞인다(셰이더팩이 없을 때).
+  (바닐라 손과 같다 — 1.21.8 · OIT 끔). 26.4.1 판에서 Improved Transparency(OIT)를 켜면 손 패스도 OIT 로 그려 맞게 섞인다(셰이더팩이 없을 때).
   Iris 셰이더팩에서는 반투명 뒤 반투명이 더 빠진다.
 - ⚠ **이 판보다 옛 코어(공식 Figura 포함)는 이 부모 이름을 몰라 그 파츠를 일반 몸 파츠로 그린다** — 다른 사람 화면에서 1인칭 파츠가 몸에 붙어 보인다.
   그 아바타를 보는 모든 클라이언트에 이 판이 깔린 뒤에 쓴다.
@@ -1050,7 +1050,7 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 - 이제 그 패스에서 그린 파츠 피벗의 화면 자리를 돌려준다 — 화면 가운데 기준 **GUI 픽셀**(+x 오른쪽 · +y 아래) · `renderer:setCrosshairOffset` 과 같은 단위다. 손 패스와 같은 투영(`getFov(…, false)`)으로 바꾼다.
 - 마지막 1인칭 손 패스에서 그 파츠가 안 그려졌거나(3인칭 · 숨김 · 다른 부모) 그 패스가 0.1초 넘게 지났거나 카메라 뒤면 `nil`.
 - 손 패스가 끝나는 자리에서 `post_render`(컨텍스트 `FIRST_PERSON`)가 불린다 — 거기서 읽으면 같은 프레임의 GUI(십자선 등)에 쓸 수 있다.
-- 26.4.1 가지 `0.1.6.36` 고침 — 26.4.1 에서는 그려진 파츠도 늘 `nil` 이었다(저장한 손 패스 행렬이 카메라 공간과 Y축 180° 어긋나 «카메라 뒤» 로 판정) · 고친 뒤 십자선을 피벗에 두면 피격 기울기 · 걸음 흔들림을 따라간다.
+- 26.4.1 판 `0.1.6.36` 고침 — 26.4.1 에서는 그려진 파츠도 늘 `nil` 이었다(저장한 손 패스 행렬이 카메라 공간과 Y축 180° 어긋나 «카메라 뒤» 로 판정) · 고친 뒤 십자선을 피벗에 두면 피격 기울기 · 걸음 흔들림을 따라간다.
 
 코드: `model/FiguraModelPart.java`(`savedFirstPersonMat` · `getFirstPersonScreenPos`) · `model/rendering/ImmediateAvatarRenderer.java`(FIRST_PERSON 패스 기록) · `avatar/Avatar.java`(`fpRenderStamp` · `fpProjection`)
 
@@ -1095,41 +1095,41 @@ Figura 는 리소스팩의 `assets/figura/cem/<ns>/<type>.nbt` 를 **그 종류�
 새 믹스인 · 명령 · Lua API 의 등록과 문서 문자열은 `figura-common.mixins.json` · `commands/FiguraCommands.java` ·
 `lua/FiguraAPIManager.java` · `lua/docs/` · `assets/figura/lang/en_us.json` 에 모여 있다.
 
-## 26.4.1 가지 (시험판)
+## 26.4.1 판 (main)
 
-Minecraft **26.4.1** 용 시험 가지 [`26.4.1`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/26.4.1) 가 따로 있다.
-main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4.1`)에 같은 글로 둔다.
+2026-12-18 부터 `main` 이 Minecraft **26.4.1** 판이다. 1.21.8 판은 가지 [`1.21.8`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/1.21.8) 로 옮겼다.
+이 README 는 두 가지(`main` · `1.21.8`)에 같은 글로 둔다. 이 절 밖의 설명은 1.21.8 판 기준이고, 여기에는 26.4.1 판에서 다른 것을 적는다.
 26.3 은 지원하지 않는다 — 처음에 26.3 으로 옮겼고, 그 가지를 26.4.1 로 올린 뒤 26.3 가지는 지웠다(옛 `+26.3` 릴리스는 남아 있다).
 
 | 항목 | 값 |
 |---|---|
 | 게임 버전 | Minecraft 26.4.1 (Fabric) |
 | Java | 25 |
-| 모드 버전 | `0.1.6.49+26.4.1` — 넷째 자리는 이 가지의 판 번호다 (main 과 따로 센다) |
+| 모드 버전 | `0.1.6.50+26.4.1` — 넷째 자리는 26.4.1 판의 판 번호다 (1.21.8 판과 따로 센다) |
 | 바탕 | [NoFigura](https://github.com/Stranik2504/NoFigura) 의 `26.3` 가지 (Figura 의 26.x 이식 · `ce0017d2` 까지 · 그쪽 Vulkan 렌더 포함) 위에 이 포크의 변경을 얹었다 |
-| 짝 플러그인 | 두 플러그인 저장소의 `26.4.1` 가지 (Paper · Purpur 26.4.1) — FiguraFSB `0.1.6.2+26.4` · FiguraController `0.2.3+26.4` |
-| 릴리스 | `v0.1.6.49+26.4.1` — 1.21.8 판과 섞이지 않게 «Latest» 로 표시하지 않는다 |
+| 짝 플러그인 | 두 플러그인 저장소의 `main` (Paper · Purpur 26.4.1) — FiguraFSB `0.1.6.2+26.4.1` · FiguraController `0.2.3+26.4.1` |
+| 릴리스 | `v0.1.6.50+26.4.1` — `main` 의 «Latest» · 1.21.8 판 릴리스는 꼬리 없는 태그다 |
 
-- **들어간 것** — main 0.1.6.18 까지의 모든 것:
+- **들어간 것** — 1.21.8 판 0.1.6.18 까지의 모든 것:
   FSB 클라이언트(연결 · 업로드 · 다운로드 · 핑) · 다른 플레이어 아바타의 서버 패킷 · `server_data` · 싱글 로컬 모드 ·
   버전 넷째 자리 · 데이터 고정 · 폴더 컴파일 캐시 · Flashback 패킷 받기 · 새 명령(8 · 9 · 12) · `FirstPerson` 부모 타입(18) · 몸이 내려가 있던 동안 바뀐 서버 상태를 쥐었다가 주기(27) ·
   파츠별 발광(붙은 갑옷 · 든 아이템 포함 · 1인칭에서도 · 6) · 1인칭 렌더 수정(7) · 몹(CEM) 아바타의 렌더 손질 · 바닐라 통째 숨기기 · 이름표 숨기기 · 이름 조건 · 이름마다 아바타(12) ·
   남 세팅용 옷장 화면(17) · 손 아이템 피벗을 1인칭 · HUD 에서도 · HUD 파츠 층(19) · 글 태스크 그린 폭 · 높이(20) · 가벼운 디버그 라이브러리(21) · 열린 화면 제목(22) ·
   엔티티 발광에서 파츠 빼기(23) · 1인칭 손 패스의 파츠 화면 위치(24) · 작은 강체 묶음 `physics`(25) · 셰이더 켬 엔드 포탈 · 숨은 손 아이템 피벗(26).
-  main 의 «옷장 업로드 두 갈래» 는 없다 — 아래 «공식 클라우드 연결 없음».
-- **main 과 다른 것**
+  1.21.8 판의 «옷장 업로드 두 갈래» 는 없다 — 아래 «공식 클라우드 연결 없음».
+- **1.21.8 판과 다른 것**
   - 이 포크가 쓴 채팅, 오류, 문서 글은 줄표와 가운뎃점, 말줄임표, 화살표 대신 평범한 부호(`,` `.` `:` `...` `->`)를 쓴다(`0.1.6.37+26.4`).
   - HUD 파츠 층은 26.4.1 이 GUI 를 모으는 차례를 따른다. 셋이 바뀌었다:
     핫바 묶음 안은 하트 → 경험치 → 핫바 → 아이템 이름 차례다 · F3 디버그 화면은 화면 · 토스트 뒤에 모인다 ·
     자막은 맨 끝이다. 아래에서 위로 전체 차례:
     `BOTTOM · CAMERA_OVERLAY · CROSSHAIR · STATUS_BARS · EXPERIENCE · HOTBAR · ITEM_NAME · EFFECTS · BOSS_BAR · SLEEP · SCOREBOARD · ACTIONBAR · TITLE · CHAT · PLAYER_LIST · SCREEN_BACKGROUND · CHAT_FOCUSED · SCREEN · SCREEN_CARRIED · TOOLTIP · DEBUG · SUBTITLES · TOP`.
-    층 이름은 main 과 같고, 보이는 z 범위는 −10000 ~ +10000 이다.
+    층 이름은 1.21.8 판과 같고, 보이는 z 범위는 −10000 ~ +10000 이다.
   - [VanillaHUD](https://modrinth.com/mod/vanillahud) 가 있으면(`0.1.6.17+26.4`): VanillaHUD 는 가로챈 요소(하트 · 핫바 · 경험치 …)를 바닐라 HUD 뒤에 다시 그린다.
     그래서 그 요소의 층은 미뤘다가 그 직후에 넣는다. 파츠는 옮겨진 요소 위에 남는다.
     대신 그 층은 VanillaHUD 가 안 건드리는 바닐라 요소(채팅 글 등)보다도 위에 온다.
     VanillaHUD 가 없으면 달라지는 것이 없다.
   - `setGlow(false)` 는 26.x 발광(파츠를 바깥선 단계에 다시 보낸다) 위에 다시 짰다 — 동작은 같다.
-- **26.4.1 에만 있는 것 — 촬영용 구조 개편 (`0.1.6.18` ~ `0.1.6.21`)** — 촬영 화면은 그대로 두고, 남의 아바타를 그리는 값을 줄인다. main 에는 없다.
+- **26.4.1 에만 있는 것 — 촬영용 구조 개편 (`0.1.6.18` ~ `0.1.6.21`)** — 촬영 화면은 그대로 두고, 남의 아바타를 그리는 값을 줄인다. 1.21.8 판에는 없다.
   - **실측 도구** (`0.1.6.18`) — `/figura perf [초]`(1 ~ 120 · 기본 10)는 그 동안 아바타마다 틱 · 월드 렌더 Lua · 렌더 Lua · 파츠 순회 · 정점 쓰기 시간과 그린 파츠 · 면 · 건너뜀 수를 모은다.
     결과는 `figura/perf/perf_<시각>.txt` 와 로그에 쓰고, 채팅에는 한 줄만 낸다. `/figura perf size` 는 불러온 아바타마다 면 · 파츠 · 텍스처 수를 보인다.
     `0.1.6.39` 부터 칸이 셋 더 있다 — 애니 적용(ms/프레임) · 대기열 이벤트(핑 등 · ms/초와 개수/초) · 메인 스레드 할당(KB/프레임 · 정점 쓰기는 빠짐).
@@ -1242,7 +1242,7 @@ main(1.21.8)은 그대로이고, 이 README 는 두 가지(`main` · `26.4.1`)�
   OIT 를 켜면 Figura 가 만든 섞기 렌더 타입 `BLURRY` · `CUTOUT_EMISSIVE_SOLID` 가 반투명 정렬을 잃던 것(바닐라 OIT 짝을 붙였다) ·
   OIT 를 켜면 반투명 바탕 위 반짝임(`GLINT` · `GLINT2` · `TEXTURED_GLINT`)이 안 보이던 것
   («빛만 더하는» OIT 짝 — 앞의 반투명만큼 가려진다 · 반짝임 파츠가 있어도 프레임 비용은 측정 오차 안).
-- **알려진 문제** — 관리자가 아직 이 가지를 게임에서 다 확인하지 않았다 ·
+- **알려진 문제** — 관리자가 아직 26.4.1 판을 게임에서 다 확인하지 않았다 ·
   OIT 를 켜면 반짝임이 맨 앞 면만이 아니라 겹친 반투명 면마다 얹혀 OIT 끔보다 밝다 ·
   바탕 없이 반짝임만 주 렌더 타입으로 둔 파츠는 OIT 켬에서만 보인다(OIT 끔 · 1.21.8 에서는 안 보인다) — 이 둘은 26.3 에서 본 것이고 26.4.1 에서 다시 보지 않았다 ·
   Iris 셰이더팩에서 `END_PORTAL` · `END_GATEWAY` · `TEXTURED_PORTAL` 이 검게 나온다 ·
