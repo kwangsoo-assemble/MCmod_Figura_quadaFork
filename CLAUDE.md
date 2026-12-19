@@ -23,7 +23,7 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
 - 레포 이름 규칙 — `MCmod_` / `MCplugin_` + 프로젝트 이름 (+ 포크는 `_quadaFork`). 버전은 `기본버전.N` — 업스트림 버전 뒤 넷째 자리가 포크 판 번호다(2026-10-23 M41 · 그 전 꼬리 `-but-ai-edited.N`).
 - ★ **버전 · 릴리스** (🙋 2026-10-10 «기능 업데이트 할때마다 버전명 올리는 처리»): jar 에 들어가는 코드가 바뀌면 `gradle.properties` 의 `mod_version` 를 올린다 —
   포크는 `기본버전.N` 의 **N+1**(원본 버전이 바뀌면 원본을 따르고 `.1` 부터). 그 작업의 **첫 코드 수정과 함께** 올리고(같은 작업의
-  시험 배포는 같은 버전) → 빌드 · 배포 · 🎬 → `repos.py release core`(태그 + GitHub Release 에 jar). 문서만 바뀌면 안 올린다.
+  시험 배포는 같은 버전) → 빌드 · 배포 · 이 PC 시험 통과 → 그 턴에 `repos.py release core`(태그 + GitHub Release 에 jar). 문서만 바뀌면 안 올린다.
   안 올리면 `repos.py status` 가 `VERSION_STALE` · 올리고 안 내면 `UNRELEASED` 로 빨갛다.
   ⚠ 애드온(Silly · FiguraSVC · ShaderFX · Flashback)의 `.libs` 코어 jar 참조(빌드 설정)는 **그 애드온이 새 공개 API 를 쓸 때만** 바꾼다
   (아래 «이 포크에 의존하는 애드온 모드» — 0.1.6.5 · 0.1.6.6 은 안 바꿨다) · FSB ↔ 코어 비교는 꼬리를 뗀다(`FiguraMod.COMPARE_VERSION`)라 N 만 올려도 짝은 안 깨진다
