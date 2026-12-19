@@ -10,6 +10,7 @@ import org.figuramc.figura.avatar.AvatarManager;
 import org.figuramc.figura.avatar.AvatarSource;
 import org.figuramc.figura.avatar.UserData;
 import org.figuramc.figura.avatar.local.CacheAvatarLoader;
+import org.figuramc.figura.avatar.local.LocalAvatarLoader;
 import org.figuramc.figura.compat.FlashbackCompat;
 import org.figuramc.figura.ducks.ServerDataAccessor;
 import org.figuramc.figura.gui.FiguraToast;
@@ -106,7 +107,10 @@ public abstract class FSB {
             if (!resync) FiguraToast.sendToast(FiguraText.of("backend.fsb_connected"));
             connectedPlayers.clear();
             connectedPlayers.addAll(packet.connectedPlayers());
+            // ⚠ clearAllAvatars 는 옷장 로컬 아바타까지 내린다 — 다시 악수(서버 /reload)면 경로를 쥐고 다시 입힌다
+            java.nio.file.Path localPath = resync && !AvatarManager.localUploaded ? LocalAvatarLoader.getLastLoadedPath() : null;
             AvatarManager.clearAllAvatars();
+            if (localPath != null) AvatarManager.loadLocalAvatar(localPath);
             // server_data — 서버에 «준비됨»(HELLO). 다시 악수(서버가 세션을 잃음)여도 보낸다 — 서버가 RESET + 전부로 답한다
             org.figuramc.figura.serverdata.ServerDataStore.sendHello();
         }
