@@ -193,6 +193,7 @@ SemVer pre-release tag (`0.1.6-but-ai-edited.3`).
 - `Version` reads, compares and prints the fourth number **only when it is present** — upstream-style versions (`0.1.5`) stay as they are.
   Older forks and the official Figura read `0.1.6.8` as an invalid version and skip the comparison (avatars still show).
 - Fabric Loader accepts a fourth number, so other mods' `figura >=0.1.6` requirements are met.
+- The version inside the jar (what the mod list shows) looks like `0.1.6.50+26.4.1` — unlike upstream, no git hash (`-741b6afa`) is appended (26.4.1 branch, from `0.1.6.50`). The fourth number goes up with every change, so the hash is not needed.
 
 Code: root `gradle.properties` · `utils/Version.java` · `FiguraMod.java` (`COMPARE_VERSION`) · `avatar/Avatar.java` · `backend2/NetworkStuff.java` ·
 `gui/screens/WardrobeScreen.java`
@@ -832,6 +833,7 @@ ex)
 - `Version` 은 넷째 자리가 **있을 때만** 읽고 · 비교하고 · 문자열로 되돌린다 — 업스트림 꼴(`0.1.5`)은 그대로다. 옛 포크 · 공식 Figura 는
   `0.1.6.8` 를 «잘못된 버전» 으로 읽어 비교를 건너뛴다(아바타는 그대로 보인다).
 - Fabric Loader 는 넷째 자리를 받는다 — 다른 모드의 `figura >=0.1.6` 조건도 채운다.
+- jar 안 판(모드 목록에 보이는 것)은 `0.1.6.50+26.4.1` 꼴이다 — 업스트림처럼 git 해시(`-741b6afa`)를 붙이지 않는다(26.4.1 가지 `0.1.6.50` 부터). 판은 바뀔 때마다 넷째 자리를 올리므로 해시가 필요 없다.
 
 코드: 루트 `gradle.properties` · `utils/Version.java` · `FiguraMod.java` (`COMPARE_VERSION`) · `avatar/Avatar.java` · `backend2/NetworkStuff.java` ·
 `gui/screens/WardrobeScreen.java`
