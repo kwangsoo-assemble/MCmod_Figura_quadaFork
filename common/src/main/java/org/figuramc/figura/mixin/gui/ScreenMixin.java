@@ -2,6 +2,7 @@ package org.figuramc.figura.mixin.gui;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 public class ScreenMixin {
+
+    // 바닐라 화면은 모두 이 메서드로 흐림을 요청한다 — 어두운 배경(extractMenuBackground)은 따로라 그대로 그려진다
+    @Inject(at = @At("HEAD"), method = "extractBlurredBackground", cancellable = true)
+    private void figura$screenBlur(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if (AvatarManager.panic || Minecraft.getInstance().player == null)
+            return;
+        Avatar avatar = AvatarManager.getAvatarForPlayer(FiguraMod.getLocalPlayerUUID());
+        if (avatar != null && avatar.luaRuntime != null && !avatar.luaRuntime.renderer.screenBlur)
+            ci.cancel();
+    }
 
     @Inject(at = @At("HEAD"), method = "defaultHandleClickEvent", cancellable = true)
     private static void handleComponentClicked(ClickEvent event, Minecraft minecraft, Screen screen, CallbackInfo ci) {

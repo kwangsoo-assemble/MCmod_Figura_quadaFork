@@ -453,6 +453,34 @@ public class RendererAPI {
         return setPostEffect(effect);
     }
 
+    // 화면(ESC · 다이얼로그 …) 뒤 바닐라 흐림 — false 면 안 건다 · 내 아바타 것만 읽는다(mixin/gui/ScreenMixin)
+    public boolean screenBlur = true;
+
+    @LuaWhitelist
+    @LuaMethodDoc("renderer.should_blur_screen")
+    public boolean shouldBlurScreen() {
+        return screenBlur;
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(
+                    argumentTypes = Boolean.class,
+                    argumentNames = "enabled"
+            ),
+            aliases = "screenBlur",
+            value = "renderer.set_screen_blur"
+    )
+    public RendererAPI setScreenBlur(Boolean enabled) {
+        this.screenBlur = enabled == null || enabled;
+        return this;
+    }
+
+    @LuaWhitelist
+    public RendererAPI screenBlur(Boolean enabled) {
+        return setScreenBlur(enabled);
+    }
+
     // HUD 후처리 층 — HUD 위 · 화면(인벤토리 판 · 열린 채팅) 밑 한 곳 · 카메라 주인 것만 돈다(gui/FiguraHudPostEffect · 하네스 M90 S6)
     public Identifier hudPostEffect;
     public FiguraHudPostEffect.Layout hudPostLayout;

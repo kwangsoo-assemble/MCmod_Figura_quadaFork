@@ -15,7 +15,7 @@ It also adds server-owned states (`server_data`), a single-player local mode, re
 
 | | 26.4.1 (`main`) | 1.21.8 ([`1.21.8`](https://github.com/kwangsoo-assemble/MCmod_Figura_quadaFork/tree/1.21.8) branch) |
 |---|---|---|
-| Version | `0.1.6.50+26.4.1` | `0.1.6.20` (latest release `v0.1.6.18`) |
+| Version | `0.1.6.51+26.4.1` | `0.1.6.20` (latest release `v0.1.6.18`) |
 | Loader | Fabric only | Fabric only |
 | Java | 25 | 21 |
 | Based on | The `26.3` branch of [NoFigura](https://github.com/Stranik2504/NoFigura), a 26.x port of Figura | A 1.21.8 port of Figura 0.1.5, plus the Figura 0.1.6 features |
