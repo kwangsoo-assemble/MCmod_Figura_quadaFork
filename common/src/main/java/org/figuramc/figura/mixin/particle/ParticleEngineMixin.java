@@ -20,7 +20,8 @@ public abstract class ParticleEngineMixin implements ParticleEngineAccessor {
     @Shadow
     @Final
     private ParticleResources resourceManager;
-    @Unique private final HashMap<Particle, UUID> particleMap = new HashMap<>();
+    // ⚠ 약한 참조여야 한다 — 죽은 파티클이 명단에서 안 빠지는 길이 있다(AsyncParticles 는 ParticleGroup.tickParticles 를 안 지난다 · 차원 이동은 엔진 쪽만 비운다)
+    @Unique private final Map<Particle, UUID> particleMap = new WeakHashMap<>();
 
     @Override @Intrinsic
     public <T extends ParticleOptions> Particle figura$makeParticle(T parameters, double x, double y, double z, double velocityX, double velocityY, double velocityZ) {
