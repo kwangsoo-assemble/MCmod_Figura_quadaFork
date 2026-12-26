@@ -165,7 +165,7 @@ public enum FiguraRenderTypes {
         // 1.21.8 SOLID — 텍스처 없이 꼭짓점 색 하나로 채운다(entitySolid 는 텍스처를 입혀 모습이 다르다)
         public static final RenderType SOLID = RenderType.create(
                 "figura_solid",
-                RenderSetup.nonOitBuilder(FiguraRenderPipelines.FIGURA_SOLID_COLOR)
+                RenderSetup.builder(FiguraRenderPipelines::solidColor)
                         .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
                         .createRenderSetup()
         );
@@ -228,7 +228,7 @@ public enum FiguraRenderTypes {
         }
 
         private static RenderPipeline buildGlintOit(OitStage stage) {
-            RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            return finishOit(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
                     .withBindGroupLayout(BindGroupLayouts.PROJECTION)
                     .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
                     .withBindGroupLayout(BindGroupLayouts.FOG)
@@ -238,13 +238,36 @@ public enum FiguraRenderTypes {
                     .withCull(false)
                     .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
                     .withPrimitiveTopology(PrimitiveTopology.QUADS)
-                    .withShaderDefine("OIT_ADDITIVE");
+                    .withShaderDefine("OIT_ADDITIVE"), stage, "glint");
+        }
+
+        // SOLID 의 OIT 짝 — FIGURA_SOLID_COLOR 와 같은 묶음 · 꼭짓점. 짝이 없으면 OIT 를 켤 때 solid 단계로 가서 깊이를 쓰고 뒤 반투명을 지운다
+        private static final Map<OitStage, RenderPipeline> SOLID_OIT = new EnumMap<>(OitStage.class);
+
+        public static RenderPipeline solidColor(@Nullable OitStage stage) {
+            if (stage == null)
+                return FIGURA_SOLID_COLOR;
+            return SOLID_OIT.computeIfAbsent(stage, FiguraRenderPipelines::buildSolidOit);
+        }
+
+        private static RenderPipeline buildSolidOit(OitStage stage) {
+            return finishOit(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                    .withVertexShader("core/position_color")
+                    .withFragmentShader("core/position_color")
+                    .withCull(false)
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                    .withPrimitiveTopology(PrimitiveTopology.QUADS), stage, "solid_color");
+        }
+
+        private static RenderPipeline finishOit(RenderPipeline.Builder builder, OitStage stage, String name) {
             builder.withSnippet(switch (stage) {
                 case DEPTH_BOUNDS -> RenderPipelines.OIT_DEPTH_BOUNDS_SNIPPET;
                 case TRANSMITTANCE -> RenderPipelines.OIT_TRANSMITTANCE_SNIPPET;
                 case ACCUMULATE -> RenderPipelines.OIT_ACCUMULATE_SNIPPET;
             });
-            return builder.withLocation(FiguraIdentifier.of("pipeline/oit_" + stage.name().toLowerCase(java.util.Locale.ROOT) + "_glint")).build();
+            return builder.withLocation(FiguraIdentifier.of("pipeline/oit_" + stage.name().toLowerCase(java.util.Locale.ROOT) + "_" + name)).build();
         }
 
         private static RenderPipeline copyEntitySolid(String path) {

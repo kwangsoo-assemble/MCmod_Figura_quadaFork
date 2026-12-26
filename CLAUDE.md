@@ -302,6 +302,7 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
 
 24. **26.3 가지 — Figura 자체 섞기 렌더 타입 OIT 짝** (2026-10-24, 하네스 `projects/mc_repositories` M46 · 0.1.6.7+26.3 · ✅ 인게임 확인 — 파고든 `BLURRY` · `CUTOUT_EMISSIVE_SOLID` · 월드 큐브와 손 색유리 · OIT 끔 · Iris · OpenGL · Vulkan):
     - OIT 를 켜면 `FiguraSubmitUtils` 가 OIT 짝 없는 섞기 렌더 타입을 solid 로 보내 섞는 순서를 잃었다
+    - ⚠ 26.4.1 — 짝 없는 `nonOitBuilder` 는 OIT 단계에 `null` 을 돌려준다. `supportsOit` 가 그것을 «짝 있음» 으로 읽어 `SOLID` 아바타를 보면 튕겼다(`0.1.6.53` 에서 고침 · `SOLID` 도 짝 `solidColor(stage)` — 바닐라 `core/position_color` 가 OIT 단계를 안다). 섞는 새 렌더 타입은 `RenderSetup.builder(단계 → 파이프라인)` 으로 만든다
     - `FiguraRenderTypes` — `BLURRY` 에 `.setOitPipelines(RenderPipelines.OIT_ENTITY)`(바닐라 entity_translucent 와 같은 설정 · 흐린 샘플러만 다름) ·
       `CUTOUT_EMISSIVE_SOLID` 에 `.setOitPipelines(RenderPipelines.OIT_BEACON_BEAM)`(반투명 beacon_beam 과 같은 파이프라인)
     - ⚠ `TEXTURED_GLINT` 는 짝 없음(바닐라 GLINT 반짝임도 없다 · 더하기 섞기) — OIT 켬이면 불투명 단계라 반투명 바탕 위에서는 «깊이 같음» 으로 얹을 깊이가 없어 안 보였다 → 25 에서 풀림
