@@ -1638,6 +1638,8 @@
     "figura.docs.renderer.get_root_rotation_allowed": "Gets if the model should have root rotations applied",
     "figura.docs.renderer.set_hidden_item_pivots_hide_vanilla": "If true, a hand item pivot that is hidden (itself or a parent) counts as rendered, so the vanilla held item is not drawn\nDefault false",
     "figura.docs.renderer.get_hidden_item_pivots_hide_vanilla": "Gets if hidden hand item pivots hide the vanilla held item",
+    "figura.docs.renderer.set_vanilla_item_motion": "Sets if items on the hand item pivots also get the motion vanilla adds to the item itself (spear stab and spear aim)\nOn by default, turn it off when your own animation moves the item pivot\nnil turns it on",
+    "figura.docs.renderer.is_vanilla_item_motion": "Gets if items on the hand item pivots get the vanilla item motion",
     "figura.docs.renderer.set_cull_radius": "Sets the culling radius in blocks around the entity position. The entity (and this avatar) is skipped when that sphere is outside the view\nnil = automatic (farthest model vertex x 2, at least 2). false = never cull",
     "figura.docs.renderer.get_cull_radius": "Gets the culling radius in blocks, or false if culling is off for this avatar",
     "figura.docs.sounds": "A global API which is used to play Minecraft sounds\nAccessed using the name \"sounds\"",

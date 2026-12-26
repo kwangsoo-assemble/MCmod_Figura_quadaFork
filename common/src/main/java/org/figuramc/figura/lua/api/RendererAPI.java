@@ -890,6 +890,34 @@ public class RendererAPI {
         return hiddenItemPivotsHideVanilla;
     }
 
+    // 손 아이템 피벗에 바닐라 아이템 모션(창 찌르기 · 겨누기)을 건다 — 기본 켜짐(mixin ItemInHandLayerMixin)
+    public boolean vanillaItemMotion = true;
+
+    @LuaWhitelist
+    @LuaMethodDoc(
+            overloads = @LuaMethodOverload(
+                    argumentTypes = Boolean.class,
+                    argumentNames = "enabled"
+            ),
+            aliases = "vanillaItemMotion",
+            value = "renderer.set_vanilla_item_motion"
+    )
+    public RendererAPI setVanillaItemMotion(Boolean enabled) {
+        this.vanillaItemMotion = enabled == null || enabled;
+        return this;
+    }
+
+    @LuaWhitelist
+    public RendererAPI vanillaItemMotion(Boolean enabled) {
+        return setVanillaItemMotion(enabled);
+    }
+
+    @LuaWhitelist
+    @LuaMethodDoc("renderer.is_vanilla_item_motion")
+    public boolean isVanillaItemMotion() {
+        return vanillaItemMotion;
+    }
+
     // 아바타 컬링 반경(블록) — null = 자동(모델 반경 × 2 · 최소 2) · cullOff = 컬링 안 함(늘 그림) (하네스 M79 구조개편 T3)
     public Double cullRadius;
     public boolean cullOff;

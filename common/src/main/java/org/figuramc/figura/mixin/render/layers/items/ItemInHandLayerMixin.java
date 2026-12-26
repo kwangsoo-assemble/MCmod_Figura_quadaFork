@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.effects.SpearAnimations;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwingAnimationType;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
@@ -61,6 +63,7 @@ public abstract class ItemInHandLayerMixin<S extends ArmedEntityRenderState, M e
             final float s = 16f;
             stack.scale(s, s, s);
             stack.rotateDegrees(Axis.XP, -90f);
+            figura$vanillaItemMotion(state, itemStack, humanoidArm, stack);
             // Must do this bs manually
             if (((FiguraItemStackRenderStateExtension)itemStackRenderState).figura$getItemStack().getItem() instanceof BlockItem bl && bl.getBlock() instanceof AbstractSkullBlock) {
                 Entity entity = AvatarManager.getEntity(state);
@@ -88,6 +91,18 @@ public abstract class ItemInHandLayerMixin<S extends ArmedEntityRenderState, M e
         })) {
             ci.cancel();
         }
+    }
+
+    // 바닐라가 팔과 따로 아이템에만 거는 모션(창 찌르기 · 겨누기) — 피벗 자리에도 똑같이 건다
+    @Unique
+    private void figura$vanillaItemMotion(S state, ItemStack itemStack, HumanoidArm arm, PoseStack stack) {
+        if (av.luaRuntime != null && !av.luaRuntime.renderer.vanillaItemMotion)
+            return;
+        if (state.currentSwing != null && state.currentSwing.hand().asArm(state.mainArm) == arm && state.currentSwing.animation().type() == SwingAnimationType.STAB)
+            SpearAnimations.thirdPersonAttackItem(state, stack);
+        float ticksUsingItem = state.ticksUsingItem(arm);
+        if (ticksUsingItem != 0f)
+            (arm == HumanoidArm.RIGHT ? state.rightArmPose : state.leftArmPose).animateUseItem(state, stack, ticksUsingItem, arm, itemStack);
     }
 
     @WrapOperation(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
@@ -125,3 +140,9 @@ public abstract class ItemInHandLayerMixin<S extends ArmedEntityRenderState, M e
         }
     }
 }
+
+// ════ 설명 ════
+// [figura$vanillaItemMotion] 왜: 바닐라 submitArmWithItem 은 손 자리로 옮긴 뒤 아이템에만 회전 · 밀기를 더 건다(SpearAnimations).
+//   피벗 길은 그 함수를 HEAD 에서 끊으므로 팔만 움직이고 창은 손에 굳어 있었다.
+//   피벗 행렬(위 +Y)에 X -90° 를 돌린 축은 바닐라의 scale(-1,-1,1) · X -90° · Y 180° 축과 같아서 그대로 부른다.
+//   자기 공격 애니로 피벗을 움직이는 아바타는 renderer:setVanillaItemMotion(false) 로 끈다.
