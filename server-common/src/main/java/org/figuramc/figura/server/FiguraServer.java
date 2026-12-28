@@ -154,6 +154,15 @@ public abstract class FiguraServer {
         userManager().tick();
     }
 
+    /** 유저를 접속 상태로 올리고 악수를 보낸 뒤, 다른 접속자에게 알린다. */
+    public final void connectUser(UUID uuid) {
+        FiguraUser user = userManager.setupOnlinePlayer(uuid);
+        user.sendPacket(getHandshake(uuid));
+        userManager.forEachUser(u -> {
+            if (u != user) u.sendPacket(new S2CConnectedPacket(uuid));
+        });
+    }
+
     public final S2CBackendHandshakePacket getHandshake(UUID newUser) {
         ArrayList<UUID> connectedUsers = new ArrayList<>();
         userManager.forEachUser(user -> connectedUsers.add(user.uuid()));

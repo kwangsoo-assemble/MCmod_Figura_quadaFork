@@ -103,6 +103,7 @@ public final class FiguraUserManager {
     }
 
     public void onUserLeave(UUID player) {
+        parent.avatarManager().dropIncoming(player);
         users.computeIfPresent(player, (uuid, pl) -> {
             saveUser(pl, false);
             pl.setOffline();

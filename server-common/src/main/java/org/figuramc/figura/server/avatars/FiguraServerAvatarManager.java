@@ -43,6 +43,11 @@ public final class FiguraServerAvatarManager {
         incomingAvatarHandler.acceptChunk(uploader.uuid(), streamId, data, finalChunk);
     }
 
+    /** 나간 사람이 올리다 만 스트림을 버린다 — 클라는 다시 접속하면 streamId 를 0 부터 다시 쓴다. */
+    public void dropIncoming(UUID uploader) {
+        incomingAvatarHandler.dropUploader(uploader);
+    }
+
     public boolean avatarExists(Hash hash) {
         var future = Events.call(new AvatarExistenceFetchEvent(hash));
         if (future.returned()) return future.returnValue();
@@ -385,6 +390,12 @@ public final class FiguraServerAvatarManager {
                     new AvatarIncomingStream(uploader, streamId, avatarId, avatarHash, avatarEHash)
             );
             hashesToUploads.computeIfAbsent(avatarHash, h -> new ArrayList<>()).add(key);
+        }
+
+        private void dropUploader(UUID uploader) {
+            streams.keySet().removeIf(key -> key.uploader().equals(uploader));
+            hashesToUploads.values().forEach(keys -> keys.removeIf(key -> key.uploader().equals(uploader)));
+            hashesToUploads.values().removeIf(ArrayList::isEmpty);
         }
 
         public void acceptChunk(UUID uuid, int streamId, byte[] data, boolean finalChunk) {
