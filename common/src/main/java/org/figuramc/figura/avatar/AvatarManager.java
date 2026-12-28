@@ -334,6 +334,15 @@ public class AvatarManager {
         FiguraMod.LOGGER.info("Cleared all avatars");
     }
 
+    // 월드를 나갔다 — 전부 내린다. 옷장에서 고른 로컬 아바타는 새로 읽어 둔다(FSB 다시 악수와 같은 꼴 · 게임을 끄는 중이면 안 읽는다)
+    public static void leaveWorld(boolean keepLocal) {
+        Path localPath = keepLocal && !localUploaded ? LocalAvatarLoader.getLastLoadedPath() : null;
+        resetPinsAndLock();
+        clearAllAvatars();
+        WorldAPI.forgetWorld();
+        if (localPath != null) loadLocalAvatar(localPath);
+    }
+
     // reloads an avatar
     public static void reloadAvatar(UUID id) {
         Path pinned = PINNED_USERS.get(id);

@@ -55,6 +55,11 @@ public class WorldAPI {
         return cached;
     }
 
+    /** 월드를 나갔다 — 놓지 않으면 나간 월드가 청크째 메모리에 남는다 */
+    public static void forgetWorld() {
+        cached = null;
+    }
+
     @LuaWhitelist
     @LuaMethodDoc(
             overloads = {

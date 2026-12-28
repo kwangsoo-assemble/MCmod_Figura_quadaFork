@@ -28,12 +28,16 @@ import java.util.*;
 )
 public class HttpRequestsAPI {
     private final NetworkingAPI parent;
-    private final HttpClient httpClient;
+
+    // 처음 요청할 때 하나만 만들어 함께 쓴다 — HttpClient 는 만들자마자 스레드를 하나 띄워 아바타마다 두면 그 수만큼 쌓인다
+    private static final class SharedClient {
+        private static final HttpClient INSTANCE = HttpClient.newHttpClient();
+    }
+
     private static final List<String> disallowedHeaders = Arrays.asList("Host", "X-Forwarded-Host", "X-Host");
 
     HttpRequestsAPI(NetworkingAPI parent) {
         this.parent = parent;
-        httpClient = HttpClient.newBuilder().build();
     }
 
     @LuaWhitelist
@@ -284,7 +288,7 @@ public class HttpRequestsAPI {
             parent.parent.log(NetworkingAPI.LogSource.HTTP, Component.literal("Sent %s request to %s".formatted(method, uri)));
             HttpRequest req = this.getRequest();
             FiguraFuture<HttpResponse> future = new FiguraFuture<>();
-            var asyncResponse = parent.httpClient.sendAsync(req, java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+            var asyncResponse = SharedClient.INSTANCE.sendAsync(req, java.net.http.HttpResponse.BodyHandlers.ofInputStream());
             asyncResponse.whenCompleteAsync((response, t) -> {
                 if (t != null) future.error(t);
                 else future.complete(new HttpResponse(new FiguraInputStream(parent.parent.owner, response.body()),

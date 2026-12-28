@@ -243,6 +243,8 @@ public class Avatar {
             }
 
             loaded = true;
+            // 읽는 동안 이미 내려졌다 — 방금 만든 텍스처 · 버퍼는 닫아 줄 사람이 없다
+            if (cleaned) clean();
         });
     }
 
@@ -1292,9 +1294,13 @@ public class Avatar {
      * closes the native texture resources.
      * also closes and stops this avatar sounds
      */
+    private volatile boolean cleaned = false;
+
     public void clean() {
+        cleaned = true;
         if (renderer != null)
             renderer.invalidate();
+        org.figuramc.figura.gui.FiguraPortraitRenderer.release(this);
 
         // 자기 몸 표시(충돌 상자 · 달리기 먼지)를 바닐라로 — host:setBoundingBoxScale · setSprintParticles
         org.figuramc.figura.utils.HostBody.release(this);

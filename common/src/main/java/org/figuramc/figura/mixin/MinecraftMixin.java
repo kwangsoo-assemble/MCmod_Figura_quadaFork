@@ -41,6 +41,8 @@ public abstract class MinecraftMixin {
     @Shadow public Gui gui;
     @Shadow public abstract Entity getCameraEntity();
 
+    @Shadow private volatile boolean running;
+
     @Unique
     private boolean scriptMouseUnlock = false;
 
@@ -128,6 +130,13 @@ public abstract class MinecraftMixin {
     @Inject(at = @At("HEAD"), method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V")
     private void onDisconnect(Screen screen, boolean keepResourcePacks, boolean stopSound, CallbackInfo ci) {
         FSB.instance().onDisconnect();
+    }
+
+    // ⚠ 바닐라 disconnect 는 clearClientLevel 을 부르지 않는다(그쪽은 서버의 재설정 단계만) — 여기서 안 비우면 나갈 때마다 아바타가 메모리에 남는다
+    @Inject(at = @At("RETURN"), method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V")
+    private void afterDisconnect(Screen screen, boolean keepResourcePacks, boolean stopSound, CallbackInfo ci) {
+        AvatarManager.leaveWorld(this.running);
+        FiguraLuaPrinter.clearPrintQueue();
     }
 
     @Inject(at = @At("HEAD"), method = "runTick")

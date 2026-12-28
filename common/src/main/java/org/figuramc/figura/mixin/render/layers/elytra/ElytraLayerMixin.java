@@ -129,8 +129,14 @@ public abstract class ElytraLayerMixin<T extends LivingEntity, S extends Humanoi
 
         if (renderedPivot) {
             poseStack.popPose();
+            figura$avatar = null;
             ci.cancel();
         }
+    }
+
+    @Inject(at = @At("RETURN"), method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/HumanoidRenderState;FF)V")
+    public void figura$forgetAvatar(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int i, S humanoidRenderState, float f, float g, CallbackInfo ci) {
+        figura$avatar = null;
     }
 
     public void submitElytraPivot(S state, PoseStack poseStack, SubmitNodeCollector nodeCollector, int light, ElytraModel elytraModel) {

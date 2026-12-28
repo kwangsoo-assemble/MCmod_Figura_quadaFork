@@ -41,8 +41,16 @@ public class FiguraPortraitRenderer extends PictureInPictureRenderer<FiguraPortr
             "Portrait-PIP - " + this.getClass().getSimpleName()
     );
     private final SubmitNodeStorage submitNodeStorage = new SubmitNodeStorage();
-    Map<Avatar, TextureEntry> avatarToTexture = new HashMap<>();
+    // 렌더 스레드에서만 만진다 · 아바타가 내려가면 release 가 뺀다
+    private static final Map<Avatar, TextureEntry> avatarToTexture = new HashMap<>();
     private boolean renderSkin;
+
+    public static void release(Avatar avatar) {
+        Minecraft.getInstance().execute(() -> {
+            TextureEntry entry = avatarToTexture.remove(avatar);
+            if (entry != null) entry.close();
+        });
+    }
 
     @Override
     public @NonNull Class<FiguraPortraitRenderState> getRenderStateClass() {
@@ -232,12 +240,9 @@ public class FiguraPortraitRenderer extends PictureInPictureRenderer<FiguraPortr
     @Override
     public void close() {
         super.close();
-        for (Map.Entry<Avatar, TextureEntry> entry : avatarToTexture.entrySet()) {
-            entry.getValue().texture.close();
-            entry.getValue().textureView.close();
-            entry.getValue().depthTexture.close();
-            entry.getValue().depthTextureView.close();
-        }
+        for (TextureEntry entry : avatarToTexture.values())
+            entry.close();
+        avatarToTexture.clear();
         avatarProjectionMatrixBuffer.close();
     }
 
@@ -247,6 +252,16 @@ public class FiguraPortraitRenderer extends PictureInPictureRenderer<FiguraPortr
         private GpuTexture depthTexture;
         private GpuTextureView depthTextureView;
         private GpuSampler sampler;
+
+        private void close() {
+            if (texture == null) return;
+            textureView.close();
+            texture.close();
+            depthTextureView.close();
+            depthTexture.close();
+            sampler.close();
+            texture = null;
+        }
 
         @Override
         public boolean equals(Object obj) {
