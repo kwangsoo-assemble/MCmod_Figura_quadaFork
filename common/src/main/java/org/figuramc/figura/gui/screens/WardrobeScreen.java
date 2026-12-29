@@ -3,6 +3,7 @@ package org.figuramc.figura.gui.screens;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.*;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
@@ -28,7 +29,9 @@ public class WardrobeScreen extends AbstractPanelScreen {
 
     private Label panic;
 
-    private Button upload, delete, back, reloadSelf, reloadAll;
+    private Button upload, reload, delete, back;
+    private ContextMenu reloadMenu;
+    private Button reloadSelf, reloadAll;
 
     public WardrobeScreen(Screen parentScreen) {
         super(parentScreen, FiguraText.of("gui.panels.title.wardrobe"));
@@ -65,30 +68,27 @@ public class WardrobeScreen extends AbstractPanelScreen {
 
         int buttX = entity.getX() + entity.getWidth() / 2;
         int buttY = entity.getY() + entity.getHeight() + 4;
-        // 다섯 버튼의 중심 사이 — 창이 좁으면 미리보기 폭 안으로 좁힌다(버튼 폭 24 아래로는 안 간다)
-        int gap = Math.max(24, Math.min(36, (modelBgSize - 24) / 4));
+        // 네 버튼의 중심 사이 — 창이 좁으면 미리보기 폭 안으로 좁힌다(버튼 폭 24 아래로는 안 간다)
+        int gap = Math.max(24, Math.min(40, (modelBgSize - 24) / 3));
+        int left = buttX - 12 - gap * 3 / 2;
 
         // upload
-        addRenderableWidget(upload = new Button(buttX - 12 - gap * 2, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/upload.png"), 72, 24, FiguraText.of("gui.wardrobe.upload.tooltip"), button -> uploadAvatar()));
+        addRenderableWidget(upload = new Button(left, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/upload.png"), 72, 24, FiguraText.of("gui.wardrobe.upload.tooltip"), button -> uploadAvatar()));
         upload.setActive(false);
 
+        // 다시 불러오기 — 셋 중 하나를 고르는 목록이 뜬다
+        addRenderableWidget(reload = new Button(left + gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_menu.tooltip"), button -> showReloadMenu()));
+        reloadMenu = new ContextMenu(reload);
+        reloadSelf = reloadMenu.addAction(FiguraText.of("gui.wardrobe.reload_self.tooltip"), null, button -> ReloadCommand.reloadSelf());
+        reloadAll = reloadMenu.addAction(FiguraText.of("gui.wardrobe.reload_all.tooltip"), null, button -> ReloadCommand.reloadAll());
+        reloadMenu.addAction(FiguraText.of("gui.wardrobe.reload.tooltip"), null, button -> reloadFromCloud());
+
+        // 선택 해제 — 그림 칸이 20 이라 24 자리 가운데에 놓는다
+        addRenderableWidget(new Button(left + gap * 2 + 2, buttY + 2, 20, 20, 0, 0, 20, FiguraIdentifier.of("textures/gui/unselect.png"), 60, 20, FiguraText.of("gui.wardrobe.unselect.tooltip"), button -> AvatarList.unselect()));
+
         // delete
-        addRenderableWidget(delete = new Button(buttX - 12 - gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/delete.png"), 72, 24, FiguraText.of("gui.wardrobe.delete.tooltip"), button -> NetworkStuff.deleteAvatar()));
+        addRenderableWidget(delete = new Button(left + gap * 3, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/delete.png"), 72, 24, FiguraText.of("gui.wardrobe.delete.tooltip"), button -> NetworkStuff.deleteAvatar()));
         delete.setActive(false);
-
-        // 클라우드에서 다시 불러오기
-        addRenderableWidget(new Button(buttX - 12, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_cloud.png"), 72, 24, FiguraText.of("gui.wardrobe.reload.tooltip"), button -> {
-            AvatarManager.clearAvatars(FiguraMod.getLocalPlayerUUID());
-            try {
-                LocalAvatarLoader.loadAvatar(null, null);
-            } catch (Exception ignored) {}
-            AvatarManager.localUploaded = true;
-            AvatarList.selectedEntry = null;
-        }));
-
-        // 내 아바타 · 모든 아바타 다시 불러오기 — 단축키와 같은 동작(왼쪽 세 버튼은 클라우드 몫)
-        addRenderableWidget(reloadSelf = new Button(buttX - 12 + gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_self.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_self.tooltip"), button -> ReloadCommand.reloadSelf()));
-        addRenderableWidget(reloadAll = new Button(buttX - 12 + gap * 2, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_all.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_all.tooltip"), button -> ReloadCommand.reloadAll()));
 
         StatusWidget statusWidget = new StatusWidget(entity.getX() + entity.getWidth() - 64, 0, 64);
         statusWidget.setY(entity.getY() - statusWidget.getHeight() - 4);
@@ -163,6 +163,31 @@ public class WardrobeScreen extends AbstractPanelScreen {
         } catch (Exception ignored) {}
         NetworkStuff.uploadAvatar(avatar);
         AvatarList.selectedEntry = null;
+    }
+
+    private void reloadFromCloud() {
+        AvatarManager.clearAvatars(FiguraMod.getLocalPlayerUUID());
+        try {
+            LocalAvatarLoader.loadAvatar(null, null);
+        } catch (Exception ignored) {}
+        AvatarManager.localUploaded = true;
+        AvatarList.selectedEntry = null;
+    }
+
+    // 버튼 바로 위 가운데에 띄운다 — 버튼 줄을 가리지 않는다
+    private void showReloadMenu() {
+        reloadMenu.setX(reload.getX() + (reload.getWidth() - reloadMenu.getWidth()) / 2);
+        reloadMenu.setY(reload.getY() - reloadMenu.getHeight());
+        reloadMenu.setVisible(true);
+        UIHelper.setContext(reloadMenu);
+    }
+
+    // 목록이 떠 있을 때 버튼을 다시 누르면 닫기만 한다(그냥 두면 닫힌 뒤 같은 클릭이 버튼에 닿아 다시 열린다)
+    @Override
+    public boolean contextMenuClick(MouseButtonEvent event, boolean bl) {
+        boolean onButton = contextMenu == reloadMenu && reloadMenu.isVisible()
+                && UIHelper.isMouseOver(reload.getX(), reload.getY(), reload.getWidth(), reload.getHeight(), event.x(), event.y(), true);
+        return super.contextMenuClick(event, bl) || onButton;
     }
 
     @Override

@@ -1,14 +1,12 @@
 package org.figuramc.figura.gui.widgets.lists;
 
 import com.mojang.blaze3d.Blaze3D;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.util.Mth;
 import org.figuramc.figura.avatar.AvatarManager;
 import org.figuramc.figura.avatar.local.LocalAvatarFetcher;
 import org.figuramc.figura.gui.screens.AbstractPanelScreen;
-import org.figuramc.figura.gui.screens.AvatarWizardScreen;
 import org.figuramc.figura.gui.widgets.Button;
 import org.figuramc.figura.gui.widgets.SearchBar;
 import org.figuramc.figura.gui.widgets.avatar.AbstractAvatarWidget;
@@ -30,19 +28,21 @@ public class AvatarList extends AbstractList {
     private final HashMap<Path, AbstractAvatarWidget> avatars = new HashMap<>();
     private final ArrayList<AbstractAvatarWidget> avatarList = new ArrayList<>();
 
+    // 목록이 놓이는 자리 — 위는 검색칸 아래 · 아래는 창틀을 덮지 않게 띄운다
+    private static final int TOP = 28, BOTTOM = 5;
+
     private int totalHeight = 0;
     private String filter = "";
 
     public static Path selectedEntry;
 
     /**
-     * 줄을 누르면 할 일 · 지금 고른 것 · 선택 해제 (2026-10-23 M42). 옷장은 {@link #HOST}(나 자신 — 예전 그대로),
+     * 줄을 누르면 할 일 · 지금 고른 것 (2026-10-23 M42). 옷장은 {@link #HOST}(나 자신 — 예전 그대로),
      * 남 세팅용 옷장은 대상 플레이어에게 입히고 고정하는 것을 넘긴다
      */
     public interface Picker {
         boolean isSelected(LocalAvatarFetcher.AvatarPath avatar);
         void pick(LocalAvatarFetcher.AvatarPath avatar);
-        void unselect();
     }
 
     public static final Picker HOST = new Picker() {
@@ -57,12 +57,13 @@ public class AvatarList extends AbstractList {
             selectedEntry = avatar.getTheActualPathForThis();
         }
 
-        @Override
-        public void unselect() {
-            AvatarManager.loadLocalAvatar(null);
-            selectedEntry = null;
-        }
     };
+
+    /** 내 아바타 선택 해제 */
+    public static void unselect() {
+        AvatarManager.loadLocalAvatar(null);
+        selectedEntry = null;
+    }
 
     public final Picker picker;
 
@@ -76,36 +77,14 @@ public class AvatarList extends AbstractList {
         super(x, y, width, height);
         this.picker = picker;
 
-        // search bar
-        children.add(new SearchBar(x + 4, y + 4, width - 8, 20, s -> {
+        // 검색칸 · 루트 폴더 열기 — 폴더 그림은 20 칸 안의 3 ~ 17 이라, 보이는 오른쪽 끝을 목록 끝(안쪽 4)에 맞춘다
+        children.add(new SearchBar(x + 4, y + 4, width - 26, 20, s -> {
             if (!filter.equals(s))
                 scrollBar.setScrollProgress(0f);
             filter = s;
         }));
-
-        // new avatar
         children.add(new Button(
-                x + width / 2 - 46, y + 28,
-                20, 20, 0, 0, 20,
-                FiguraIdentifier.of("textures/gui/new_avatar.png"),
-                60, 20,
-                FiguraText.of("gui.wardrobe.new_avatar.tooltip"),
-                button -> Minecraft.getInstance().gui.setScreen(new AvatarWizardScreen(parentScreen)))
-        );
-
-        // unselect
-        children.add(new Button(
-                x + width / 2 - 10, y + 28,
-                20, 20, 0, 0, 20,
-                FiguraIdentifier.of("textures/gui/unselect.png"),
-                60, 20,
-                FiguraText.of("gui.wardrobe.unselect.tooltip"),
-                button -> picker.unselect())
-        );
-
-        // root folder
-        children.add(new Button(
-                x + width / 2 + 26, y + 28,
+                x + width - 21, y + 4,
                 20, 20, 0, 0, 20,
                 FiguraIdentifier.of("textures/gui/folder.png"),
                 60, 20,
@@ -114,11 +93,11 @@ public class AvatarList extends AbstractList {
         );
 
         // scrollbar
-        this.scrollBar.setY(y + 48);
-        this.scrollBar.setHeight(height - 52);
+        this.scrollBar.setY(y + TOP);
+        this.scrollBar.setHeight(height - TOP - BOTTOM);
 
         // scissors
-        this.updateScissors(1, 49, -2, -50);
+        this.updateScissors(1, TOP - 1, -2, 1 - TOP - BOTTOM);
 
         // initial load
         loadContents();
@@ -148,18 +127,19 @@ public class AvatarList extends AbstractList {
         enableScissors(gui);
 
         // scrollbar
-        totalHeight = 2;
+        totalHeight = -2;
         for (AbstractAvatarWidget avatar : avatarList)
             totalHeight += avatar.getHeight() + 2;
+        int view = height - TOP - BOTTOM;
         int entryHeight = avatarList.isEmpty() ? 0 : totalHeight / avatarList.size();
 
-        scrollBar.setVisible(totalHeight > height - 49);
-        scrollBar.setScrollRatio(entryHeight, totalHeight - (height - 49));
+        scrollBar.setVisible(totalHeight > view);
+        scrollBar.setScrollRatio(entryHeight, totalHeight - view);
 
         // render list
         // 좌우 끝을 검색칸(안쪽 4)과 맞춘다 — 스크롤 막대가 있으면 막대가 오른쪽 끝에 온다
         int entryWidth = width - (scrollBar.isVisible() ? 22 : 8);
-        int yOffset = scrollBar.isVisible() ? (int) -(Mth.lerp(scrollBar.getScrollProgress(), -49, totalHeight - height)) : 49;
+        int yOffset = TOP - (scrollBar.isVisible() ? (int) Mth.lerp(scrollBar.getScrollProgress(), 0, totalHeight - view) : 0);
         boolean hidden = false;
 
         for (AbstractAvatarWidget avatar : avatarList) {
@@ -238,15 +218,16 @@ public class AvatarList extends AbstractList {
 
     public void updateScroll() {
         // store old scroll pos
-        double pastScroll = (totalHeight - getHeight()) * scrollBar.getScrollProgress();
+        int view = getHeight() - TOP - BOTTOM;
+        double pastScroll = (totalHeight - view) * scrollBar.getScrollProgress();
 
         // get new height
-        totalHeight = 2;
+        totalHeight = -2;
         for (AbstractAvatarWidget avatar : avatarList)
             totalHeight += avatar.getHeight() + 2;
 
         // set new scroll percentage
-        scrollBar.setScrollProgress(pastScroll / (totalHeight - getHeight()));
+        scrollBar.setScrollProgress(totalHeight > view ? pastScroll / (totalHeight - view) : 0);
     }
 
     public void scrollToSelected() {

@@ -11,8 +11,8 @@ import org.figuramc.figura.utils.ui.UIHelper;
 
 public class ContainerButton extends SwitchButton {
 
-    // 접었을 때 글씨 · 폴더 그림 색 — 어두운 회색은 버튼 바탕에 묻힌다
-    private static final int CLOSED_COLOR = 0xC6C6C6;
+    // 접었을 때 글씨 · 폴더 그림 색
+    private static final int CLOSED_COLOR = 0x555555;
 
     private final AbstractList parent;
 

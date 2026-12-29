@@ -10,6 +10,9 @@ import org.figuramc.figura.avatar.local.LocalAvatarFetcher;
 import org.figuramc.figura.entries.EntryPointManager;
 import org.figuramc.figura.gui.FiguraToast;
 import org.figuramc.figura.gui.screens.ConfigScreen;
+import org.figuramc.figura.gui.screens.AvatarWizardScreen;
+import org.figuramc.figura.gui.screens.AbstractPanelScreen;
+import net.minecraft.client.Minecraft;
 import org.figuramc.figura.lua.FiguraLuaPrinter;
 import org.figuramc.figura.lua.api.ConfigAPI;
 import org.figuramc.figura.permissions.Permissions;
@@ -212,6 +215,14 @@ public class Configs {
     public static final ConfigType.BoolConfig
             EASTER_EGGS = new ConfigType.BoolConfig("easter_eggs", MISC, true);
 
+
+    // 옷장에 있던 «새 아바타 생성» — 자주 안 써서 설정으로 옮겼다
+    @SuppressWarnings("unused")
+    public static final ConfigType.ButtonConfig
+            NEW_AVATAR = new ConfigType.ButtonConfig("new_avatar", MISC, () -> {
+                if (Minecraft.getInstance().gui.screen() instanceof AbstractPanelScreen screen)
+                    Minecraft.getInstance().gui.setScreen(new AvatarWizardScreen(screen));
+            });
 
     // -- DEV -- //
     public static final ConfigType.BoolConfig

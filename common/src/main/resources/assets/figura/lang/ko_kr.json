@@ -1,4 +1,7 @@
 {
+    "figura.gui.wardrobe.reload_menu.tooltip": "아바타 다시 불러오기",
+    "figura.config.new_avatar": "새 아바타 생성",
+    "figura.config.new_avatar.tooltip": "몇 가지를 골라 새 아바타 폴더를 만듭니다",
     "figura.gui.wardrobe.reload_self.tooltip": "내 아바타 다시 불러오기",
     "figura.gui.wardrobe.reload_all.tooltip": "모든 아바타 다시 불러오기"
 }
