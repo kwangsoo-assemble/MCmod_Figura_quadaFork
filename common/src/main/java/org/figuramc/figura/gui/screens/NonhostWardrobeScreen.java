@@ -1,6 +1,6 @@
 package org.figuramc.figura.gui.screens;
 
-import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -10,6 +10,9 @@ import org.figuramc.figura.gui.FiguraToast;
 import org.figuramc.figura.gui.widgets.Button;
 import org.figuramc.figura.gui.widgets.EntityPreview;
 import org.figuramc.figura.gui.widgets.Label;
+import org.figuramc.figura.utils.ui.UIHelper;
+import org.figuramc.figura.gui.widgets.PanelSelectorWidget;
+import org.figuramc.figura.gui.widgets.AvatarInfoWidget;
 import org.figuramc.figura.gui.widgets.lists.AvatarList;
 import org.figuramc.figura.utils.FiguraText;
 import org.figuramc.figura.utils.TextUtils;
@@ -29,6 +32,8 @@ public class NonhostWardrobeScreen extends AbstractPanelScreen {
     private final Player target;
     private final UUID targetId;
     private Label pinState;
+
+    private static final int HEADER = 24;
 
     public NonhostWardrobeScreen(Screen parentScreen, Player target) {
         super(parentScreen, FiguraText.of("gui.nonhost_wardrobe.title", target.getName()));
@@ -64,30 +69,55 @@ public class NonhostWardrobeScreen extends AbstractPanelScreen {
         int entityY = this.height / 2 - modelBgSize / 2;
         addRenderableWidget(new EntityPreview(entityX, entityY, modelBgSize, modelBgSize, entitySize, -15f, 30f, target, this));
 
+        int entityBottom = entityY + modelBgSize;
+        int buttonY = height - 24;
+
+        // 글은 미리보기 폭 안에서 줄을 바꾼다 — 넘치면 왼쪽 목록을 덮는다
         addRenderableWidget(new Label(getTitle(), middle, 8, TextUtils.Alignment.CENTER));
-        addRenderableWidget(new Label(FiguraText.of("gui.nonhost_wardrobe.local_only").withStyle(ChatFormatting.GRAY), middle, 20, TextUtils.Alignment.CENTER));
-        addRenderableWidget(pinState = new Label(Component.empty(), middle, entityY + modelBgSize + 6, TextUtils.Alignment.CENTER));
+        Label note = new Label(FiguraText.of("gui.nonhost_wardrobe.note"), middle, (HEADER + entityY) / 2, modelBgSize, true, TextUtils.Alignment.CENTER);
+        note.centerVertically = true;
+        addRenderableWidget(note);
+        pinState = new Label(Component.empty(), middle, (entityBottom + buttonY) / 2, modelBgSize, true, TextUtils.Alignment.CENTER);
+        pinState.centerVertically = true;
+        addRenderableWidget(pinState);
 
-        // -- bottom -- //
-
-        int rightSide = Math.min(panels, 134);
-        addRenderableWidget(new Button(width - rightSide - 4, height - 24, rightSide, 20, FiguraText.of("gui.done"), null, bx -> onClose()));
-        addRenderableWidget(new Button(width - rightSide * 2 - 8, height - 24, rightSide, 20,
+        addRenderableWidget(new Button(entityX, buttonY, modelBgSize, 20,
                 FiguraText.of("gui.nonhost_wardrobe.reload"), FiguraText.of("gui.nonhost_wardrobe.reload.tooltip"), bx -> reloadFromServer()));
+
+        // -- right -- //
+
+        AvatarInfoWidget info = new AvatarInfoWidget(width - panels - 4, 28, panels, buttonY - 32, targetId);
+        UIHelper.addRenderableOnly(this, info);
+        info.tick();
+
+        int doneWidth = Math.min(panels, 134);
+        addRenderableWidget(new Button(width - doneWidth - 4, buttonY, doneWidth, 20, FiguraText.of("gui.done"), null, bx -> onClose()));
+
+        updatePinState();
+    }
+
+    // 위쪽 띠 — 내 옷장의 탭 막대와 같은 바탕
+    @Override
+    public void renderBackground(GuiGraphicsExtractor gui, float delta) {
+        super.renderBackground(gui, delta);
+        UIHelper.blitSliced(gui, 0, 0, width, HEADER, 0f, 0f, 15, 15, 15, 15, PanelSelectorWidget.BACKGROUND);
     }
 
     @Override
     public void tick() {
         super.tick();
+        updatePinState();
+    }
 
+    private void updatePinState() {
         // 지금 대상에게 걸린 것 — 손(이 옷장 · nonhost_load) · 리플레이 · 네트워크
         String state = switch (AvatarManager.getPinSource(targetId)) {
-            case PATH -> "gui.nonhost_wardrobe.pinned_path";
+            case PATH -> "gui.nonhost_wardrobe.picked";
             case DATA -> "gui.nonhost_wardrobe.pinned_data";
             case NONE -> "gui.nonhost_wardrobe.unpinned";
         };
         if (pinState != null)
-            pinState.setText(FiguraText.of(state).withStyle(ChatFormatting.GRAY));
+            pinState.setText(FiguraText.of(state));
     }
 
     // 고정이 있으면 푼다(unpin 이 아바타를 지워 다음 렌더에 서버 · 리플레이 아바타가 다시 걸린다) ·

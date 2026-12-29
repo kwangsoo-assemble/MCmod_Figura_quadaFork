@@ -1,5 +1,7 @@
 {
     "figura.gui.wardrobe.reload_menu.tooltip": "아바타 다시 불러오기",
+    "figura.gui.nonhost_wardrobe.note": "내 화면에서만 바뀝니다\n다른 플레이어에게는 그대로 보입니다",
+    "figura.gui.nonhost_wardrobe.picked": "직접 고른 로컬 아바타를 보여 줍니다",
     "figura.config.new_avatar": "새 아바타 생성",
     "figura.config.new_avatar.tooltip": "몇 가지를 골라 새 아바타 폴더를 만듭니다",
     "figura.gui.wardrobe.reload_self.tooltip": "내 아바타 다시 불러오기",

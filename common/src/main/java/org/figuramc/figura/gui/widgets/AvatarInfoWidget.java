@@ -21,6 +21,7 @@ import org.figuramc.figura.utils.ui.UIHelper;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 public class AvatarInfoWidget implements FiguraWidget, FiguraTickable, GuiEventListener {
 
@@ -37,6 +38,7 @@ public class AvatarInfoWidget implements FiguraWidget, FiguraTickable, GuiEventL
     private int width, height;
     private boolean visible = true;
     private final int maxSize;
+    private final UUID owner;
 
     private final Font font;
     private final List<Component> values = new ArrayList<>() {{
@@ -45,6 +47,11 @@ public class AvatarInfoWidget implements FiguraWidget, FiguraTickable, GuiEventL
     }};
 
     public AvatarInfoWidget(int x, int y, int width, int maxSize) {
+        this(x, y, width, maxSize, FiguraMod.getLocalPlayerUUID());
+    }
+
+    public AvatarInfoWidget(int x, int y, int width, int maxSize, UUID owner) {
+        this.owner = owner;
         this.x = x;
         this.y = y;
         this.font = Minecraft.getInstance().font;
@@ -63,7 +70,7 @@ public class AvatarInfoWidget implements FiguraWidget, FiguraTickable, GuiEventL
         UNKNOWN.setStyle(accent);
 
         // update values
-        Avatar avatar = AvatarManager.getAvatarForPlayer(FiguraMod.getLocalPlayerUUID());
+        Avatar avatar = AvatarManager.getAvatarForPlayer(owner);
         if (avatar != null && avatar.nbt != null) {
             values.set(0, avatar.name == null || avatar.name.isBlank() ? UNKNOWN : Emojis.applyEmojis(Component.literal(avatar.name).setStyle(accent))); // name
             values.set(1, avatar.authors == null || avatar.authors.isBlank() ? UNKNOWN : Emojis.applyEmojis(Component.literal(avatar.authors).setStyle(accent))); // authors
