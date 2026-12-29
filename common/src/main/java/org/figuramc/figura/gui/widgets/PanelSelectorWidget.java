@@ -95,8 +95,8 @@ public class PanelSelectorWidget extends AbstractContainerElement {
         int mouseX = gui.mouseX();
         int mouseY = gui.mouseY();
         float delta = gui.partialTicks();
-        UIHelper.blitSliced(gui, getX(), getY(), selected.getX() - getX(), getHeight() - 4, BACKGROUND);
-        UIHelper.blitSliced(gui, selected.getX() + selected.getWidth(), getY(), getWidth() - selected.getX() - selected.getWidth(), getHeight() - 4, BACKGROUND);
+        UIHelper.blitSliced(gui, getX(), getY(), selected.getX() - getX(), getHeight() - 4, 0f, 0f, 15, 15, 15, 15, BACKGROUND);
+        UIHelper.blitSliced(gui, selected.getX() + selected.getWidth(), getY(), getWidth() - selected.getX() - selected.getWidth(), getHeight() - 4, 0f, 0f, 15, 15, 15, 15, BACKGROUND);
         super.extractRenderState(gui);
     }
 

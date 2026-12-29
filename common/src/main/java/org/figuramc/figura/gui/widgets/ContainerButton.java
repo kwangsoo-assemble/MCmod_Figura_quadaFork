@@ -26,19 +26,19 @@ public class ContainerButton extends SwitchButton {
         int color = UIHelper.adjustColor(getTextColor());
         Component arrow = this.toggled ? UIHelper.DOWN_ARROW : UIHelper.UP_ARROW;
         int arrowWidth = font.width(arrow);
-        Component message = TextUtils.trimToWidthEllipsis(font, getMessage(), this.getWidth() - arrowWidth - 6, TextUtils.ELLIPSIS.copy().withStyle(getMessage().getStyle()));
+        Component message = TextUtils.trimToWidthEllipsis(font, getMessage(), this.getWidth() - arrowWidth - 12, TextUtils.ELLIPSIS.copy().withStyle(getMessage().getStyle()));
 
         // draw text
         gui.text(
                 font, message,
-                this.getX() + arrowWidth + 6, (int) (this.getY() + this.getHeight() / 2f - font.lineHeight / 2f),
+                this.getX() + arrowWidth + 8, (int) (this.getY() + this.getHeight() / 2f - font.lineHeight / 2f),
                 color
         );
 
         // draw arrow
         gui.text(
                 font, arrow,
-                this.getX() + 3, (int) (this.getY() + this.getHeight() / 2f - font.lineHeight / 2f),
+                this.getX() + 5, (int) (this.getY() + this.getHeight() / 2f - font.lineHeight / 2f),
                 color
         );
 

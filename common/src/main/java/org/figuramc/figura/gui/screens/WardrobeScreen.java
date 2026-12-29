@@ -68,16 +68,16 @@ public class WardrobeScreen extends AbstractPanelScreen {
         // 다섯 버튼의 중심 사이 — 창이 좁으면 미리보기 폭 안으로 좁힌다(버튼 폭 24 아래로는 안 간다)
         int gap = Math.max(24, Math.min(36, (modelBgSize - 24) / 4));
 
-        // 내 아바타 · 모든 아바타 다시 불러오기 — 단축키와 같은 동작(가운데 세 버튼은 클라우드 몫)
-        addRenderableWidget(reloadSelf = new Button(buttX - 12 - gap * 2, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_self.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_self.tooltip"), button -> ReloadCommand.reloadSelf()));
-        addRenderableWidget(reloadAll = new Button(buttX - 12 + gap * 2, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_all.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_all.tooltip"), button -> ReloadCommand.reloadAll()));
-
         // upload
-        addRenderableWidget(upload = new Button(buttX - 12 - gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/upload.png"), 72, 24, FiguraText.of("gui.wardrobe.upload.tooltip"), button -> uploadAvatar()));
+        addRenderableWidget(upload = new Button(buttX - 12 - gap * 2, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/upload.png"), 72, 24, FiguraText.of("gui.wardrobe.upload.tooltip"), button -> uploadAvatar()));
         upload.setActive(false);
 
-        // reload
-        addRenderableWidget(new Button(buttX - 12, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload.png"), 72, 24, FiguraText.of("gui.wardrobe.reload.tooltip"), button -> {
+        // delete
+        addRenderableWidget(delete = new Button(buttX - 12 - gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/delete.png"), 72, 24, FiguraText.of("gui.wardrobe.delete.tooltip"), button -> NetworkStuff.deleteAvatar()));
+        delete.setActive(false);
+
+        // 클라우드에서 다시 불러오기
+        addRenderableWidget(new Button(buttX - 12, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_cloud.png"), 72, 24, FiguraText.of("gui.wardrobe.reload.tooltip"), button -> {
             AvatarManager.clearAvatars(FiguraMod.getLocalPlayerUUID());
             try {
                 LocalAvatarLoader.loadAvatar(null, null);
@@ -86,9 +86,9 @@ public class WardrobeScreen extends AbstractPanelScreen {
             AvatarList.selectedEntry = null;
         }));
 
-        // delete
-        addRenderableWidget(delete = new Button(buttX - 12 + gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/delete.png"), 72, 24, FiguraText.of("gui.wardrobe.delete.tooltip"), button -> NetworkStuff.deleteAvatar()));
-        delete.setActive(false);
+        // 내 아바타 · 모든 아바타 다시 불러오기 — 단축키와 같은 동작(왼쪽 세 버튼은 클라우드 몫)
+        addRenderableWidget(reloadSelf = new Button(buttX - 12 + gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_self.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_self.tooltip"), button -> ReloadCommand.reloadSelf()));
+        addRenderableWidget(reloadAll = new Button(buttX - 12 + gap * 2, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_all.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_all.tooltip"), button -> ReloadCommand.reloadAll()));
 
         StatusWidget statusWidget = new StatusWidget(entity.getX() + entity.getWidth() - 64, 0, 64);
         statusWidget.setY(entity.getY() - statusWidget.getHeight() - 4);

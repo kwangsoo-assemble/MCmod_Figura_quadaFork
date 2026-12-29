@@ -26,7 +26,7 @@ public class AvatarWidget extends AbstractAvatarWidget {
 
         AvatarWidget instance = this;
         Component description = Emojis.applyEmojis(Component.literal(avatar.getDescription()));
-        this.button = new Button(getX(), getY(), width, 24, getName(), null, button -> parent.picker.pick(avatar)) {
+        this.button = new Button(getX() + indent(depth, width), getY(), width - indent(depth, width), 24, getName(), null, button -> parent.picker.pick(avatar)) {
             @Override
             public void extractContents(GuiGraphicsExtractor gui) {
                 int mouseX = gui.mouseX();
@@ -44,9 +44,8 @@ public class AvatarWidget extends AbstractAvatarWidget {
                 // variables
                 Font font = Minecraft.getInstance().font;
 
-                int space = SPACING * depth;
-                int width = this.getWidth() - 26 - space;
-                int x = getX() + 2 + space;
+                int width = this.getWidth() - 29;
+                int x = getX() + 3;
                 int y = getY() + 2;
 
                 // icon

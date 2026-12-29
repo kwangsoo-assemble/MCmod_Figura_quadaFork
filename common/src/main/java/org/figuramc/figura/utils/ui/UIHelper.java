@@ -289,37 +289,22 @@ public final class UIHelper {
     }
 
     public static void blitSliced(GuiGraphicsExtractor gui, int x, int y, int width, int height, Identifier texture) {
-        blitSliced(gui, x, y, width, height, 0f, 0f, 15, 15, 15, 15, texture);
+        blitSliced(gui, x, y, width, height, 0f, 0f, 16, 16, 16, 16, texture);
     }
 
     public static void blitSliced(GuiGraphicsExtractor gui, int x, int y, int width, int height, float u, float v, int regionWidth, int regionHeight, int textureWidth, int textureHeight, Identifier texture) {
 
         Matrix3x2f pose = gui.pose();
 
-        float rWidthThird = regionWidth / 3f;
-        float rHeightThird = regionHeight / 3f;
+        // 모서리는 정수 픽셀 — 16 을 3 으로 나눈 5.33 을 쓰면 화면 자리만 정수로 잘려 테두리 굵기가 들쭉날쭉해진다
+        int cw = regionWidth / 3, ch = regionHeight / 3;
+        int mw = regionWidth - cw * 2, mh = regionHeight - ch * 2;
+        int[] xs = {x, x + cw, x + width - cw}, ws = {cw, width - cw * 2, cw}, us = {0, cw, cw + mw}, uw = {cw, mw, cw};
+        int[] ys = {y, y + ch, y + height - ch}, hs = {ch, height - ch * 2, ch}, vs = {0, ch, ch + mh}, vh = {ch, mh, ch};
 
-        // top left
-        quad(gui, pose, x, y, rWidthThird, rHeightThird, u, v, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-        // top middle
-        quad(gui, pose, x + rWidthThird, y, width - rWidthThird * 2, rHeightThird, u + rWidthThird, v, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-        // top right
-        quad(gui, pose, x + width - rWidthThird, y, rWidthThird, rHeightThird, u + rWidthThird * 2, v, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-
-        // middle left
-        quad(gui, pose, x, y + rHeightThird, rWidthThird, height - rHeightThird * 2, u, v + rHeightThird, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-        // middle middle
-        quad(gui, pose, x + rWidthThird, y + rHeightThird, width - rWidthThird * 2, height - rHeightThird * 2, u + rWidthThird, v + rHeightThird, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-        // middle right
-        quad(gui, pose, x + width - rWidthThird, y + rHeightThird, rWidthThird, height - rHeightThird * 2, u + rWidthThird * 2, v + rHeightThird, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-
-        // bottom left
-        quad(gui, pose, x, y + height - rHeightThird, rWidthThird, rHeightThird, u, v + rHeightThird * 2, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-        // bottom middle
-        quad(gui, pose, x + rWidthThird, y + height - rHeightThird, width - rWidthThird * 2, rHeightThird, u + rWidthThird, v + rHeightThird * 2, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-        // bottom right
-        quad(gui, pose, x + width - rWidthThird, y + height - rHeightThird, rWidthThird, rHeightThird, u + rWidthThird * 2, v + rHeightThird * 2, rWidthThird, rHeightThird, textureWidth, textureHeight, texture);
-
+        for (int j = 0; j < 3; j++)
+            for (int i = 0; i < 3; i++)
+                quad(gui, pose, xs[i], ys[j], ws[i], hs[j], u + us[i], v + vs[j], uw[i], vh[j], textureWidth, textureHeight, texture);
     }
 
     public static void renderHalfTexture(GuiGraphicsExtractor gui, int x, int y, int width, int height, int textureWidth, Identifier texture) {

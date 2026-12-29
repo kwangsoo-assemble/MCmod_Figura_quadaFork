@@ -1,4 +1,4 @@
 {
-    "figura.gui.wardrobe.reload_self.tooltip": "내 아바타 다시 불러오기\n옷장에서 고른 아바타는 그대로 두고 새로 읽습니다",
-    "figura.gui.wardrobe.reload_all.tooltip": "모든 아바타 다시 불러오기\n옷장에서 고른 내 아바타도 내려갑니다"
+    "figura.gui.wardrobe.reload_self.tooltip": "내 아바타 다시 불러오기",
+    "figura.gui.wardrobe.reload_all.tooltip": "모든 아바타 다시 불러오기"
 }

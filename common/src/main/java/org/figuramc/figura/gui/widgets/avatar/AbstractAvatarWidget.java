@@ -25,7 +25,8 @@ import java.util.Locale;
 
 public abstract class AbstractAvatarWidget extends AbstractContainerElement implements Comparable<AbstractAvatarWidget> {
 
-    protected static final int SPACING = 6;
+    // 한 단계 깊어질 때 줄이 들어가는 폭 · 아주 깊으면 이름이 안 남아 줄 폭의 2/5 에서 멈춘다
+    protected static final int SPACING = 9;
     protected static final Component FAVOURITE = Component.literal("★").withStyle(Style.EMPTY.withFont(new FontDescription.Resource(UIHelper.UI_FONT)));
     protected static final Component ADD_FAVOURITE = FiguraText.of("gui.context.favorite.add");
     protected static final Component REMOVE_FAVOURITE = FiguraText.of("gui.context.favorite.remove");
@@ -131,10 +132,18 @@ public abstract class AbstractAvatarWidget extends AbstractContainerElement impl
         return Component.literal(avatar.getName());
     }
 
+    protected int indent() {
+        return indent(depth, getWidth());
+    }
+
+    protected static int indent(int depth, int width) {
+        return Math.min(SPACING * depth, width * 2 / 5);
+    }
+
     @Override
     public void setX(int x) {
         super.setX(x);
-        this.button.setX(x);
+        this.button.setX(x + indent());
     }
 
     @Override

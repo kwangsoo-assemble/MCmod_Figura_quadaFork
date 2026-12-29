@@ -12,6 +12,8 @@ import java.util.HashSet;
 
 public class AvatarFolderWidget extends AbstractAvatarWidget {
 
+    private static final int TREE_COLOR = 0xFF645561;
+
     private final HashMap<String, AbstractAvatarWidget> entries = new HashMap<>();
     private final ArrayList<AbstractAvatarWidget> sortedEntries = new ArrayList<>();
 
@@ -19,29 +21,23 @@ public class AvatarFolderWidget extends AbstractAvatarWidget {
         super(depth, width, 20, avatar, parent);
 
         AvatarFolderWidget instance = this;
-        this.button = new ContainerButton(parent, getX(), getY(), width, 20, getName(), null, button -> {
+        this.button = new ContainerButton(parent, getX() + indent(depth, width), getY(), width - indent(depth, width), 20, getName(), null, button -> {
             toggleEntries(showChildren());
             parent.updateScroll();
         }) {
             @Override
             protected void renderText(GuiGraphicsExtractor gui, float delta) {
-                // ugly hack
-                int x = getX();
-                int width = getWidth();
-
-                int space = Math.max(SPACING * depth - 2, 0);
-
-                setX(x + space);
-                setWidth(width - space);
-
                 super.renderText(gui, delta);
-
-                setX(x);
-                setWidth(width);
 
                 // fix tooltip
                 if (tooltip() == getMessage())
                     setTooltip(instance.getName());
+            }
+
+            // 닫힌 폴더도 흰 글씨 — 어두운 회색은 버튼 바탕에 묻힌다(닫힘은 폴더 그림이 말한다)
+            @Override
+            protected int getTextColor() {
+                return 0xFFFFFF;
             }
 
             @Override
@@ -80,12 +76,31 @@ public class AvatarFolderWidget extends AbstractAvatarWidget {
             for (AbstractAvatarWidget value : entries.values())
                 value.button.setVisible(value.getY() < y1 && value.getY() + value.getHeight() > y0);
 
+            renderTree(gui);
             super.extractRenderState(gui);
 
             for (AbstractAvatarWidget value : entries.values())
                 value.button.setVisible(true);
         } else {
             super.extractRenderState(gui);
+        }
+    }
+
+    // 연 폴더에서 바로 아래 줄들로 내려가는 가지
+    private void renderTree(GuiGraphicsExtractor gui) {
+        int childX = getX() + indent(depth + 1, getWidth());
+        int lineX = getX() + indent() + 4;
+        if (childX <= lineX)
+            return;
+
+        int lineY = getY() + 20;
+        for (AbstractAvatarWidget entry : sortedEntries) {
+            if (!entry.isVisible())
+                continue;
+            int middle = entry.getY() + (entry instanceof AvatarFolderWidget ? 10 : 12);
+            gui.fill(lineX, lineY, lineX + 1, middle + 1, TREE_COLOR);
+            gui.fill(lineX + 1, middle, childX, middle + 1, TREE_COLOR);
+            lineY = middle + 1;
         }
     }
 

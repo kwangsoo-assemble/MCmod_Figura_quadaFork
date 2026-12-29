@@ -21,7 +21,12 @@ import org.joml.Vector3f;
 public class EntityPreview extends AbstractContainerElement {
 
     public static final Identifier UNKNOWN = FiguraIdentifier.of("textures/gui/unknown_entity.png");
-    public static final Identifier OVERLAY = FiguraIdentifier.of("textures/gui/entity_overlay.png");
+    // 창틀(가운데가 뚫린 128x128)과 바둑판 한 칸(16x16) — 아바타는 둘 사이에 그린다
+    public static final Identifier WINDOW = FiguraIdentifier.of("textures/gui/avatar_window.png");
+    public static final Identifier WINDOW_BACKGROUND = FiguraIdentifier.of("textures/gui/avatar_window_bg.png");
+
+    // 창틀 안쪽(바둑판이 보이는 곳)까지의 두께
+    private static final int INSET_LEFT = 6, INSET_TOP = 13, INSET_RIGHT = 10, INSET_BOTTOM = 11;
 
     // properties
     private LivingEntity entity;
@@ -61,7 +66,7 @@ public class EntityPreview extends AbstractContainerElement {
 
         // button
         children.add(button = new SwitchButton(
-                x + 4, y + 4, 16, 16,
+                x + INSET_LEFT, y + INSET_TOP, 16, 16,
                 0, 0, 16,
                 FiguraIdentifier.of("textures/gui/expand.png"),
                 48, 32,
@@ -88,15 +93,17 @@ public class EntityPreview extends AbstractContainerElement {
         int width = getWidth();
         int height = getHeight();
 
-        if (!button.isToggled()) {
-            // border
-            UIHelper.blitSliced(gui, x, y, width, height, UIHelper.OUTLINE_FILL);
-            // overlay
-            UIHelper.blit(gui, x + 1, y + 1, width - 2, height, OVERLAY);
-        }
+        boolean window = !button.isToggled();
 
         // scissors
-        gui.enableScissor(x + 1, y + 1, x + width - 1, y + height - 1);
+        if (window) {
+            gui.enableScissor(x + INSET_LEFT, y + INSET_TOP, x + width - INSET_RIGHT, y + height - INSET_BOTTOM);
+            for (int ty = y + INSET_TOP; ty < y + height - INSET_BOTTOM; ty += 16)
+                for (int tx = x + INSET_LEFT; tx < x + width - INSET_RIGHT; tx += 16)
+                    gui.blit(GuiPipeline.TEXTURED, WINDOW_BACKGROUND, tx, ty, 0f, 0f, 16, 16, 16, 16, 16, 16);
+        } else {
+            gui.enableScissor(x + 1, y + 1, x + width - 1, y + height - 1);
+        }
 
         // render entity
         Matrix3x2fStack pose = gui.pose();
@@ -114,7 +121,43 @@ public class EntityPreview extends AbstractContainerElement {
 
         gui.disableScissor();
 
+        // 창틀은 아바타 위 층 — 키운 아바타가 제목 줄 · 스크롤 막대 뒤로 들어간다
+        if (window) {
+            gui.nextStratum();
+            renderWindow(gui, x, y, width, height);
+        }
+
         super.extractRenderState(gui);
+    }
+
+    // 제목 · 단추 · 스크롤 막대는 원래 픽셀 크기로 두고 사이의 곧은 부분만 늘인다(통째로 늘이면 선 굵기가 들쭉날쭉해진다)
+    private static void renderWindow(GuiGraphicsExtractor gui, int x, int y, int width, int height) {
+        int title = Math.clamp(width - 26, 6, 54);
+
+        // top
+        windowPart(gui, x, y, title, 13, 0, 0, title, 13);
+        windowPart(gui, x + title, y, width - title - 26, 13, 60, 0, 1, 13);
+        windowPart(gui, x + width - 26, y, 26, 13, 102, 0, 26, 13);
+
+        // left
+        windowPart(gui, x, y + 13, 6, height - 25, 0, 60, 6, 1);
+
+        // right
+        windowPart(gui, x + width - 10, y + 13, 10, height - 25, 118, 60, 10, 1);
+        if (height >= 57) {
+            windowPart(gui, x + width - 10, y + 13, 10, 25, 118, 13, 10, 25);
+            windowPart(gui, x + width - 10, y + height - 19, 10, 7, 118, 109, 10, 7);
+        }
+
+        // bottom
+        windowPart(gui, x, y + height - 12, 28, 12, 0, 116, 28, 12);
+        windowPart(gui, x + 28, y + height - 12, width - 44, 12, 60, 116, 1, 12);
+        windowPart(gui, x + width - 16, y + height - 12, 16, 12, 112, 116, 16, 12);
+    }
+
+    private static void windowPart(GuiGraphicsExtractor gui, int x, int y, int width, int height, int u, int v, int regionWidth, int regionHeight) {
+        if (width > 0 && height > 0)
+            gui.blit(GuiPipeline.TEXTURED, WINDOW, x, y, u, v, width, height, regionWidth, regionHeight, 128, 128);
     }
 
     @Override
@@ -267,6 +310,8 @@ public class EntityPreview extends AbstractContainerElement {
 
     public void setToggled(boolean toggled) {
         this.button.setToggled(toggled);
+        this.button.setX(getX() + (toggled ? 4 : INSET_LEFT));
+        this.button.setY(getY() + (toggled ? 4 : INSET_TOP));
         this.button.setTooltip(toggled ? FiguraText.of("gui.minimise") : FiguraText.of("gui.expand"));
     }
 }
