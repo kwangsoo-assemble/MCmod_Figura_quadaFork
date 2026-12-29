@@ -5,12 +5,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextColor;
 import org.figuramc.figura.gui.widgets.lists.AbstractList;
 import org.figuramc.figura.utils.TextUtils;
 import org.figuramc.figura.utils.ui.UIHelper;
 
 public class ContainerButton extends SwitchButton {
+
+    // 접었을 때 글씨 · 폴더 그림 색 — 어두운 회색은 버튼 바탕에 묻힌다
+    private static final int CLOSED_COLOR = 0xC6C6C6;
 
     private final AbstractList parent;
 
@@ -54,6 +56,6 @@ public class ContainerButton extends SwitchButton {
 
     @Override
     protected int getTextColor() {
-        return !this.isToggled() ? TextColor.DARK_GRAY.getValue() : super.getTextColor();
+        return !this.isToggled() ? CLOSED_COLOR : super.getTextColor();
     }
 }

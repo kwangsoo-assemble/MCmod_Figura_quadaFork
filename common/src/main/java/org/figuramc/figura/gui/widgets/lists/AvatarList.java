@@ -157,14 +157,16 @@ public class AvatarList extends AbstractList {
         scrollBar.setScrollRatio(entryHeight, totalHeight - (height - 49));
 
         // render list
-        int xOffset = scrollBar.isVisible() ? 4 : 11;
+        // 좌우 끝을 검색칸(안쪽 4)과 맞춘다 — 스크롤 막대가 있으면 막대가 오른쪽 끝에 온다
+        int entryWidth = width - (scrollBar.isVisible() ? 22 : 8);
         int yOffset = scrollBar.isVisible() ? (int) -(Mth.lerp(scrollBar.getScrollProgress(), -49, totalHeight - height)) : 49;
         boolean hidden = false;
 
         for (AbstractAvatarWidget avatar : avatarList) {
             if (hidden) continue;
 
-            avatar.setX(x + xOffset);
+            avatar.setWidth(entryWidth);
+            avatar.setX(x + 4);
             avatar.setY(y + yOffset);
 
             if (avatar.getY() + avatar.getHeight() > y + scissorsY)

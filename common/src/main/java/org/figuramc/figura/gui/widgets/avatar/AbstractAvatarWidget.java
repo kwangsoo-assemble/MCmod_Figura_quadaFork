@@ -141,6 +141,12 @@ public abstract class AbstractAvatarWidget extends AbstractContainerElement impl
     }
 
     @Override
+    public void setWidth(int width) {
+        super.setWidth(width);
+        this.button.setWidth(width - indent());
+    }
+
+    @Override
     public void setX(int x) {
         super.setX(x);
         this.button.setX(x + indent());

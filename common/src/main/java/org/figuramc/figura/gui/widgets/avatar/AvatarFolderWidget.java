@@ -34,12 +34,6 @@ public class AvatarFolderWidget extends AbstractAvatarWidget {
                     setTooltip(instance.getName());
             }
 
-            // 닫힌 폴더도 흰 글씨 — 어두운 회색은 버튼 바탕에 묻힌다(닫힘은 폴더 그림이 말한다)
-            @Override
-            protected int getTextColor() {
-                return 0xFFFFFF;
-            }
-
             @Override
             public void setHovered(boolean hovered) {
                 if (!hovered && UIHelper.getContext() == context && context.isVisible())
@@ -184,6 +178,13 @@ public class AvatarFolderWidget extends AbstractAvatarWidget {
         }
 
         this.setHeight(height);
+    }
+
+    @Override
+    public void setWidth(int width) {
+        super.setWidth(width);
+        for (AbstractAvatarWidget widget : sortedEntries)
+            widget.setWidth(width);
     }
 
     @Override
