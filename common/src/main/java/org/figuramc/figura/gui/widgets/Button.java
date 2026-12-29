@@ -136,7 +136,7 @@ public class Button extends net.minecraft.client.gui.components.Button implement
 
     public void setTooltip(Component tooltip) {
         this.tooltip = tooltip;
-        this.actualTooltip = Tooltip.create(tooltip);
+        this.actualTooltip = tooltip == null ? null : Tooltip.create(tooltip);
     }
 
     public Tooltip getTooltip() {

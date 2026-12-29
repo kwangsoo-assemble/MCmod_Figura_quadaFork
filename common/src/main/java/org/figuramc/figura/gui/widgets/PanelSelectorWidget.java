@@ -79,6 +79,13 @@ public class PanelSelectorWidget extends AbstractContainerElement {
         }
     }
 
+    /** 혼자 서 있는 «골라진 탭» — 탭 막대가 없는 화면(남 세팅용 옷장)의 제목 */
+    public static IconButton createTitleTab(int x, int width, Component title, PanelIcon icon) {
+        PanelButton tab = new PanelButton(x, 0, width, 24, title, icon, null, bx -> {});
+        tab.shouldHaveBackground(false);
+        return tab;
+    }
+
     private void createPanelButton(Screen panel, PanelIcon icon, boolean toggled, int x, int width) {
         // create button
         PanelButton button = new PanelButton(x, getY(), width, getHeight() - 4, panel.getTitle(), icon, this, bx -> Minecraft.getInstance().gui.setScreen(panel));
@@ -195,7 +202,7 @@ public class PanelSelectorWidget extends AbstractContainerElement {
         }
 
         private boolean isSelected() {
-            return parent.selected == this;
+            return parent == null || parent.selected == this;
         }
     }
 }

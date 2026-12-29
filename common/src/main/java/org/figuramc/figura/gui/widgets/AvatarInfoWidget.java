@@ -38,7 +38,7 @@ public class AvatarInfoWidget implements FiguraWidget, FiguraTickable, GuiEventL
     private int width, height;
     private boolean visible = true;
     private final int maxSize;
-    private final UUID owner;
+    private UUID owner;
 
     private final Font font;
     private final List<Component> values = new ArrayList<>() {{
@@ -59,6 +59,11 @@ public class AvatarInfoWidget implements FiguraWidget, FiguraTickable, GuiEventL
         this.width = width;
         this.height = (font.lineHeight + 4) * TITLES.size() * 2 + 4; // font + spacing + border
         this.maxSize = maxSize;
+    }
+
+    public void setOwner(UUID owner) {
+        this.owner = owner;
+        tick();
     }
 
     @Override
