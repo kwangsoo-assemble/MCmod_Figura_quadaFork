@@ -31,7 +31,8 @@ import java.util.function.Predicate;
 public class TextUtils {
 
     public static final Component TAB = FiguraText.of("tab");
-    public static final Component ELLIPSIS = FiguraText.of("ellipsis");
+    // 번역 키를 쓰지 않는다 - 공용 리팩 번역이 한 글자 줄임표로 덮는다
+    public static final Component ELLIPSIS = Component.literal("...");
     public static final Component UNKNOWN = Component.literal("�").withStyle(Style.EMPTY);
 
     public static boolean allowScriptEvents;

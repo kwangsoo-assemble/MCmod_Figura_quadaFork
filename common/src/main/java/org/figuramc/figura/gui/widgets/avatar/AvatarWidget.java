@@ -21,12 +21,14 @@ public class AvatarWidget extends AbstractAvatarWidget {
 
     public static final Identifier MISSING_ICON = FiguraIdentifier.of("textures/gui/unknown_icon.png");
 
+    private static final int HEIGHT = 30;
+
     public AvatarWidget(int depth, int width, LocalAvatarFetcher.AvatarPath avatar, AvatarList parent) {
-        super(depth, width, 24, avatar, parent);
+        super(depth, width, HEIGHT, avatar, parent);
 
         AvatarWidget instance = this;
         Component description = Emojis.applyEmojis(Component.literal(avatar.getDescription()));
-        this.button = new Button(getX() + indent(depth, width), getY(), width - indent(depth, width), 24, getName(), null, button -> parent.picker.pick(avatar)) {
+        this.button = new Button(getX() + indent(depth, width), getY(), width - indent(depth, width), HEIGHT, getName(), null, button -> parent.picker.pick(avatar)) {
             @Override
             public void extractContents(GuiGraphicsExtractor gui) {
                 int mouseX = gui.mouseX();
@@ -44,9 +46,9 @@ public class AvatarWidget extends AbstractAvatarWidget {
                 // variables
                 Font font = Minecraft.getInstance().font;
 
-                int width = this.getWidth() - 29;
+                int width = this.getWidth() - 30;
                 int x = getX() + 3;
-                int y = getY() + 2;
+                int y = getY() + (HEIGHT - 20) / 2;
 
                 // icon
                 FileTexture texture = avatar.getIcon();
@@ -55,11 +57,11 @@ public class AvatarWidget extends AbstractAvatarWidget {
 
                 // name
                 Component parsedName = TextUtils.trimToWidthEllipsis(font, getMessage(), width, TextUtils.ELLIPSIS.copy().withStyle(getMessage().getStyle()));
-                gui.text(font, parsedName, x + 22, y, UIHelper.adjustColor(-1));
+                gui.text(font, parsedName, x + 23, y + 1, UIHelper.adjustColor(-1));
 
                 // description
                 Component parsedDescription = TextUtils.trimToWidthEllipsis(font, description, width, TextUtils.ELLIPSIS.copy().withStyle(description.getStyle()));
-                gui.text(font, parsedDescription, x + 22, y + font.lineHeight + 1, UIHelper.adjustColor(TextColor.GRAY.getValue()));
+                gui.text(font, parsedDescription, x + 23, y + font.lineHeight + 2, UIHelper.adjustColor(TextColor.GRAY.getValue()));
 
                 // tooltip
                 if (parsedName != getMessage() || parsedDescription != description) {

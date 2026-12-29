@@ -97,7 +97,7 @@ public class AvatarFolderWidget extends AbstractAvatarWidget {
         for (AbstractAvatarWidget entry : sortedEntries) {
             if (!entry.isVisible())
                 continue;
-            int middle = entry.getY() + (entry instanceof AvatarFolderWidget ? 10 : 12);
+            int middle = entry.getY() + entry.button.getHeight() / 2;
             gui.fill(lineX, lineY, lineX + 1, middle + 1, TREE_COLOR);
             gui.fill(lineX + 1, middle, childX, middle + 1, TREE_COLOR);
             lineY = middle + 1;

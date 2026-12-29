@@ -31,7 +31,7 @@ public class ContainerButton extends SwitchButton {
         // draw text
         gui.text(
                 font, message,
-                this.getX() + arrowWidth + 8, (int) (this.getY() + this.getHeight() / 2f - font.lineHeight / 2f),
+                this.getX() + arrowWidth + 8, (int) (this.getY() + this.getHeight() / 2f - font.lineHeight / 2f) + 1,
                 color
         );
 
