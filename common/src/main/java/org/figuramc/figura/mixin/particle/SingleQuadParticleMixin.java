@@ -25,19 +25,19 @@ public abstract class SingleQuadParticleMixin implements SingleQuadParticleAcces
     public abstract void figura$setParticleAlpha(float alpha);
 
     @Intrinsic
-    @Accessor
-    public abstract float getRCol();
+    @Accessor("rCol")
+    public abstract float figura$getRCol();
 
     @Intrinsic
-    @Accessor
-    public abstract float getGCol();
+    @Accessor("gCol")
+    public abstract float figura$getGCol();
 
     @Intrinsic
-    @Accessor
-    public abstract float getBCol();
+    @Accessor("bCol")
+    public abstract float figura$getBCol();
 
     @Intrinsic
-    @Accessor
-    public abstract float getAlpha();
+    @Accessor("alpha")
+    public abstract float figura$getAlpha();
 
 }
