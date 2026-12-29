@@ -40,8 +40,7 @@
   },
   "conflicts": {
     "immersive_portals": "*",
-    "canvas": "*",
-    "immediatelyfast":  "*"
+    "canvas": "*"
   },
   "breaks": {
     "figurav5addon": "*"
