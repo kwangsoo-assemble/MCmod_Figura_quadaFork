@@ -450,6 +450,7 @@ Figura 0.1.5-1.21.8 포팅본을 베이스로 0.1.6 기능 + FSB(서버 클라�
     `GuiHudPostMixin`(`Gui.extractRenderState` 의 HUD 직후 새 층 + 흐림 표시) · `GuiRenderStateMixin`(화면의 `blurBeforeThisStratum` 은 «바닐라 흐림도» 표시만 · `reset`) · `GuiRendererMixin`(`draw` 의 `processBlurEffect` 를 감싸 우리 체인 → 바닐라 흐림 · 그 자리를 건너뛴 프레임은 `draw` RETURN) ·
     uniform 은 PostPass 블록 버퍼가 `USAGE_UNIFORM` 뿐이라 바꾼 블록만 우리 `MappableRingBuffer` 를 `process` 동안 `customUniforms` 에 끼웠다 되돌린다(이름은 JSON `name` 을 따로 읽는다) · 시험 효과 `figura:hud_test_wave`(jar `assets/figura/post_effect` · `shaders/post`)
     OneConfig(VanillaHUD)는 같은 자리(`Hud.extractRenderState` 직후)에서 HUD 요소를 다시 그린다 → `OneConfigSubmitHudMixin` 이 `submitHud` RETURN 에서 파츠 층을 넣은 뒤 흐림 자리를 한 층 뒤로 옮긴다(`afterOneConfigHud` · 우리가 연 자리일 때만 · `0.1.6.29`)
+  - **옷장 다시 불러오기 버튼 둘**(하네스 M126 · `0.1.6.58`) — `ReloadCommand.reloadSelf · reloadAll` 을 명령 · 단축키 · 옷장이 같이 쓴다 · 한글 문구는 jar `lang/ko_kr.json`(리팩 번역에 없는 키만)
   - **화면 뒤 흐림 끄기 `renderer:setScreenBlur(false)`**(하네스 M116 · `0.1.6.51`) — `ScreenMixin` 이 `Screen.extractBlurredBackground` 를 막는다(바닐라 화면은 모두 이 한 곳으로 요청한다) · 내 아바타 값만 · 어두운 배경은 그대로 · 아바타가 내려가면 저절로 바닐라
   - **끊김 후크는 `Minecraft.disconnect(Screen, boolean, boolean)`**(하네스 M121 · `0.1.6.55`) — 메뉴 «연결 끊기» 가 이것을 바로 부르고 짧은 `disconnect(Screen, boolean)` 도 이리로 온다. 짧은 쪽에 걸면 FSB 가 «연결됨» 으로 남아 재접속 뒤 업로드가 버려진다
   - **손 아이템 피벗의 창 모션**(하네스 M120 · `0.1.6.54`) — `ItemInHandLayerMixin.figura$vanillaItemMotion` 이 바닐라가 아이템에만 거는 모션(찌르기 `SpearAnimations.thirdPersonAttackItem` · 겨누기 `ArmPose.animateUseItem`)을 피벗 행렬에도 건다 · 끄기 `renderer:setVanillaItemMotion(false)`

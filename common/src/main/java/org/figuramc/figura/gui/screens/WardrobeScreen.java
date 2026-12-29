@@ -10,6 +10,7 @@ import org.figuramc.figura.avatar.AvatarManager;
 import org.figuramc.figura.avatar.local.LocalAvatarFetcher;
 import org.figuramc.figura.avatar.local.LocalAvatarLoader;
 import org.figuramc.figura.backend2.NetworkStuff;
+import org.figuramc.figura.commands.ReloadCommand;
 import org.figuramc.figura.config.Configs;
 import org.figuramc.figura.gui.FiguraToast;
 import org.figuramc.figura.gui.widgets.*;
@@ -27,7 +28,7 @@ public class WardrobeScreen extends AbstractPanelScreen {
 
     private Label panic;
 
-    private Button upload, delete, back;
+    private Button upload, delete, back, reloadSelf, reloadAll;
 
     public WardrobeScreen(Screen parentScreen) {
         super(parentScreen, FiguraText.of("gui.panels.title.wardrobe"));
@@ -64,9 +65,15 @@ public class WardrobeScreen extends AbstractPanelScreen {
 
         int buttX = entity.getX() + entity.getWidth() / 2;
         int buttY = entity.getY() + entity.getHeight() + 4;
+        // 다섯 버튼의 중심 사이 — 창이 좁으면 미리보기 폭 안으로 좁힌다(버튼 폭 24 아래로는 안 간다)
+        int gap = Math.max(24, Math.min(36, (modelBgSize - 24) / 4));
+
+        // 내 아바타 · 모든 아바타 다시 불러오기 — 단축키와 같은 동작(가운데 세 버튼은 클라우드 몫)
+        addRenderableWidget(reloadSelf = new Button(buttX - 12 - gap * 2, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_self.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_self.tooltip"), button -> ReloadCommand.reloadSelf()));
+        addRenderableWidget(reloadAll = new Button(buttX - 12 + gap * 2, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/reload_all.png"), 72, 24, FiguraText.of("gui.wardrobe.reload_all.tooltip"), button -> ReloadCommand.reloadAll()));
 
         // upload
-        addRenderableWidget(upload = new Button(buttX - 48, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/upload.png"), 72, 24, FiguraText.of("gui.wardrobe.upload.tooltip"), button -> uploadAvatar()));
+        addRenderableWidget(upload = new Button(buttX - 12 - gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/upload.png"), 72, 24, FiguraText.of("gui.wardrobe.upload.tooltip"), button -> uploadAvatar()));
         upload.setActive(false);
 
         // reload
@@ -80,7 +87,7 @@ public class WardrobeScreen extends AbstractPanelScreen {
         }));
 
         // delete
-        addRenderableWidget(delete = new Button(buttX + 24, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/delete.png"), 72, 24, FiguraText.of("gui.wardrobe.delete.tooltip"), button -> NetworkStuff.deleteAvatar()));
+        addRenderableWidget(delete = new Button(buttX - 12 + gap, buttY, 24, 24, 0, 0, 24, FiguraIdentifier.of("textures/gui/delete.png"), 72, 24, FiguraText.of("gui.wardrobe.delete.tooltip"), button -> NetworkStuff.deleteAvatar()));
         delete.setActive(false);
 
         StatusWidget statusWidget = new StatusWidget(entity.getX() + entity.getWidth() - 64, 0, 64);
@@ -165,6 +172,10 @@ public class WardrobeScreen extends AbstractPanelScreen {
 
         // panic visible
         panic.setVisible(AvatarManager.panic);
+
+        // 단축키처럼 패닉 중에는 안 먹는다
+        reloadSelf.setActive(!AvatarManager.panic);
+        reloadAll.setActive(!AvatarManager.panic);
 
         // backend buttons
         Avatar avatar = null;

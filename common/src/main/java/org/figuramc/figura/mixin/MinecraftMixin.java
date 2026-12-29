@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
+import org.figuramc.figura.commands.ReloadCommand;
 import org.figuramc.figura.backend2.FSB;
 import org.figuramc.figura.config.Configs;
 import org.figuramc.figura.gui.ActionWheel;
@@ -53,16 +54,12 @@ public abstract class MinecraftMixin {
             return;
 
         // reload avatar button
-        if (Configs.RELOAD_BUTTON.keyBind.consumeClick()) {
-            AvatarManager.reloadAvatar(FiguraMod.getLocalPlayerUUID());
-            FiguraToast.sendToast(FiguraText.of("toast.reload"));
-        }
+        if (Configs.RELOAD_BUTTON.keyBind.consumeClick())
+            ReloadCommand.reloadSelf();
 
         // 모두 다시 불러오기 — /figura reload all 과 같다(권한 화면의 버튼이 없어져 단축키로 둔다)
-        if (Configs.RELOAD_ALL_BUTTON.keyBind.consumeClick()) {
-            AvatarManager.clearAllAvatars();
-            FiguraToast.sendToast(FiguraText.of("toast.reload_all"));
-        }
+        if (Configs.RELOAD_ALL_BUTTON.keyBind.consumeClick())
+            ReloadCommand.reloadAll();
 
         // wardrobe button
         if (Configs.WARDROBE_BUTTON.keyBind.consumeClick())

@@ -228,6 +228,8 @@
     "figura.gui.nonhost_wardrobe.reload.tooltip": "Drop the avatar picked here and load this player's own avatar again\n(in a replay: the avatar recorded in the replay)",
     "figura.toast.nonhost_reload": "Reloaded the avatar of %s",
     "figura.gui.wardrobe.reload.tooltip": "Reload avatar from Server Cloud",
+    "figura.gui.wardrobe.reload_self.tooltip": "Reload my avatar\nReads the picked local avatar again and keeps it",
+    "figura.gui.wardrobe.reload_all.tooltip": "Reload all avatars\nThe picked local avatar is dropped too",
     "figura.gui.wardrobe.delete.tooltip": "Delete avatar from Server Cloud",
     "figura.gui.wardrobe.sound.tooltip": "Avatar Sounds",
     "figura.gui.wardrobe.keybind.tooltip": "Avatar Keybinds",

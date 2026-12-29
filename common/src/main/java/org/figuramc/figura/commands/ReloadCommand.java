@@ -21,20 +21,30 @@ import org.figuramc.figura.utils.FiguraText;
  * <p>⚠ netlock 이 켜져 있을 때 {@code all} 을 치면 네트워크 아바타를 지운 뒤 <b>다시 받지 않는다</b>
  * ({@link NetlockCommand} 주석 참조). 리플레이 촬영 중에는 치지 말 것.
  */
-class ReloadCommand {
+public class ReloadCommand {
+
+    /** 내 아바타 다시 불러오기 — 명령 · 단축키 · 옷장 버튼이 같이 쓴다. 옷장에서 고른 로컬 아바타면 그 폴더를 다시 읽는다. */
+    public static void reloadSelf() {
+        AvatarManager.reloadAvatar(FiguraMod.getLocalPlayerUUID());
+        FiguraToast.sendToast(FiguraText.of("toast.reload"));
+    }
+
+    /** 모든 아바타 다시 불러오기 — 명령 · 단축키 · 옷장 버튼이 같이 쓴다. 옷장에서 고른 로컬 아바타도 내린다. */
+    public static void reloadAll() {
+        AvatarManager.clearAllAvatars();
+        FiguraToast.sendToast(FiguraText.of("toast.reload_all"));
+    }
 
     public static LiteralArgumentBuilder<FiguraClientCommandSource> getCommand() {
         LiteralArgumentBuilder<FiguraClientCommandSource> cmd = LiteralArgumentBuilder.literal("reload");
         cmd.executes(context -> {
-            AvatarManager.reloadAvatar(FiguraMod.getLocalPlayerUUID());
-            FiguraToast.sendToast(FiguraText.of("toast.reload"));
+            reloadSelf();
             return 1;
         });
 
         // all — 모두 다시 불러오기
         cmd.then(LiteralArgumentBuilder.<FiguraClientCommandSource>literal("all").executes(context -> {
-            AvatarManager.clearAllAvatars();
-            FiguraToast.sendToast(FiguraText.of("toast.reload_all"));
+            reloadAll();
             return 1;
         }));
 
